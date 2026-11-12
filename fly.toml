@@ -6,7 +6,7 @@
 #   Authentication__Pretix__ClientId       SSO client created in pretix (Customer accounts > SSO clients)
 #   Authentication__Pretix__ClientSecret
 #   Email__Username / Email__Password      SMTP relay, once there is one
-app = "kiezburn-humans"
+app = "kiez-humans"
 primary_region = "fra"
 
 [build]
@@ -16,7 +16,7 @@ primary_region = "fra"
 [env]
   ASPNETCORE_ENVIRONMENT = "Production"
   ASPNETCORE_FORWARDEDHEADERS_ENABLED = "true"
-  AllowedHosts = "humans.kiezburn.org;kiezburn-humans.fly.dev"
+  AllowedHosts = "humans.kiezburn.org;kiez-humans.fly.dev"
   Email__BaseUrl = "https://humans.kiezburn.org"
   Authentication__Pretix__Authority = "https://tickets.kiezburn.org"
   Authentication__Pretix__DisplayName = "Kiez Burn Tickets"
