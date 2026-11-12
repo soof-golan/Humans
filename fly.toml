@@ -36,6 +36,10 @@ primary_region = "fra"
     interval = "30s"
     timeout = "5s"
     grace_period = "60s"
+    # The check calls the machine by IP: name a host AllowedHosts accepts, as the proxy would.
+    [http_service.checks.headers]
+      Host = "humans.soofgolan.com"
+      X-Forwarded-Proto = "https"
 
 [mounts]
   source = "humans_data"
