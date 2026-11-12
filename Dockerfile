@@ -73,3 +73,13 @@ COPY --chown=appuser:appuser docker-entrypoint.sh /app/docker-entrypoint.sh
 
 # Entry point
 ENTRYPOINT ["/app/docker-entrypoint.sh"]
+
+# Kiez Burn fork: the Fly.io image (fly.toml builds this target). Starts as root so
+# fly-entrypoint.sh can wire the single Fly volume in, then drops to appuser.
+FROM runtime AS fly
+USER root
+COPY fly-entrypoint.sh /app/fly-entrypoint.sh
+ENTRYPOINT ["/app/fly-entrypoint.sh"]
+
+# Keep the upstream image the default build target.
+FROM runtime

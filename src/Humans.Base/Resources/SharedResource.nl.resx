@@ -440,6 +440,9 @@
   <data name="Login_SignInWithGoogle" xml:space="preserve">
     <value>Inloggen met Google</value>
   </data>
+  <data name="Login_SignInWithProvider" xml:space="preserve">
+    <value>Inloggen met {0}</value>
+  </data>
   <data name="Login_SetupFailed" xml:space="preserve"><value>We konden je account niet helemaal instellen. Probeer het opnieuw.</value></data>
   <data name="Login_SignInFailed" xml:space="preserve">
     <value>Inloggen mislukt. Dit kan gebeuren als je te lang hebt gewacht of als je browser cookies blokkeert. Probeer het opnieuw.</value>

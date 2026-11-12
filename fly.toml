@@ -1,0 +1,45 @@
+# Kiez Burn's Humans on Fly.io. One machine (Hangfire jobs and uploads on a volume assume a single
+# instance) plus a Postgres database reached through the connection-string secret below.
+#
+# Secrets (fly secrets set):
+#   ConnectionStrings__DefaultConnection   Npgsql form: Host=...;Database=...;Username=...;Password=...
+#   Authentication__Pretix__ClientId       SSO client created in pretix (Customer accounts > SSO clients)
+#   Authentication__Pretix__ClientSecret
+#   Email__Username / Email__Password      SMTP relay, once there is one
+app = "kiezburn-humans"
+primary_region = "fra"
+
+[build]
+  dockerfile = "Dockerfile"
+  build-target = "fly"
+
+[env]
+  ASPNETCORE_ENVIRONMENT = "Production"
+  ASPNETCORE_FORWARDEDHEADERS_ENABLED = "true"
+  AllowedHosts = "humans.kiezburn.org;kiezburn-humans.fly.dev"
+  Email__BaseUrl = "https://humans.kiezburn.org"
+  Authentication__Pretix__Authority = "https://tickets.kiezburn.org"
+  Authentication__Pretix__DisplayName = "Kiez Burn Tickets"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  # Background jobs run in-process: never stop for idleness.
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    method = "GET"
+    path = "/health/live"
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "60s"
+
+[mounts]
+  source = "humans_data"
+  destination = "/data"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "1gb"

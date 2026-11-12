@@ -142,7 +142,12 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.AccessDeniedPath = "/Account/AccessDenied";
 });
 
-builder.Services.AddAuthentication()
+// Kiez Burn fork: pretix sign-in, with Google optional beside it. The Google chain below keeps upstream's
+// indentation on purpose, so upstream edits to it merge cleanly.
+var authentication = builder.Services.AddAuthentication();
+authentication.AddPretixSignIn(builder.Configuration, configRegistry);
+if (builder.Configuration.IsGoogleSignInEnabled())
+authentication
     .AddGoogle(options =>
     {
         options.ClientId = builder.Configuration.GetRequiredSetting(

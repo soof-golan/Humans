@@ -96,6 +96,7 @@
     <PackageReference Include="HtmlSanitizer" />
     <PackageReference Include="Markdig" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.Google" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" />
     <PackageReference Include="Hangfire.AspNetCore" />
     <!-- Program.cs's UsePostgreSqlStorage; came via Humans.Infrastructure until lane 5b-6. -->
     <PackageReference Include="Hangfire.PostgreSql" />
