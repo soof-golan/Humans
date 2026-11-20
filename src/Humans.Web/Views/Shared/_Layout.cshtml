@@ -107,6 +107,7 @@
                 bool IsCurrentController(string controller) =>
                     string.Equals(controller, currentController, StringComparison.OrdinalIgnoreCase);
             }
+            <vc:chrome-slot name="header-brand" />
             <div class="navbar-links">
                 <ul class="navbar-nav">
                     @* Links sections contribute through ISectionNav; renders nothing while none do. *@
@@ -124,7 +125,11 @@
             </div>
             <div class="d-flex align-items-center gap-2 position-relative">
                 <vc:chrome-slot name="header-right" />
-                <partial name="_LanguageChooser" />
+                @if (!isAuthenticated)
+                {
+                    @* A visitor has no profile to hold the choice; a member sets it on their profile. *@
+                    <partial name="_LanguageChooser" />
+                }
                 <partial name="_LoginPartial" />
             </div>
         </nav>
