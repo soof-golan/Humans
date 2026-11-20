@@ -97,8 +97,8 @@ named by `SectionMigrationsHistory.TableFor`.
 | Actor | Capabilities |
 |-------|--------------|
 | Any section (code) | Read/write `system_settings` keys and read the timezone via `ISettingsService`; read `settings_event` via `GetActiveEventSettingsAsync` / `GetEventSettingsByIdAsync` / `GetAllEventSettingsAsync` |
-| Any authenticated member | Views the active event's values, read-only, on the `/Settings#event` tab |
-| Admin | Edits event rows (including which sections are switched off for the event), starts a new cycle, makes an event active and sets the timezone, from the `/Settings#event` tab (posts to `SettingsAdminController`) |
+| Any authenticated member | Views the active event's values, read-only, on the `/Settings#event` tab; follows `/Wiki` and views `/Map` while their addresses are set |
+| Admin | Edits event rows (including which sections are switched off for the event), starts a new cycle, makes an event active and sets the timezone, the wiki link and the embedded map address, from the `/Settings#event` tab (posts to `SettingsAdminController`) |
 
 `SettingsAdminController` is `PolicyNames.AdminOnly`, class-level (pinned in
 `tests/Humans.Settings.Tests/SettingsArchitectureTests.cs`; per-route detail in
@@ -139,8 +139,23 @@ named by `SectionMigrationsHistory.TableFor`.
   key, `Links:WikiUrl`, set by an admin from the `/Settings#event` tab
   (`SaveWikiUrlAsync`, audited as entity `WikiLink`). While it is set the top nav
   shows a Wiki entry that goes to `/Wiki`, which redirects there; empty hides the
-  entry and `/Wiki` answers 404. `WikiLink` holds the value in memory, read at
-  startup and replaced by that one write path.
+  entry and `/Wiki` answers 404. `ExternalLinks` holds the value in memory, read
+  at startup and replaced by that one write path.
+- **The embedded map address is an absolute https address, or empty.** Key
+  `Links:MapEmbedUrl`, set from the same tab (`SaveMapEmbedUrlAsync`, audited as
+  entity `MapEmbed`), held by `ExternalLinks` like the wiki link. While it is set
+  the top nav shows a Map entry (where City Planning's sits) that goes to `/Map`:
+  the standard layout with the address in an iframe under the nav
+  (`allow="geolocation"`, no sandbox) and an "Open in a new tab" link. Empty hides
+  the entry and `/Map` answers 404.
+- **Only the map's origin is allowed to be framed.** `Section` contributes the
+  address through `ISectionFrameSources`; the Shell (`FrameOrigins`) reduces it to
+  `https://host[:port]` and, only while one is set, adds
+  `frame-src 'self' <origin>` to the Content-Security-Policy and lists the origin
+  under `geolocation` in the Permissions-Policy (otherwise `geolocation=()`).
+  Limits, not solved here: the embedded site must itself allow this origin to
+  frame it (its `frame-ancestors`), and its sign-in cookie travels inside the
+  frame only when both sites share a registrable domain.
 - **Admin save refusals are results.** Invalid dates, early-entry offsets,
   overlaps and competing active cycles return refusal results before any write,
   audit or listener notification. Unexpected dependency failures propagate.
@@ -163,6 +178,7 @@ named by `SectionMigrationsHistory.TableFor`.
 - A non-admin **cannot** edit the Event tab: they get the read-only rendering
   (no `<form>`, no list, no inputs to POST), `?event=` is ignored for them, and a
   POST to `SettingsAdminController` still requires `PolicyNames.AdminOnly`.
+- `/Map` and `/Wiki` require sign-in, and answer 404 while their address is empty.
 - Code outside the section **cannot** write `settings_event` —
   `ISettingsService` carries no event-settings write.
 
@@ -213,6 +229,7 @@ caching decorator (small rows; consumers cache what they derive and flush throug
 **Contributes:** through `Section`: `ISectionSettings` — the `/Settings#event`
 tab, rendered by `EventSettingsTabViewComponent`; `ISectionChrome` — the
 `/Settings` link in the signed-in user menu (`user-menu` slot); `ISectionAdminNav`
-— the admin shell's "Event settings" item.
+— the admin shell's "Event settings" item; `ISectionNav` — the Map and Wiki
+entries; `ISectionFrameSources` — the embedded map's address.
 
 Detail on the repository surface: [`data-access.md`](data-access.md).

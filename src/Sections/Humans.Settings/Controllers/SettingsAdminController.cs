@@ -75,6 +75,21 @@ internal sealed class SettingsAdminController(
         return Redirect("/Settings#event");
     }
 
+    [HttpPost("Map")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Map(string? mapEmbedUrl, CancellationToken ct = default)
+    {
+        var actor = await GetCurrentUserInfoAsync(ct);
+        if (actor is null) return Challenge();
+
+        var result = await settingsService.SaveMapEmbedUrlAsync(mapEmbedUrl, actor.Id, ct);
+        if (!result.Succeeded)
+            return BackToTab(null, result.ErrorMessage!);
+
+        SetSuccess("Map address saved.");
+        return Redirect("/Settings#event");
+    }
+
     [HttpPost("Activate/{id:guid}")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Activate(Guid id, CancellationToken ct = default)

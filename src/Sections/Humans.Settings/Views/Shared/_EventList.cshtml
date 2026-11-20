@@ -24,6 +24,16 @@
         <button type="submit" class="btn btn-outline-primary">Save wiki link</button>
     </div>
 </form>
+<form method="post" asp-controller="SettingsAdmin" asp-action="Map" class="row g-2 align-items-end mb-4">
+    @Html.AntiForgeryToken()
+    <div class="col-md-6">
+        <label for="mapEmbedUrl" class="form-label">Map shown inside Humans (leave empty to hide it)</label>
+        <input id="mapEmbedUrl" name="mapEmbedUrl" type="url" value="@Model.MapEmbedUrl" class="form-control" placeholder="https://map.example.org" />
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-outline-primary">Save map address</button>
+    </div>
+</form>
 <div class="d-flex align-items-center justify-content-between mb-2">
     <h5 class="mb-0">Events</h5>
     <a class="btn btn-sm btn-outline-primary" href="/Settings?event=new#event">

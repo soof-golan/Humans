@@ -79,4 +79,7 @@
   <data name="Settings_NoStrike" xml:space="preserve">
     <value>Geen afbouwdagen</value>
   </data>
+  <data name="Settings_MapOpenInNewTab" xml:space="preserve">
+    <value>Openen in een nieuw tabblad</value>
+  </data>
 </root>
