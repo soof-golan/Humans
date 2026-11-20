@@ -188,8 +188,15 @@ named by `SectionMigrationsHistory.TableFor`.
   splits a character). All parts are written in one save
   (`ISettingsRepository.SetValuesAsync`); parts beyond the count are stale and
   ignored.
+- **A named term is edited by form, and only a term the code knows.** The tab
+  lists every term of the stock set (`NamedTerms.Names`) with one field per form
+  and the stock word as the hint. A term's forms are stored whole when they differ
+  from the shipped ones, as an empty set when every field is emptied (the stock
+  word is back), and not at all when they match the file; a term the post does not
+  mention keeps its stored edit. A save refuses a term the code does not know and
+  forms without a singular.
 - **A stored word is plain text.** A save refuses `<`, `>`, braces and control
-  characters in a word, and an override that names no key, changes the
+  characters in a word or a form, and an override that names no key, changes the
   placeholders or targets a text carrying HTML. The Shell encodes every word where
   it is emitted regardless; the tab renders stored values only through Razor's
   encoder and adds rows by cloning a `<template>`.
