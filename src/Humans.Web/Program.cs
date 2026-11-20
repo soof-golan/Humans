@@ -88,6 +88,7 @@ builder.Services.AddSingleton<GateLoginThrottle>();
 // Since-startup sign-in tally by method, shown on the /Admin dashboard. In-memory only.
 builder.Services.AddSingleton<LoginMethodCounter>();
 builder.Services.AddSingleton<ISectionChrome, Humans.Web.ShellChrome>();
+builder.Services.AddSingleton<Humans.Base.Hosting.SectionRoutes>();
 
 builder.Services.ConfigureHttpJsonOptions(options =>
 {

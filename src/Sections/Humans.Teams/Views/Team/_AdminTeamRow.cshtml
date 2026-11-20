@@ -41,7 +41,7 @@
         {
             @if ((await AuthService.AuthorizeAsync(User, PolicyNames.BoardOrAdmin)).Succeeded)
             {
-                <a asp-controller="ShiftAdmin" asp-action="Index" asp-route-slug="@Model.Slug">
+                <a asp-controller="ShiftAdmin" asp-action="Index" asp-route-slug="@Model.Slug" keep-text>
                     <span class="badge bg-warning">@Model.PendingShiftSignupCount</span>
                 </a>
             }

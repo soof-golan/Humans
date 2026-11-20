@@ -90,7 +90,7 @@
 
         @if (Model.Applications.Count > 0)
         {
-            <div class="card mb-4">
+            <div class="card mb-4" hide-with-links>
                 <div class="card-header">@Localizer["Users_AdminHuman_RecentApplications"]</div>
                 <div class="list-group list-group-flush">
                     @foreach (var app in Model.Applications)
