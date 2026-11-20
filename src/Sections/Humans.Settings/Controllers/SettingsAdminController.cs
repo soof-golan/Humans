@@ -90,6 +90,21 @@ internal sealed class SettingsAdminController(
         return Redirect("/Settings#event");
     }
 
+    [HttpPost("PrivacyPolicy")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> PrivacyPolicy(string? privacyPolicyUrl, CancellationToken ct = default)
+    {
+        var actor = await GetCurrentUserInfoAsync(ct);
+        if (actor is null) return Challenge();
+
+        var result = await settingsService.SavePrivacyPolicyUrlAsync(privacyPolicyUrl, actor.Id, ct);
+        if (!result.Succeeded)
+            return BackToTab(null, result.ErrorMessage!);
+
+        SetSuccess("Privacy policy link saved.");
+        return Redirect("/Settings#event");
+    }
+
     [HttpPost("MapSignIn")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> MapSignIn(string? mapSignInUrl, CancellationToken ct = default)

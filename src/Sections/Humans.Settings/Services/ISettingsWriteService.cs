@@ -37,6 +37,14 @@ internal interface ISettingsWriteService : ISettingsService
         string? url, Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Sets the address of the organisation's own privacy policy, which the built-in policy page then redirects to;
+    /// audited, naming <paramref name="actorUserId"/>. Blank clears it, which shows the built-in page again.
+    /// </summary>
+    /// <returns>An expected refusal when <paramref name="url"/> is not an absolute https address.</returns>
+    Task<EventSettingsSaveResult> SavePrivacyPolicyUrlAsync(
+        string? url, Guid actorUserId, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Sets the address <c>/Map</c> sends a visitor through, once per browser session, so the embedded map can sign
     /// them in with the identity provider both sites share; audited, naming <paramref name="actorUserId"/>. Blank
     /// clears it, which skips the step.

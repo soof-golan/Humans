@@ -20,6 +20,7 @@ public sealed class Section : ISection, ISectionAdminNav, ISectionChrome, ISecti
     {
         services.AddSingleton<ExternalLinks>();
         services.AddHostedService(sp => sp.GetRequiredService<ExternalLinks>());
+        services.AddSingleton<IPrivacyPolicyLink>(sp => sp.GetRequiredService<ExternalLinks>());
 
         services.AddSingleton<SectionSwitches>();
         services.AddSingleton<ISectionSwitches>(sp => sp.GetRequiredService<SectionSwitches>());

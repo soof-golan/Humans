@@ -24,6 +24,16 @@
         <button type="submit" class="btn btn-outline-primary">Save wiki link</button>
     </div>
 </form>
+<form method="post" asp-controller="SettingsAdmin" asp-action="PrivacyPolicy" class="row g-2 align-items-end mb-4">
+    @Html.AntiForgeryToken()
+    <div class="col-md-6">
+        <label for="privacyPolicyUrl" class="form-label">Your organisation's privacy policy (leave empty to show the built-in policy page). Every privacy-policy link on the site then goes there.</label>
+        <input id="privacyPolicyUrl" name="privacyPolicyUrl" type="url" value="@Model.PrivacyPolicyUrl" class="form-control" placeholder="https://example.org/privacy" />
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-outline-primary">Save privacy policy link</button>
+    </div>
+</form>
 <form method="post" asp-controller="SettingsAdmin" asp-action="Map" class="row g-2 align-items-end mb-4">
     @Html.AntiForgeryToken()
     <div class="col-md-6">

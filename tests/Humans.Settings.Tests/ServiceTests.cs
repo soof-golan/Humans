@@ -55,6 +55,24 @@ public sealed class ServiceTests
     }
 
     [HumansFact]
+    public async Task SavePrivacyPolicyUrlAsync_StoresAnHttpsAddress_ThatThePolicyPageThenRedirectsTo()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var sut = BuildSut();
+        IPrivacyPolicyLink link = _links;
+        link.Url.Should().BeNull("the built-in page shows until one is set");
+
+        (await sut.SavePrivacyPolicyUrlAsync("example.org/privacy", Actor, ct)).Succeeded.Should().BeFalse();
+        link.Url.Should().BeNull();
+
+        (await sut.SavePrivacyPolicyUrlAsync("https://example.org/privacy", Actor, ct)).Succeeded.Should().BeTrue();
+        link.Url.Should().Be("https://example.org/privacy");
+
+        (await sut.SavePrivacyPolicyUrlAsync(" ", Actor, ct)).Succeeded.Should().BeTrue();
+        link.Url.Should().BeNull();
+    }
+
+    [HumansFact]
     public async Task SaveMapSignInUrlAsync_StoresAnHttpsAddress_AndRefusesAnythingElse()
     {
         var ct = TestContext.Current.CancellationToken;

@@ -156,6 +156,14 @@ named by `SectionMigrationsHistory.TableFor`.
   the standard layout with the address in an iframe under the nav
   (`allow="geolocation"`, no sandbox) and an "Open in a new tab" link. Empty hides
   the entry and `/Map` answers 404.
+- **An organisation may point at its own privacy policy.** Key
+  `Links:PrivacyPolicyUrl` (absolute https or empty; `SavePrivacyPolicyUrlAsync`,
+  audited as entity `PrivacyPolicyLink`). While it is set, the Shell's built-in
+  policy page (`/Home/Privacy`, which every policy link on the site points at)
+  redirects to it; it reads the address through `IPrivacyPolicyLink`, held in
+  memory by `ExternalLinks`, so that public page still needs no database. A
+  member's own visibility settings (`/Profile/Privacy`) are a different page and
+  unaffected.
 - **The embedded map may have a sign-in step.** Key `Links:MapSignInUrl`
   (absolute https or empty; `SaveMapSignInUrlAsync`, audited as entity
   `MapSignIn`) is an address on the map's own server. A frame cannot take a

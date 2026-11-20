@@ -10,9 +10,13 @@ namespace Humans.Settings.Services;
 /// headers ask on every request and a nav item's visibility check is synchronous. Read once at startup;
 /// <see cref="Set"/> is called by the one write path.
 /// </summary>
-internal sealed class ExternalLinks(IServiceScopeFactory scopeFactory, ILogger<ExternalLinks> logger) : IHostedService
+internal sealed class ExternalLinks(IServiceScopeFactory scopeFactory, ILogger<ExternalLinks> logger)
+    : IHostedService, IPrivacyPolicyLink
 {
-    private static readonly string[] Keys = [SettingKeys.WikiUrl, SettingKeys.MapEmbedUrl, SettingKeys.MapSignInUrl];
+    private static readonly string[] Keys =
+        [SettingKeys.WikiUrl, SettingKeys.MapEmbedUrl, SettingKeys.MapSignInUrl, SettingKeys.PrivacyPolicyUrl];
+
+    string? IPrivacyPolicyLink.Url => Get(SettingKeys.PrivacyPolicyUrl);
 
     /// <summary>Null when the embedded map has no sign-in step.</summary>
     public string? MapSignInUrl => Get(SettingKeys.MapSignInUrl);
