@@ -32,6 +32,8 @@ internal sealed class SettingsTerminologyController(
             culture,
             Rows(form["termFrom"], form["termTo"]),
             Rows(form["keyName"], form["keyText"]),
+            [.. form["namedTerm"].Zip(form["namedForm"], form["namedText"])
+                .Select(field => new TerminologyNamedInput(field.First, field.Second, field.Third))],
             actor.Id, ct);
 
         return BackToTab(culture, result, "Terminology saved.");

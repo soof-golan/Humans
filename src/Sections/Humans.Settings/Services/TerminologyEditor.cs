@@ -25,6 +25,9 @@ internal enum TerminologyRowSource
 
     /// <summary>The shipped file's entry, switched off by a stored edit.</summary>
     Removed,
+
+    /// <summary>A named term neither the shipped file nor an edit defines: the stock word is in use.</summary>
+    Stock,
 }
 
 /// <summary>
@@ -36,13 +39,35 @@ internal sealed record TerminologyRow(
 
 internal sealed record TerminologyPreview(string Key, string Stock, string Now);
 
+/// <summary>
+/// One form of a named term: <paramref name="Text"/> is the deployment's word (empty when it defines none),
+/// <paramref name="StockText"/> the word in use without one.
+/// </summary>
+internal sealed record TerminologyNamedForm(string Form, string Text, string? StockText, string? FileText = null);
+
+/// <summary>A named term the code knows (<see cref="NamedTerms.Names"/>), with every form it can be given.</summary>
+internal sealed record TerminologyNamedTerm(
+    string Name, TerminologyRowSource Source, IReadOnlyList<TerminologyNamedForm> Forms)
+{
+    /// <summary>The term as a row, for the source badge the words and overrides use.</summary>
+    public TerminologyRow Badge => new(
+        Name, "", Source,
+        Forms.Any(f => f.FileText is not null) ? string.Join(" / ", Forms.Where(f => f.FileText is not null).Select(f => f.FileText)) : null);
+}
+
 internal sealed record TerminologyLanguage(
     string Culture,
     IReadOnlyList<TerminologyRow> Terms,
     IReadOnlyList<TerminologyRow> Keys,
-    IReadOnlyList<TerminologyPreview> Preview);
+    IReadOnlyList<TerminologyPreview> Preview)
+{
+    public IReadOnlyList<TerminologyNamedTerm> Named { get; init; } = [];
+}
 
 internal sealed record TerminologyEntryInput(string? Name, string? Text);
+
+/// <summary>One form field of the tab's named-terms block.</summary>
+internal sealed record TerminologyNamedInput(string? Term, string? Form, string? Text);
 
 /// <summary>The deployment's terminology edits: stored in <c>system_settings</c>, in effect the moment they are saved.</summary>
 internal interface ITerminologyEditService : IApplicationService
@@ -52,13 +77,15 @@ internal interface ITerminologyEditService : IApplicationService
 
     /// <summary>
     /// Takes the full lists as the tab shows them and stores only what differs from the shipped file: a changed or new
-    /// row as an edit, a shipped row that is missing or has an empty text as a removal. Audited, naming
+    /// row as an edit, a shipped row that is missing or has an empty text as a removal. A named term in
+    /// <paramref name="named"/> is stored when its forms differ from the shipped ones, and as a removal when every
+    /// form is empty; a term that is not posted keeps its stored edit. Audited, naming
     /// <paramref name="actorUserId"/>, when something changed.
     /// </summary>
     /// <returns>An expected refusal naming the offending row.</returns>
     Task<EventSettingsSaveResult> SaveAsync(
         string culture, IReadOnlyList<TerminologyEntryInput> terms, IReadOnlyList<TerminologyEntryInput> keys,
-        Guid actorUserId, CancellationToken cancellationToken = default);
+        IReadOnlyList<TerminologyNamedInput> named, Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>Drops every stored edit for <paramref name="culture"/>, leaving the shipped file's words.</summary>
     Task<EventSettingsSaveResult> ResetAsync(
@@ -113,12 +140,15 @@ internal sealed class TerminologyEditor(
             [.. PreviewKeys
                 .Select(key => (Key: key, Stock: terminology.StockText(culture, key), Now: terminology.Text(culture, key)))
                 .Where(p => p.Stock is not null && p.Now is not null)
-                .Select(p => new TerminologyPreview(p.Key, p.Stock!, p.Now!))]);
+                .Select(p => new TerminologyPreview(p.Key, p.Stock!, p.Now!))])
+        {
+            Named = [.. NamedTerms.Names.Select(name => Named(culture, name, shipped.Named, edits.Named))],
+        };
     }
 
     public async Task<EventSettingsSaveResult> SaveAsync(
         string culture, IReadOnlyList<TerminologyEntryInput> terms, IReadOnlyList<TerminologyEntryInput> keys,
-        Guid actorUserId, CancellationToken cancellationToken = default)
+        IReadOnlyList<TerminologyNamedInput> named, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         if (!culture.IsSupportedCultureCode())
             return new(false, "Unknown language.");
@@ -126,15 +156,19 @@ internal sealed class TerminologyEditor(
         var shipped = terminology.Shipped.For(culture);
         var termEdits = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         var keyEdits = new Dictionary<string, string>(StringComparer.Ordinal);
+        var namedEdits = new Dictionary<string, IReadOnlyDictionary<string, string>>(
+            terminology.Edits.For(culture).Named, StringComparer.Ordinal);
 
         var refusal =
             Derive("Word", terms, shipped.Terms, termEdits, TerminologyWords.NormalizeTerm, ValidateWord)
             ?? Derive("Override", keys, shipped.Keys, keyEdits, key => key.Trim(),
-                (key, text) => ValidateOverride(culture, key, text));
+                (key, text) => ValidateOverride(culture, key, text))
+            ?? DeriveNamed(named, shipped.Named, namedEdits);
         if (refusal is not null)
             return new(false, refusal);
 
-        return await StoreAsync(culture, new TerminologyEntries(termEdits, keyEdits), actorUserId, cancellationToken);
+        return await StoreAsync(
+            culture, new TerminologyEntries(termEdits, keyEdits, namedEdits), actorUserId, cancellationToken);
     }
 
     public Task<EventSettingsSaveResult> ResetAsync(
@@ -199,14 +233,108 @@ internal sealed class TerminologyEditor(
     {
         var before = terminology.Edits.For(culture);
         var (changedTerms, changedKeys) = (Changed(before.Terms, edits.Terms), Changed(before.Keys, edits.Keys));
-        if (changedTerms + changedKeys == 0)
+        var changedNamed = before.Named.Keys.Union(edits.Named.Keys, StringComparer.Ordinal).Count(name =>
+            !SameForms(before.Named.GetValueOrDefault(name), edits.Named.GetValueOrDefault(name)));
+        if (changedTerms + changedKeys + changedNamed == 0)
             return new(true);
 
+        var named = changedNamed == 0 ? "" : $", {changedNamed} named terms";
         await PersistAsync(
             terminology.Edits.With(culture, edits),
-            $"Terminology {culture}: {changedTerms} words, {changedKeys} overrides changed.", actorUserId, cancellationToken);
+            $"Terminology {culture}: {changedTerms} words, {changedKeys} overrides{named} changed.", actorUserId, cancellationToken);
         return new(true);
     }
+
+    private static TerminologyNamedTerm Named(
+        string culture, string name,
+        IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> shipped,
+        IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> edits)
+    {
+        var (file, edit) = (shipped.GetValueOrDefault(name), edits.GetValueOrDefault(name));
+        var removed = edit is not null && edit.Values.All(string.IsNullOrWhiteSpace);
+        var source = (file, edit) switch
+        {
+            (null, null) => TerminologyRowSource.Stock,
+            (not null, null) => TerminologyRowSource.File,
+            (null, _) => removed ? TerminologyRowSource.Stock : TerminologyRowSource.Added,
+            _ => removed ? TerminologyRowSource.Removed : TerminologyRowSource.Edited,
+        };
+        var inEffect = removed ? null : edit ?? file;
+        var stock = NamedTerms.Stock(CultureInfo.GetCultureInfo(culture)).GetValueOrDefault(name)
+            ?? new Dictionary<string, string>(StringComparer.Ordinal);
+
+        string[] forms =
+        [
+            NamedTerms.One, NamedTerms.Other,
+            .. stock.Keys.Concat(file?.Keys ?? []).Concat(edit?.Keys ?? [])
+                .Where(form => form is not (NamedTerms.One or NamedTerms.Other))
+                .Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal),
+        ];
+        return new TerminologyNamedTerm(name, source, [.. forms.Select(form => new TerminologyNamedForm(
+            form, inEffect?.GetValueOrDefault(form) ?? "", NamedTerms.Form(stock, form), file?.GetValueOrDefault(form)))]);
+    }
+
+    /// <summary>Null, with <paramref name="edits"/> brought up to date for every term posted, or the refusal.</summary>
+    private static string? DeriveNamed(
+        IReadOnlyList<TerminologyNamedInput> rows,
+        IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> shipped,
+        Dictionary<string, IReadOnlyDictionary<string, string>> edits)
+    {
+        foreach (var term in rows.GroupBy(row => (row.Term ?? "").Trim(), StringComparer.Ordinal))
+        {
+            var where = $"Named term \"{term.Key}\"";
+            if (!NamedTerms.Names.Contains(term.Key, StringComparer.Ordinal))
+                return $"{where}: there is no such term.";
+
+            var forms = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (var row in term)
+            {
+                var form = (row.Form ?? "").Trim();
+                var text = (row.Text ?? "").Trim();
+                if (text.Length == 0)
+                    continue;
+                if (!NamedTerms.IsName(form))
+                    return $"{where}: \"{form}\" is not a form name.";
+                if (!forms.TryAdd(form, text))
+                    return $"{where}: the form \"{form}\" is listed twice.";
+            }
+
+            var file = shipped.GetValueOrDefault(term.Key);
+            if (forms.Count == 0)
+            {
+                // Empty switches a shipped term off; with nothing shipped it is simply the stock word again.
+                if (file is not null)
+                    edits[term.Key] = forms;
+                else
+                    edits.Remove(term.Key);
+                continue;
+            }
+
+            // Still what the shipped file says is not an edit, and the file was reviewed when it shipped.
+            if (SameForms(file, forms))
+            {
+                edits.Remove(term.Key);
+                continue;
+            }
+
+            if (!forms.ContainsKey(NamedTerms.One))
+                return $"{where}: the singular is required when any form is filled in.";
+            foreach (var (form, text) in forms)
+            {
+                if (ValidateWord(form, text) is { } problem)
+                    return $"{where}, form \"{form}\": {problem}";
+            }
+
+            edits[term.Key] = forms;
+        }
+
+        return null;
+    }
+
+    private static bool SameForms(IReadOnlyDictionary<string, string>? a, IReadOnlyDictionary<string, string>? b) =>
+        a is null || b is null
+            ? ReferenceEquals(a, b)
+            : a.Count == b.Count && a.All(form => string.Equals(b.GetValueOrDefault(form.Key), form.Value, StringComparison.Ordinal));
 
     private async Task PersistAsync(
         TerminologyWords all, string description, Guid actorUserId, CancellationToken cancellationToken)

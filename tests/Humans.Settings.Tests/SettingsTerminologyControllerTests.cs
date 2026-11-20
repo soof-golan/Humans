@@ -61,9 +61,11 @@ public sealed class SettingsTerminologyControllerTests
     public async Task Save_PassesTheRowsAsPosted_KeepingAnEmptyCellInItsRow()
     {
         IReadOnlyList<TerminologyEntryInput>? terms = null, keys = null;
+        IReadOnlyList<TerminologyNamedInput>? named = null;
         _editor.SaveAsync(
                 "de", Arg.Do<IReadOnlyList<TerminologyEntryInput>>(rows => terms = rows),
-                Arg.Do<IReadOnlyList<TerminologyEntryInput>>(rows => keys = rows), _actorId, Arg.Any<CancellationToken>())
+                Arg.Do<IReadOnlyList<TerminologyEntryInput>>(rows => keys = rows),
+                Arg.Do<IReadOnlyList<TerminologyNamedInput>>(rows => named = rows), _actorId, Arg.Any<CancellationToken>())
             .Returns(new EventSettingsSaveResult(true));
         var sut = BuildSut(new Dictionary<string, StringValues>(StringComparer.Ordinal)
         {
@@ -71,10 +73,16 @@ public sealed class SettingsTerminologyControllerTests
             ["termTo"] = new(["Kiez", "", "Dorf"]),
             ["keyName"] = new(["Nav_Shifts"]),
             ["keyText"] = new(["Mitgestalten"]),
+            ["namedTerm"] = new(["guide-entry", "guide-entry"]),
+            ["namedForm"] = new(["one", "other"]),
+            ["namedText"] = new(["Workshop", ""]),
         });
 
         var result = await sut.Save("de", TestContext.Current.CancellationToken);
 
+        named.Should().BeEquivalentTo(
+            new TerminologyNamedInput[] { new("guide-entry", "one", "Workshop"), new("guide-entry", "other", "") },
+            options => options.WithStrictOrdering());
         terms.Should().BeEquivalentTo(
             new TerminologyEntryInput[] { new("Barrio", "Kiez"), new("Freiwillige", ""), new("Camp", "Dorf") },
             options => options.WithStrictOrdering());
@@ -86,7 +94,7 @@ public sealed class SettingsTerminologyControllerTests
     [HumansFact]
     public async Task ARefusal_TravelsAsAFlash_AndAnUnknownLanguageIsNotEchoedIntoTheRedirect()
     {
-        _editor.SaveAsync(default!, default!, default!, default, default)
+        _editor.SaveAsync(default!, default!, default!, default!, default, default)
             .ReturnsForAnyArgs(new EventSettingsSaveResult(false, "Word row 2: no."));
         var sut = BuildSut();
 
