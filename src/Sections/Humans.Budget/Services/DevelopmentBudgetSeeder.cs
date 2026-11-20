@@ -9,10 +9,13 @@ internal sealed class DevelopmentBudgetSeeder(
     IBudgetManagement budgetService,
     ITeamService teamService,
     ITeamSeeding teamSeeding,
+    ITeamWrite teamWrite,
     ICampService campService,
     IClock clock,
     ILogger<DevelopmentBudgetSeeder> logger) : IBudgetDemoSeeder
 {
+    private const string DemoYearCodePrefix = "DEMO-";
+
     private static readonly BudgetTeamSeed[] TeamSeeds =
     [
         new(
@@ -127,6 +130,39 @@ internal sealed class DevelopmentBudgetSeeder(
             ])
     ];
 
+    public async Task<string> UnseedAsync(Guid actorUserId, CancellationToken cancellationToken = default)
+    {
+        var yearsArchived = 0;
+        foreach (var year in await budgetService.GetAllYearsAsync(includeArchived: false, cancellationToken))
+        {
+            if (!year.Year.StartsWith(DemoYearCodePrefix, StringComparison.Ordinal))
+                continue;
+
+            // An active year refuses to be archived.
+            if (year.Status == BudgetYearStatus.Active)
+            {
+                var closed = await budgetService.UpdateYearStatusAsync(year.Id, BudgetYearStatus.Closed, actorUserId);
+                if (!closed.Succeeded) throw new InvalidOperationException(closed.Refusal);
+            }
+
+            var archived = await budgetService.DeleteYearAsync(year.Id, actorUserId);
+            if (!archived.Succeeded) throw new InvalidOperationException(archived.Refusal);
+            yearsArchived++;
+        }
+
+        var teamsDeleted = 0;
+        foreach (var seed in TeamSeeds)
+        {
+            var team = await teamService.GetTeamBySlugAsync(seed.Slug, cancellationToken);
+            if (team is not null && await teamWrite.PermanentlyDeleteTeamAsync(team.Id, cancellationToken))
+                teamsDeleted++;
+        }
+
+        logger.LogInformation(
+            "Budget demo removed: {Years} years archived, {Teams} teams deleted", yearsArchived, teamsDeleted);
+        return $"Budget demo removed: {yearsArchived} years archived, {teamsDeleted} demo teams deleted.";
+    }
+
     public async Task<string> SeedAsync(Guid actorUserId, CancellationToken cancellationToken = default)
     {
         var now = clock.GetCurrentInstant();
@@ -138,7 +174,7 @@ internal sealed class DevelopmentBudgetSeeder(
             publicYear = now.InUtc().Year;
         }
 
-        var budgetYearCode = $"DEMO-{publicYear}";
+        var budgetYearCode = $"{DemoYearCodePrefix}{publicYear}";
         var budgetYearName = $"Demo Budget {publicYear}";
 
         var teamsCreated = 0;

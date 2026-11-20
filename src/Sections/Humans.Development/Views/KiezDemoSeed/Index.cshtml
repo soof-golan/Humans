@@ -19,10 +19,20 @@ else
         <div class="alert alert-secondary">@Model.Message</div>
     }
 
-    <form method="post" action="/demo/seed" class="m-0">
-        @Html.AntiForgeryToken()
-        <button type="submit" class="btn btn-outline-primary">
-            <i class="fa-solid fa-seedling me-1"></i>Seed demo data
-        </button>
-    </form>
+    <div class="d-flex flex-wrap gap-2">
+        <form method="post" action="/demo/seed" class="m-0">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn btn-outline-primary">
+                <i class="fa-solid fa-seedling me-1"></i>Seed demo data
+            </button>
+        </form>
+        <form method="post" action="/demo/seed/undo" class="m-0"
+              onsubmit="return confirm('Remove every demo human, their signups and memberships, the demo barrios and the demo budget?');">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn btn-outline-danger">
+                <i class="fa-solid fa-broom me-1"></i>Remove demo data
+            </button>
+        </form>
+    </div>
+    <p class="form-text mt-3">Removing takes up to a minute. It leaves the audit log, notifications and queued emails the seed caused, and it archives the demo budget year rather than deleting it, so seeding again will not bring the budget back.</p>
 }

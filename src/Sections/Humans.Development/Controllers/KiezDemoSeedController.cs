@@ -53,6 +53,38 @@ internal sealed class KiezDemoSeedController(
         return RedirectToAction(nameof(Index));
     }
 
+    [HttpPost("undo")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Undo(CancellationToken cancellationToken)
+    {
+        if (!IsEnabled())
+            return NotFound();
+
+        var (errorResult, user) = await RequireCurrentUserAsync(cancellationToken);
+        if (errorResult is not null)
+            return errorResult;
+
+        if (!KiezDemoSeedRun.TryStart())
+        {
+            SetInfo("A demo seed is already running.");
+            return RedirectToAction(nameof(Index));
+        }
+
+        // In the request, unlike the seed: the deletes check the signed-in user is an Admin.
+        try
+        {
+            var seeder = HttpContext.RequestServices.GetRequiredService<KiezDemoSeeder>();
+            KiezDemoSeedRun.Finish(await seeder.UnseedAsync(user.Id, cancellationToken));
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Kiez demo unseed failed");
+            KiezDemoSeedRun.Finish($"Removing demo data failed part-way: {ex.Message} Run it again to finish.");
+        }
+
+        return RedirectToAction(nameof(Index));
+    }
+
     private async Task RunAsync(Guid actorUserId)
     {
         try

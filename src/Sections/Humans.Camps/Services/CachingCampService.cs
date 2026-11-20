@@ -783,6 +783,13 @@ internal sealed class CachingCampService(
     }
 
     /// <inheritdoc />
+    async Task ICampSeeding.DeleteCampForSeedAsync(Guid campId, Guid actorUserId, CancellationToken cancellationToken)
+    {
+        var result = await DeleteCampAsync(campId, actorUserId, cancellationToken);
+        if (!result.Succeeded) throw new InvalidOperationException("Camp seed delete was refused.");
+    }
+
+    /// <inheritdoc />
     async Task ICampSeeding.OptInToSeasonAsync(Guid campId, Guid eventSettingsId, CancellationToken cancellationToken)
     {
         var result = await OptInToSeasonAsync(campId, eventSettingsId, actorUserId: null, cancellationToken);

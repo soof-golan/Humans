@@ -21,6 +21,7 @@ internal sealed class KiezDemoSeeder(
     IProfileEditorService profileEditor,
     IUserEmailService userEmailService,
     IUserWrite userWrite,
+    IAccountDeletionService accountDeletion,
     IConsentSubmission consentService,
     IMembershipCalculator membershipCalculator,
     ISystemTeamSync systemTeamSync,
@@ -37,6 +38,8 @@ internal sealed class KiezDemoSeeder(
 {
     internal const string EmailPrefix = "demo-human-";
     internal const string EmailSuffix = "@seed.local";
+
+    private const string BarrioEmailPrefix = "demo-barrio-";
 
     private const string FakeReason = "Demo human, seeded for the Kiez Burn preview";
 
@@ -152,6 +155,57 @@ internal sealed class KiezDemoSeeder(
 
         var message = $"Demo data seeded: {string.Join(", ", summary)}.";
         logger.LogInformation("Kiez demo seed finished: {Summary}", message);
+        return message;
+    }
+
+    /// <summary>
+    /// Undoes <see cref="SeedAsync"/>. Each demo human goes through the same cross-section erasure an expired account
+    /// deletion runs, so no section keeps rows for them, and is then removed outright. The signup and user deletes
+    /// require the current user to hold the full Admin role, so this runs inside the request. Audit entries,
+    /// notifications and queued emails the seed caused are history and stay.
+    /// </summary>
+    public async Task<string> UnseedAsync(Guid actorUserId, CancellationToken cancellationToken)
+    {
+        var summary = new List<string>();
+
+        // By season year rather than by event: a season's year need not be its event's (an event named for one year
+        // can open its gates in the next), and the seed may predate whichever event is active now.
+        var thisYear = clock.GetCurrentInstant().InUtc().Year;
+        var demoCampIds = new HashSet<Guid>();
+        for (var year = thisYear - 1; year <= thisYear + 2; year++)
+        {
+            foreach (var camp in await campService.GetCampsForYearAsync(year, cancellationToken))
+            {
+                if (camp.ContactEmail.StartsWith(BarrioEmailPrefix, StringComparison.Ordinal)
+                    && camp.ContactEmail.EndsWith(EmailSuffix, StringComparison.Ordinal))
+                    demoCampIds.Add(camp.Id);
+            }
+        }
+
+        foreach (var campId in demoCampIds)
+            await campSeeding.DeleteCampForSeedAsync(campId, actorUserId, cancellationToken);
+        summary.Add($"{demoCampIds.Count} barrios");
+
+        var humanIds = await userEmailService.GetUserIdsByEmailPrefixAndSuffixAsync(
+            EmailPrefix, EmailSuffix, cancellationToken);
+        if (humanIds.Count > 0)
+        {
+            var signups = await shiftSignups.DeleteAllForUsersAsync(humanIds, cancellationToken);
+            foreach (var humanId in humanIds)
+                await accountDeletion.AnonymizeExpiredAccountAsync(humanId, cancellationToken);
+            var humans = await userWrite.DeleteUsersAsync(humanIds, cancellationToken);
+            summary.Add($"{humans} humans");
+            summary.Add($"{signups} shift signups");
+        }
+        else
+        {
+            summary.Add("0 humans");
+        }
+
+        var budget = await budgetSeeder.UnseedAsync(actorUserId, cancellationToken);
+
+        var message = $"Demo data removed: {string.Join(", ", summary)}. {budget}";
+        logger.LogInformation("Kiez demo unseed finished: {Summary}", message);
         return message;
     }
 
@@ -367,7 +421,7 @@ internal sealed class KiezDemoSeeder(
             var campId = await campSeeding.CreateCampForSeedAsync(
                 lead.Id,
                 barrio.Name,
-                $"demo-barrio-{i:D2}{EmailSuffix}",
+                $"{BarrioEmailPrefix}{i:D2}{EmailSuffix}",
                 "+49 30 0000000",
                 isSwissCamp: false,
                 timesAtNowhere: _rng.Next(0, 5),
