@@ -59,14 +59,11 @@
       "Events_Upload_DuplicateEventId": "Workshop {0} appears more than once in the upload.",
       "Events_Upload_EventNotFound": "Workshop {0} not found for this Kiez.",
       "Events_Upload_WithdrawnEventCannotUpdate": "Withdrawn workshops cannot be updated via bulk upload.",
+      // The email bodies carry markup, so they cannot be overridden and keep saying "event".
       "Events_Email_Pending_Subject": "Your workshop submission has been received",
-      "Events_Email_Pending_Body": "<p>Hi {0},</p><p>Your workshop <strong>{1}</strong> has been received and is now in the moderation queue. You will be notified once it has been reviewed.</p><p><a href=\"{3}\">View your submissions</a></p>",
       "Events_Email_Approved_Subject": "Your workshop has been approved",
-      "Events_Email_Approved_Body": "<p>Hi {0},</p><p>Your workshop <strong>{1}</strong> has been approved and will appear in the workshop guide.</p>",
       "Events_Email_Rejected_Subject": "Your workshop submission was not approved",
-      "Events_Email_Rejected_Body": "<p>Hi {0},</p><p>Your workshop <strong>{1}</strong> was not approved for the workshop guide.</p><p><strong>Reason:</strong> {2}</p><p>You can edit and resubmit your workshop here: <a href=\"{3}\">Edit workshop</a></p>",
-      "Events_Email_ResubmitRequested_Subject": "Changes requested for your workshop submission",
-      "Events_Email_ResubmitRequested_Body": "<p>Hi {0},</p><p>The moderation team has requested changes to your workshop <strong>{1}</strong> before it can be approved.</p><p><strong>Feedback:</strong> {2}</p><p>Please update and resubmit here: <a href=\"{3}\">Edit workshop</a></p>"
+      "Events_Email_ResubmitRequested_Subject": "Changes requested for your workshop submission"
     }
   },
 
@@ -171,13 +168,9 @@
       "Events_Upload_EventNotFound": "Workshop {0} wurde für diesen Kiez nicht gefunden.",
       "Events_Upload_WithdrawnEventCannotUpdate": "Zurückgezogene Workshops können nicht per Massenimport aktualisiert werden.",
       "Events_Email_Pending_Subject": "Dein Workshop wurde eingereicht",
-      "Events_Email_Pending_Body": "<p>Hallo {0},</p><p>Dein Workshop <strong>{1}</strong> ist eingegangen und befindet sich jetzt in der Moderationswarteschlange. Du wirst benachrichtigt, sobald er geprüft wurde.</p><p><a href=\"{3}\">Deine Einreichungen ansehen</a></p>",
       "Events_Email_Approved_Subject": "Dein Workshop wurde freigegeben",
-      "Events_Email_Approved_Body": "<p>Hallo {0},</p><p>Dein Workshop <strong>{1}</strong> wurde freigegeben und erscheint im Workshop-Guide.</p>",
       "Events_Email_Rejected_Subject": "Dein Workshop wurde nicht freigegeben",
-      "Events_Email_Rejected_Body": "<p>Hallo {0},</p><p>Dein Workshop <strong>{1}</strong> wurde nicht für den Workshop-Guide freigegeben.</p><p><strong>Grund:</strong> {2}</p><p>Du kannst deinen Workshop hier bearbeiten und erneut einreichen: <a href=\"{3}\">Workshop bearbeiten</a></p>",
-      "Events_Email_ResubmitRequested_Subject": "Änderungen an deinem Workshop angefordert",
-      "Events_Email_ResubmitRequested_Body": "<p>Hallo {0},</p><p>Das Moderationsteam bittet um Änderungen an deinem Workshop <strong>{1}</strong>, bevor er freigegeben werden kann.</p><p><strong>Rückmeldung:</strong> {2}</p><p>Bitte aktualisiere ihn und reiche ihn hier erneut ein: <a href=\"{3}\">Workshop bearbeiten</a></p>"
+      "Events_Email_ResubmitRequested_Subject": "Änderungen an deinem Workshop angefordert"
     }
   }
 }

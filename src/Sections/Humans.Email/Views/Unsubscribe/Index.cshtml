@@ -19,7 +19,7 @@
     <p>@HtmlLocalizer["Email_Unsubscribe_Greeting", humanHtml]</p>
 }
 
-<p>@Html.Raw(string.Format(Localizer["Email_Unsubscribe_ConfirmMessage"].Value, Html.Encode(categoryName)))</p>
+<p>@Html.Raw(string.Format(HtmlLocalizer["Email_Unsubscribe_ConfirmMessage"].Value, Html.Encode(categoryName)))</p>
 
 <form method="post">
     @Html.AntiForgeryToken()

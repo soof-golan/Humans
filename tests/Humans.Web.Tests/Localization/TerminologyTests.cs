@@ -1,11 +1,13 @@
 using System.Globalization;
-using System.Text.RegularExpressions;
+using System.Text.Encodings.Web;
 using AwesomeAssertions;
 using Humans.Base;
 using Humans.Base.Interfaces;
+using Humans.Base.Localization;
 using Humans.Web.Extensions;
 using Humans.Web.Localization;
 using Humans.Web.Tests.Architecture.Ratchet;
+using Microsoft.AspNetCore.Mvc.Localization;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
@@ -15,7 +17,7 @@ using Xunit;
 
 namespace Humans.Web.Tests.Localization;
 
-public partial class TerminologyTests
+public class TerminologyTests
 {
     private const string Sample = """
         {
@@ -32,18 +34,29 @@ public partial class TerminologyTests
               "Nav_Shifts": "Co-create",
               "SharedResource:Nav_Teams": "Crews",
               "OtherResource:Nav_Admin": "never used",
-              "Dashboard_Welcome": "Hi {0}, volunteer",
+              "Dashboard_TermExpires": "Until {0}, volunteer",
               "No_Such_Key": "Made up",
             }
           }
         }
         """;
 
+    // What an attacker with write access to the words would try. Nothing below goes through save validation.
+    private const string Payload = "\"><img src=x onerror=alert(1)>";
+
     private static readonly ResourceManagerStringLocalizerFactory Stock =
         new(Options.Create(new LocalizationOptions()), NullLoggerFactory.Instance);
 
+    private static readonly string Directory =
+        Path.Combine(RatchetTestRunner.LocateRepoRoot(), "src", "Humans.Web", "Terminology");
+
+    private static Terminology New(string json) => new(TerminologyWords.Parse(json), Stock);
+
+    private static Terminology Attack(string terms = "{}", string keys = "{}") => New(
+        $$"""{ "en": { "terms": {{terms.Replace("PAYLOAD", System.Text.Json.JsonSerializer.Serialize(Payload), StringComparison.Ordinal)}}, "keys": {{keys.Replace("PAYLOAD", System.Text.Json.JsonSerializer.Serialize(Payload), StringComparison.Ordinal)}} } }""");
+
     private static string Replace(string text, string json = Sample, string culture = "en") =>
-        Terminology.Parse(json).For(CultureInfo.GetCultureInfo(culture))!.Replace(text);
+        New(json).For(CultureInfo.GetCultureInfo(culture))!.Replace(text, html: false);
 
     private static T In<T>(string culture, Func<T> read)
     {
@@ -59,15 +72,28 @@ public partial class TerminologyTests
         }
     }
 
-    private static IStringLocalizer Shared(Terminology terminology) =>
-        new TerminologyStringLocalizerFactory(Stock, terminology).Create(typeof(SharedResource));
+    private static Type Set(string name) => name is "SharedResource"
+        ? typeof(SharedResource)
+        : SectionDiscoveryExtensions.SectionResourceTypes().Single(t => string.Equals(t.Name, name, StringComparison.Ordinal));
+
+    private static IStringLocalizer Plain(Terminology terminology, string set = "SharedResource") =>
+        new TerminologyStringLocalizerFactory(Stock, terminology).Create(Set(set));
+
+    private static IHtmlLocalizer Html(Terminology terminology, string set = "SharedResource") =>
+        new TerminologyHtmlLocalizerFactory(Stock, terminology).Create(Set(set));
+
+    private static string Render(LocalizedHtmlString html)
+    {
+        using var writer = new StringWriter();
+        html.WriteTo(writer, HtmlEncoder.Default);
+        return writer.ToString();
+    }
 
     private static Terminology Kiezburn()
     {
-        var load = Terminology.Load(
-            Path.Combine(RatchetTestRunner.LocateRepoRoot(), "src", "Humans.Web", "Terminology"), "kiezburn");
+        var load = Terminology.Load(Directory, "kiezburn");
         load.Problem.Should().BeNull();
-        return load.Terminology;
+        return new Terminology(load.Words, Stock);
     }
 
     [HumansFact]
@@ -106,35 +132,44 @@ public partial class TerminologyTests
     }
 
     [HumansFact]
+    public void AStringPassesTheTermsOnce()
+    {
+        const string json = """{ "en": { "terms": { "volunteers": "pending", "pending": "waiting" } } }""";
+
+        In("en", () => Plain(New(json))["Admin_PendingVolunteers"].Value).Should().Be("Waiting Pending");
+        Render(In("en", () => Html(New(json))["Admin_PendingVolunteers"])).Should().Be("Waiting Pending");
+    }
+
+    [HumansFact]
     public void ACultureMissingFromTheFileChangesNothing_AndARegionUsesItsLanguage()
     {
-        var terminology = Terminology.Parse(Sample);
+        var terminology = New(Sample);
 
         terminology.For(CultureInfo.GetCultureInfo("fr")).Should().BeNull();
         terminology.For(CultureInfo.InvariantCulture).Should().BeNull();
         terminology.For(CultureInfo.GetCultureInfo("en-GB")).Should().NotBeNull();
         In("fr", () => terminology.Apply("volunteer")).Should().Be("volunteer");
         In("en-GB", () => terminology.Apply("volunteer")).Should().Be("co-creator");
-        In("fr", () => Shared(terminology)["Nav_Shifts"].Value)
+        In("fr", () => Plain(terminology)["Nav_Shifts"].Value)
             .Should().Be(In("fr", () => Stock.Create(typeof(SharedResource))["Nav_Shifts"].Value));
     }
 
     [HumansFact]
     public void AKeyOverrideWinsOverTermsAndIsScopedByItsResourceSet()
     {
-        var localizer = Shared(Terminology.Parse(Sample));
+        var localizer = Plain(New(Sample));
 
         In("en", () => localizer["Nav_Shifts"].Value).Should().Be("Co-create");
         In("en", () => localizer["Nav_Teams"].Value).Should().Be("Crews");
         In("en", () => localizer["Nav_Admin"].Value).Should().Be("Admin");
         // The override is exact text: its own "volunteer" is not rewritten, and neither is the argument.
-        In("en", () => localizer["Dashboard_Welcome", "volunteer"].Value).Should().Be("Hi volunteer, volunteer");
+        In("en", () => localizer["Dashboard_TermExpires", "volunteer"].Value).Should().Be("Until volunteer, volunteer");
     }
 
     [HumansFact]
     public void AMissingKeyStillRendersAsItself_UnlessOverridden()
     {
-        var localizer = Shared(Terminology.Parse(Sample));
+        var localizer = Plain(New(Sample));
 
         var missing = In("en", () => localizer["volunteer"]);
         missing.ResourceNotFound.Should().BeTrue();
@@ -145,18 +180,68 @@ public partial class TerminologyTests
     [HumansFact]
     public void FormatArgumentsAreNeverRewritten()
     {
-        var camps = SectionDiscoveryExtensions.SectionResourceTypes()
-            .Single(t => string.Equals(t.Name, "CampsResource", StringComparison.Ordinal));
-        var localizer = new TerminologyStringLocalizerFactory(Stock, Kiezburn()).Create(camps);
-        var stock = Stock.Create(camps);
+        var stock = Stock.Create(Set("CampsResource"));
         var withPlaceholder = stock.GetAllStrings(includeParentCultures: true)
             .First(s => s.Value.Contains("{0}", StringComparison.Ordinal)).Name;
 
-        In("en", () => localizer[withPlaceholder, "Barrio volunteer"].Value).Should().Contain("Barrio volunteer");
+        In("en", () => Plain(Kiezburn(), "CampsResource")[withPlaceholder, "Barrio volunteer"].Value)
+            .Should().Contain("Barrio volunteer");
     }
 
     [HumansFact]
-    public void Unconfigured_TheStockFactoryIsLeftInPlace()
+    public void TheWordsInEffectAreTheShippedFileWithTheEditsOnTop()
+    {
+        var terminology = Kiezburn();
+        var localizer = Plain(terminology);
+
+        terminology.SetEdits(TerminologyWords.Parse("""
+            { "en": { "terms": { "volunteer": "maker", "barrios": "" }, "keys": { "Nav_Shifts": "", "Nav_Teams": "Crews" } } }
+            """));
+
+        // An edit replaces the shipped entry of the same name and adds its own.
+        In("en", () => localizer["Admin_PendingVolunteers"].Value).Should().Be("Pending Co-creators");
+        In("en", () => localizer["Nav_Teams"].Value).Should().Be("Crews");
+        // An empty edit removes the shipped entry: the override is gone, so the edited term applies to the stock text.
+        In("en", () => localizer["Nav_Shifts"].Value).Should().Be("Maker");
+        In("en", () => localizer["Camp_Plural"].Value).Should().Be("Barrios");
+        // A culture the edits do not name keeps its shipped words.
+        In("de", () => localizer["Nav_Shifts"].Value).Should().Be("Mitgestalten");
+    }
+
+    [HumansFact]
+    public void AnEditIsLiveAtOnce_AndGoneAtOnce()
+    {
+        var terminology = new Terminology(TerminologyWords.Empty, Stock);
+        var localizer = Plain(terminology);
+        terminology.IsEmpty.Should().BeTrue();
+        In("en", () => localizer["Nav_Shifts"].Value).Should().Be("Volunteer");
+
+        terminology.SetEdits(TerminologyWords.Parse("""{ "en": { "terms": { "volunteer": "co-creator" } } }"""));
+        In("en", () => localizer["Nav_Shifts"].Value).Should().Be("Co-creator");
+        In("en", () => terminology.Apply("Volunteers")).Should().Be("Volunteers");
+
+        terminology.SetEdits(TerminologyWords.Empty);
+        In("en", () => localizer["Nav_Shifts"].Value).Should().Be("Volunteer");
+        terminology.IsEmpty.Should().BeTrue();
+    }
+
+    [HumansFact]
+    public void StockTextAndTextFindAKeyInAnyResourceSet()
+    {
+        var terminology = Kiezburn();
+
+        terminology.StockText("en", "Nav_Shifts").Should().Be("Volunteer");
+        terminology.StockText("en", "SharedResource:Nav_Shifts").Should().Be("Volunteer");
+        terminology.StockText("en", "EventsResource:Nav_Shifts").Should().BeNull();
+        terminology.StockText("en", "No_Such_Key").Should().BeNull();
+        terminology.StockText("en", "Events_BrowseTitle").Should().Be("Browse Events");
+        terminology.Text("en", "Nav_Shifts").Should().Be("Co-create");
+        terminology.Text("de", "Camp_Plural").Should().Be("Kieze");
+        terminology.Text("es", "Camp_Plural").Should().Be("Barrios");
+    }
+
+    [HumansFact]
+    public void Unconfigured_EveryLookupFallsStraightThroughToTheStockLocalizer()
     {
         var services = new ServiceCollection().AddLogging().AddLocalization();
 
@@ -164,12 +249,16 @@ public partial class TerminologyTests
 
         problem.Should().BeNull();
         using var provider = services.BuildServiceProvider();
-        provider.GetRequiredService<IStringLocalizerFactory>().Should().BeOfType<ResourceManagerStringLocalizerFactory>();
+        provider.GetRequiredService<Terminology>().IsEmpty.Should().BeTrue();
+        provider.GetRequiredService<Terminology>().For(CultureInfo.GetCultureInfo("en")).Should().BeNull();
         provider.GetRequiredService<ITerminology>().Apply("volunteer").Should().Be("volunteer");
+        var localizer = provider.GetRequiredService<IStringLocalizer<SharedResource>>();
+        In("en", () => localizer["Nav_Shifts"].Value).Should().Be("Volunteer");
+        In("en", () => localizer["Dashboard_TermExpires", "May"].Value).Should().Be("Term expires: May");
     }
 
     [HumansFact]
-    public void Configured_EveryLocalizerGoesThroughTheTerminology()
+    public void Configured_BothKindsOfLocalizerGoThroughTheTerminology()
     {
         var services = new ServiceCollection().AddLogging().AddLocalization();
         var configuration = new ConfigurationBuilder()
@@ -178,24 +267,27 @@ public partial class TerminologyTests
 
         var problem = services.AddTerminology(
             configuration, Path.Combine(RatchetTestRunner.LocateRepoRoot(), "src", "Humans.Web"));
+        // As Program.cs does after it: MVC's own registration must not displace the decorating HTML factory.
+        services.AddMvcCore().AddViewLocalization();
 
         problem.Should().BeNull();
         using var provider = services.BuildServiceProvider();
-        var localizer = provider.GetRequiredService<IStringLocalizer<SharedResource>>();
-        In("en", () => localizer["Nav_Shifts"].Value).Should().Be("Co-create");
+        provider.GetRequiredService<IHtmlLocalizerFactory>().Should().BeOfType<TerminologyHtmlLocalizerFactory>();
+        In("en", () => provider.GetRequiredService<IStringLocalizer<SharedResource>>()["Nav_Shifts"].Value)
+            .Should().Be("Co-create");
+        Render(In("en", () => provider.GetRequiredService<IHtmlLocalizer<SharedResource>>()["Nav_Shifts"]))
+            .Should().Be("Co-create");
     }
 
     [HumansFact]
     public void AnUnknownOrUnsafeNameIsReportedAndChangesNothing()
     {
-        var directory = Path.Combine(RatchetTestRunner.LocateRepoRoot(), "src", "Humans.Web", "Terminology");
-
-        var unknown = Terminology.Load(directory, "nosuchfestival");
-        unknown.Terminology.IsEmpty.Should().BeTrue();
+        var unknown = Terminology.Load(Directory, "nosuchfestival");
+        unknown.Words.IsEmpty.Should().BeTrue();
         unknown.Problem.Should().Contain("nosuchfestival").And.Contain("kiezburn");
 
-        Terminology.Load(directory, "../kiezburn").Problem.Should().Contain("lowercase letters");
-        Terminology.Load(directory, null).Should().Be(new TerminologyLoad(Terminology.None, null));
+        Terminology.Load(Directory, "../kiezburn").Problem.Should().Contain("lowercase letters");
+        Terminology.Load(Directory, null).Should().Be(new TerminologyLoad(TerminologyWords.Empty, null));
     }
 
     [HumansTheory]
@@ -203,23 +295,22 @@ public partial class TerminologyTests
     [InlineData("""{ "en": [] }""")]
     [InlineData("""{ "en": { "term": { "volunteer": "co-creator" } } }""")]
     [InlineData("""{ "en": { "terms": { "volunteer": 3 } } }""")]
-    [InlineData("""{ "en": { "terms": { "volunteer": "" } } }""")]
     [InlineData("""{ "klingon-xx-yy": { "terms": { "volunteer": "co-creator" } } }""")]
     public void AMalformedFileIsReportedAndChangesNothing(string json)
     {
-        var directory = Directory.CreateTempSubdirectory("terminology-test").FullName;
+        var directory = System.IO.Directory.CreateTempSubdirectory("terminology-test").FullName;
         try
         {
             File.WriteAllText(Path.Combine(directory, "broken.json"), json);
 
             var load = Terminology.Load(directory, "broken");
 
-            load.Terminology.IsEmpty.Should().BeTrue();
+            load.Words.IsEmpty.Should().BeTrue();
             load.Problem.Should().StartWith("Branding:Terminology = \"broken\" is ignored");
         }
         finally
         {
-            Directory.Delete(directory, recursive: true);
+            System.IO.Directory.Delete(directory, recursive: true);
         }
     }
 
@@ -227,7 +318,7 @@ public partial class TerminologyTests
     public void TheShippedKiezburnFileResolvesItsWordsInEnglishAndGerman()
     {
         var terminology = Kiezburn();
-        var shared = Shared(terminology);
+        var shared = Plain(terminology);
 
         In("en", () => shared["Nav_Shifts"].Value).Should().Be("Co-create");
         In("en", () => shared["Nav_Events"].Value).Should().Be("Workshops");
@@ -252,50 +343,36 @@ public partial class TerminologyTests
     }
 
     /// <summary>
-    /// An override is free text, so nothing else notices when the key it names is renamed away or when it drops a
-    /// placeholder the stock string carries.
+    /// A shipped file is not validated on save, so its rules are pinned here: an override names a real key, keeps its
+    /// placeholders and does not target a text that carries markup (it would be ignored), and no word holds markup.
     /// </summary>
     [HumansFact]
-    public void EveryShippedOverrideNamesARealKeyAndKeepsItsPlaceholders()
+    public void EveryShippedFileKeepsTheRulesASavedEditMustKeep()
     {
-        var sets = new[] { typeof(SharedResource) }.Concat(SectionDiscoveryExtensions.SectionResourceTypes())
-            .ToDictionary(t => t.Name, t => Stock.Create(t), StringComparer.Ordinal);
-        var directory = Path.Combine(RatchetTestRunner.LocateRepoRoot(), "src", "Humans.Web", "Terminology");
         var problems = new List<string>();
 
-        foreach (var file in Directory.EnumerateFiles(directory, "*.json"))
+        foreach (var file in System.IO.Directory.EnumerateFiles(Directory, "*.json"))
         {
             var name = Path.GetFileNameWithoutExtension(file);
-            var load = Terminology.Load(directory, name);
+            var load = Terminology.Load(Directory, name);
             load.Problem.Should().BeNull();
+            var terminology = new Terminology(load.Words, Stock);
 
-            foreach (var culture in new[] { "en", "es", "de", "it", "fr", "ca", "nl" })
+            foreach (var (culture, entries) in load.Words.Cultures)
             {
-                if (load.Terminology.For(CultureInfo.GetCultureInfo(culture)) is not { } terms)
-                {
-                    continue;
-                }
+                problems.AddRange(entries.Terms
+                    .Where(e => (e.Key + e.Value).IndexOfAny(['<', '>', '{', '}']) >= 0)
+                    .Concat(entries.Keys.Where(e => e.Value.IndexOfAny(['<', '>']) >= 0))
+                    .Select(e => $"{name}/{culture}/{e.Key}: markup or braces in a word"));
 
-                foreach (var key in terms.OverrideKeys)
+                foreach (var (key, text) in entries.Keys)
                 {
-                    var colon = key.IndexOf(':', StringComparison.Ordinal);
-                    var bare = colon < 0 ? key : key[(colon + 1)..];
-                    var stock = sets
-                        .Where(s => colon < 0 || string.Equals(s.Key, key[..colon], StringComparison.Ordinal))
-                        .Select(s => In(culture, () => s.Value[bare]))
-                        .Where(s => !s.ResourceNotFound)
-                        .ToList();
-                    if (stock.Count == 0)
-                    {
+                    if (terminology.StockText(culture, key) is not { } stock)
                         problems.Add($"{name}/{culture}/{key}: no such resource key");
-                        continue;
-                    }
-
-                    var replacement = terms.Override(colon < 0 ? "" : key[..colon], bare)!;
-                    if (stock.Any(s => !Placeholders(s.Value).SetEquals(Placeholders(replacement))))
-                    {
+                    else if (TerminologyWords.HasMarkup(stock))
+                        problems.Add($"{name}/{culture}/{key}: the stock text carries markup, so the override is ignored");
+                    else if (!TerminologyWords.Placeholders(stock).SetEquals(TerminologyWords.Placeholders(text)))
                         problems.Add($"{name}/{culture}/{key}: placeholders differ from the stock string");
-                    }
                 }
             }
         }
@@ -303,9 +380,91 @@ public partial class TerminologyTests
         problems.Should().BeEmpty();
     }
 
-    private static HashSet<string> Placeholders(string text) =>
-        Placeholder().Matches(text).Select(m => m.Value).ToHashSet(StringComparer.Ordinal);
+    [HumansFact]
+    public void ThePlainLocalizerReturnsAReplacementVerbatim_ForRazorToEncode()
+    {
+        var value = In("en", () => Plain(Attack(terms: """{ "volunteers": PAYLOAD }"""))["Admin_PendingVolunteers"].Value);
 
-    [GeneratedRegex(@"\{\d+[^{}]*\}", RegexOptions.NonBacktracking)]
-    private static partial Regex Placeholder();
+        // The stock text is plain, so the value is plain text: pre-encoding it here would double-encode in Razor.
+        value.Should().Be("Pending " + Payload);
+        HtmlEncoder.Default.Encode(value).Should().NotContain("<img").And.NotContain("\">");
+    }
+
+    [HumansFact]
+    public void TheHtmlLocalizerEmitsAReplacementEncoded()
+    {
+        var localizer = Html(Attack(terms: """{ "volunteers": PAYLOAD, "expires": PAYLOAD }"""));
+
+        var plain = Render(In("en", () => localizer["Admin_PendingVolunteers"]));
+        var formatted = Render(In("en", () => localizer["Dashboard_TermExpires", "<b>May</b>"]));
+        var raw = In("en", () => localizer["Admin_PendingVolunteers"].Value);
+
+        foreach (var html in new[] { plain, formatted, raw })
+            html.Should().NotContain("<img").And.NotContain("\">").And.Contain("&lt;img src=x onerror=alert(1)&gt;");
+        formatted.Should().Contain("&lt;b&gt;May&lt;/b&gt;");
+    }
+
+    [HumansFact]
+    public void ATextThatCarriesMarkupGetsItsReplacementsEncoded_WhicheverLocalizerReadsIt()
+    {
+        var terminology = Attack(terms: """{ "account": PAYLOAD }""");
+
+        In("en", () => Stock.Create(typeof(SharedResource))["Home_Step1"].Value).Should().Contain("<strong>");
+        foreach (var value in new[]
+                 {
+                     In("en", () => Plain(terminology)["Home_Step1"].Value),
+                     In("en", () => Html(terminology)["Home_Step1"].Value),
+                 })
+        {
+            value.Should().Contain("<strong>", "the stock markup is trusted and kept")
+                .And.NotContain("<img").And.Contain("&lt;img");
+        }
+    }
+
+    [HumansFact]
+    public void AnOverrideOfATextThatCarriesMarkupIsNotApplied()
+    {
+        var terminology = Attack(keys: """{ "Home_Step1": PAYLOAD }""");
+        var stock = In("en", () => Stock.Create(typeof(SharedResource))["Home_Step1"].Value);
+
+        In("en", () => Plain(terminology)["Home_Step1"].Value).Should().Be(stock);
+        In("en", () => Html(terminology)["Home_Step1"].Value).Should().Be(stock);
+        terminology.Text("en", "Home_Step1").Should().Be(stock);
+    }
+
+    [HumansFact]
+    public void AnOverrideOfAPlainTextIsEncodedOnTheHtmlPath()
+    {
+        var terminology = Attack(keys: """{ "Admin_PendingVolunteers": PAYLOAD }""");
+
+        In("en", () => Plain(terminology)["Admin_PendingVolunteers"].Value).Should().Be(Payload);
+        Render(In("en", () => Html(terminology)["Admin_PendingVolunteers"]))
+            .Should().NotContain("<img").And.Contain("&lt;img");
+    }
+
+    [HumansFact]
+    public void AnHtmlEmailFragmentIsEncodedThoughItCarriesNoMarkup_AndASubjectStaysPlainText()
+    {
+        var terminology = Attack(terms: """{ "Hi": PAYLOAD, "Legal": PAYLOAD }""");
+
+        In("en", () => Stock.Create(Set("GrantsResource"))["Grants_Email_Greeting_Generic"].Value).Should().Be("Hi,");
+        In("en", () => Plain(terminology, "GrantsResource")["Grants_Email_Greeting_Generic"].Value)
+            .Should().NotContain("<img").And.Contain("&lt;img");
+        In("en", () => Plain(terminology, "ConsentResource")["Consent_Email_ReConsentRequired_Subject_Multiple"].Value)
+            .Should().Contain(Payload);
+    }
+
+    [HumansFact]
+    public void BracesCannotBreakTheFormattingOfATextAWordLandsIn()
+    {
+        var terminology = New("""
+            { "en": { "terms": { "expires": "ends {1} {" }, "keys": { "Dashboard_Welcome": "Hi {0} {", "Nav_Teams": "{0}" } } }
+            """);
+        var localizer = Plain(terminology);
+
+        In("en", () => localizer["Dashboard_TermExpires", "May"].Value).Should().Be("Term ends 1 : May");
+        // An override whose braces do not match the stock text's placeholders is dropped.
+        In("en", () => localizer["Dashboard_Welcome", "Ana"].Value).Should().Be("Welcome, Ana");
+        In("en", () => localizer["Nav_Teams"].Value).Should().Be("Teams");
+    }
 }

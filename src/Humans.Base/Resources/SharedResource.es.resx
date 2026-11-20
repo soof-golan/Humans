@@ -1601,4 +1601,5 @@
   <data name="Nav_Events_MySchedule" xml:space="preserve"><value>Mi agenda</value></data>
   <data name="ProfileEdit_TierColaborador" xml:space="preserve"><value>Colaborador</value></data>
   <data name="ProfileEdit_TierAsociado" xml:space="preserve"><value>Asociado</value></data>
+  <data name="Settings_TabTerminology" xml:space="preserve"><value>Terminología</value></data>
 </root>

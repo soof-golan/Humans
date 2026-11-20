@@ -16,7 +16,8 @@ public sealed class SectionSettingsTests
     {
         var tabs = ((ISectionSettings)new Section()).Tabs().ToList();
 
-        var tab = tabs.Should().ContainSingle().Which;
+        tabs.Select(t => t.Key).Should().Equal("event", "terminology");
+        var tab = tabs[0];
         tab.Key.Should().Be("event");
         tab.Label.Should().Be("Settings_TabEvent");
         tab.Policy.Should().BeNull();

@@ -35,6 +35,9 @@ public sealed class Section : ISection, ISectionAdminNav, ISectionChrome, ISecti
         services.AddScoped<ISettingsWriteService, Service>();
         services.AddScoped<ISettingsService>(sp => sp.GetRequiredService<ISettingsWriteService>());
         services.AddScoped<IEventSettingsSeeding>(sp => (Service)sp.GetRequiredService<ISettingsWriteService>());
+
+        services.AddScoped<ITerminologyEditService, TerminologyEditor>();
+        services.AddHostedService<TerminologyEditsLoader>();
     }
 
     IEnumerable<AdminNavGroup> ISectionAdminNav.Groups() =>
@@ -62,6 +65,9 @@ public sealed class Section : ISection, ISectionAdminNav, ISectionChrome, ISecti
 
     IEnumerable<SettingsTab> ISectionSettings.Tabs() =>
     [
-        new SettingsTab("event", "Settings_TabEvent", typeof(EventSettingsTabViewComponent), Weight: int.MinValue)
+        new SettingsTab("event", "Settings_TabEvent", typeof(EventSettingsTabViewComponent), Weight: int.MinValue),
+        // Last: every other tab is about the event, this one is about the words.
+        new SettingsTab("terminology", "Settings_TabTerminology", typeof(TerminologySettingsTabViewComponent),
+            PolicyNames.BoardOrAdmin, Weight: int.MaxValue)
     ];
 }

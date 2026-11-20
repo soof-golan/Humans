@@ -10,6 +10,9 @@ internal interface ISettingsRepository : IRepository
 
     Task SetValueAsync(string key, string value, CancellationToken ct = default);
 
+    /// <summary>All of them in one save, so a value split across keys is never half-written.</summary>
+    Task SetValuesAsync(IReadOnlyDictionary<string, string> values, CancellationToken ct = default);
+
     Task<EventSettings?> GetActiveEventSettingsAsync(CancellationToken ct = default);
 
     Task<EventSettings?> GetEventSettingsByIdAsync(Guid id, CancellationToken ct = default);
