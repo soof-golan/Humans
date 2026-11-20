@@ -14,7 +14,8 @@ public class SectionConfigurationSeamTests
     private static readonly string[] HostOwnedKeys =
     [
         "GitHub:Owner", "GitHub:Repository", "GitHub:AccessToken",
-        "DevAuth:Enabled", "DevAuth:AllowAdmin", "Branding:Palette", "Branding:Terminology"
+        "DevAuth:Enabled", "DevAuth:AllowAdmin", "Branding:Palette", "Branding:Terminology",
+        "Branding:ShowBuildHash"
     ];
 
     [HumansFact]

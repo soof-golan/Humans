@@ -3,6 +3,7 @@
 @using Humans.Web.Authorization
 @using Microsoft.AspNetCore.Html
 @inject IAuthorizationService AuthService
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
 <!DOCTYPE html>
 <html lang="@System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName">
 <head>
@@ -68,7 +69,8 @@
             @{
                 var isFullAdmin = (await AuthService.AuthorizeAsync(User, PolicyNames.AdminOnly)).Succeeded;
                 string? buildHashTooltip = null;
-                if (isFullAdmin)
+                // Branding:ShowBuildHash=false drops the tooltip; /api/version still names the build.
+                if (isFullAdmin && Configuration.GetValue("Branding:ShowBuildHash", true))
                 {
                     var brandAssembly = System.Reflection.Assembly.GetEntryAssembly()!;
                     var brandAttr = (System.Reflection.AssemblyInformationalVersionAttribute?)

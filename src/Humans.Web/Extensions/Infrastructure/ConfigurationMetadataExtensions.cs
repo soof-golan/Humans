@@ -27,6 +27,8 @@ internal static class ConfigurationMetadataExtensions
             configuration.GetOptionalSetting(configRegistry, "Branding:Palette", "Branding");
             // Host-owned: Shell's localizer factory reads it to pick a word list from Terminology/.
             configuration.GetOptionalSetting(configRegistry, "Branding:Terminology", "Branding");
+            // Host-owned: Shell's layout shows full Admins the build's commit on the brand unless this is false.
+            configuration.GetOptionalSetting(configRegistry, "Branding:ShowBuildHash", "Branding");
 
             // Host-owned: Shell's own Account/Login view reads DevAuth:Enabled.
             configuration.GetOptionalSetting(configRegistry, "DevAuth:Enabled", "Development");
