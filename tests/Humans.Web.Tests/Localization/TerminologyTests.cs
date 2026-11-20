@@ -365,6 +365,17 @@ public class TerminologyTests
                     .Concat(entries.Keys.Where(e => e.Value.IndexOfAny(['<', '>']) >= 0))
                     .Select(e => $"{name}/{culture}/{e.Key}: markup or braces in a word"));
 
+                foreach (var (term, forms) in entries.Named)
+                {
+                    if (!NamedTerms.Names.Contains(term, StringComparer.Ordinal))
+                        problems.Add($"{name}/{culture}/{term}: no such named term");
+                    if (!forms.ContainsKey(NamedTerms.One) || !forms.ContainsKey(NamedTerms.Other))
+                        problems.Add($"{name}/{culture}/{term}: a named term needs its singular and its plural");
+                    problems.AddRange(forms
+                        .Where(f => f.Value.IndexOfAny(['<', '>', '{', '}']) >= 0 || f.Value.Any(char.IsControl) || f.Value.Length > 300)
+                        .Select(f => $"{name}/{culture}/{term}/{f.Key}: markup, braces or a control character in a form"));
+                }
+
                 foreach (var (key, text) in entries.Keys)
                 {
                     if (terminology.StockText(culture, key) is not { } stock)

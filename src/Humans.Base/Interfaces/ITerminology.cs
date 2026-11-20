@@ -8,8 +8,9 @@ namespace Humans.Base.Interfaces;
 public interface ITerminology
 {
     /// <summary>
-    /// <paramref name="text"/> with the current UI culture's term replacements applied; unchanged when the deployment
-    /// configures none. For display only: never store or compare the result.
+    /// <paramref name="text"/> with its named terms (<c>{term:guide-entry}</c>) resolved and the current UI culture's
+    /// word replacements applied; with nothing configured, only the named terms change, to their stock words. For
+    /// display only: never store or compare the result.
     /// </summary>
     string Apply(string text);
 }

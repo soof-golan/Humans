@@ -26,6 +26,9 @@ internal sealed partial class Terminology(TerminologyWords shipped, IStringLocal
 
     private volatile Snapshot _current = new(TerminologyWords.Empty, TerminologyWords.Layer(shipped, TerminologyWords.Empty));
 
+    // Stock never changes, so these outlive every SetEdits.
+    private readonly ConcurrentDictionary<string, CultureTerms> _stock = new(StringComparer.Ordinal);
+
     public TerminologyWords Shipped => shipped;
 
     public TerminologyWords Edits => _current.Edits;
@@ -41,22 +44,29 @@ internal sealed partial class Terminology(TerminologyWords shipped, IStringLocal
     public void SetEdits(TerminologyWords edits) =>
         _current = new Snapshot(edits, TerminologyWords.Layer(shipped, edits));
 
-    public string Apply(string text) => For(CultureInfo.CurrentUICulture)?.Replace(text, html: false) ?? text;
+    public string Apply(string text) => Terms(CultureInfo.CurrentUICulture).ReplaceText(text);
 
-    public string? StockText(string culture, string key) => Find(culture, key)?.Stock.Value;
+    public string? StockText(string culture, string key) =>
+        Find(culture, key) is { } found ? NamedTerms.Resolve(found.Stock.Value, CultureInfo.GetCultureInfo(culture)) : null;
 
     public string? Text(string culture, string key)
     {
         if (Find(culture, key) is not { } found)
             return null;
 
-        return For(CultureInfo.GetCultureInfo(culture)) is { } terms
-            ? terms.Override(found.Set, found.Stock.Name, found.Stock.Value, html: false)
-                ?? terms.Replace(found.Stock.Value, html: false)
-            : found.Stock.Value;
+        var terms = Terms(CultureInfo.GetCultureInfo(culture));
+        return terms.Override(found.Set, found.Stock.Name, found.Stock.Value, html: false)
+            ?? terms.Replace(found.Stock.Value, html: false);
     }
 
-    /// <summary>The entry for <paramref name="culture"/> or its nearest parent (<c>de-AT</c> uses <c>de</c>).</summary>
+    /// <summary>
+    /// What every text in <paramref name="culture"/> passes through: the deployment's entry (<see cref="For"/>), or
+    /// one with no words, which still gives a named term its stock form.
+    /// </summary>
+    internal CultureTerms Terms(CultureInfo culture) =>
+        For(culture) ?? _stock.GetOrAdd(culture.Name, static (_, c) => new CultureTerms(c, TerminologyEntries.Empty), culture);
+
+    /// <summary>The deployment's entry for <paramref name="culture"/> or its nearest parent (<c>de-AT</c> uses <c>de</c>).</summary>
     internal CultureTerms? For(CultureInfo culture)
     {
         var current = _current;
@@ -168,7 +178,16 @@ internal sealed partial class Terminology(TerminologyWords shipped, IStringLocal
 /// <summary><see cref="Problem"/> says why the configured name was ignored; null when it loaded or none was set.</summary>
 internal sealed record TerminologyLoad(TerminologyWords Words, string? Problem);
 
-/// <summary>One culture's replacements. Results are cached per string: the same resx values resolve every request.</summary>
+/// <summary>
+/// One culture's replacements, in this order: an exact-key <see cref="Override"/> wins outright; otherwise the named
+/// terms (<c>{term:guide-entry}</c>) are resolved, then the word rules run on the rest. A form a token produced is
+/// never rewritten by a word rule.
+/// </summary>
+/// <remarks>
+/// Resource texts are cached per string: the same resx values resolve every request, and they are a bounded set.
+/// Any other text (<see cref="ReplaceText"/>: literals, but also flash messages, which never repeat) goes through a
+/// small cache of its own that is emptied when full, so it can neither grow nor crowd the resource texts out.
+/// </remarks>
 internal sealed class CultureTerms
 {
     // Spans a term must never be replaced inside: a format placeholder, an HTML tag (with its attributes) or entity,
@@ -178,7 +197,11 @@ internal sealed class CultureTerms
 
     private const int CacheLimit = 20_000;
 
+    internal const int TextCacheLimit = 1_000;
+
     private readonly CultureInfo _culture;
+    private readonly IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> _named;
+    private readonly ConcurrentDictionary<string, string> _textCache = new(StringComparer.Ordinal);
     private readonly IReadOnlyDictionary<string, string> _terms;
     private readonly Dictionary<string, string> _keys = new(StringComparer.Ordinal);
     private readonly Dictionary<(string Set, string Key), string> _scopedKeys = [];
@@ -190,6 +213,7 @@ internal sealed class CultureTerms
     internal CultureTerms(CultureInfo culture, TerminologyEntries entries)
     {
         _culture = culture;
+        _named = entries.Named;
         // A brace in a word would break the string.Format of every text the word lands in.
         _terms = entries.Terms
             .Select(t => (t.Key, Text: t.Value.Replace("{", "", StringComparison.Ordinal).Replace("}", "", StringComparison.Ordinal)))
@@ -252,12 +276,13 @@ internal sealed class CultureTerms
     }
 
     /// <summary>
-    /// <paramref name="text"/> with the terms replaced. The replacement is HTML-encoded when <paramref name="html"/>
-    /// (the caller emits the text as HTML) and whenever the text itself carries markup, which means some caller will.
+    /// A resource text with its named terms resolved and the word rules applied. A form or a replacement is
+    /// HTML-encoded when <paramref name="html"/> (the caller emits the text as HTML) and whenever the text itself
+    /// carries markup, which means some caller will. Only for texts from a resource set: the result is cached for good.
     /// </summary>
     internal string Replace(string text, bool html)
     {
-        if (_pattern is null || text.Length == 0)
+        if (Untouched(text))
         {
             return text;
         }
@@ -268,15 +293,74 @@ internal sealed class CultureTerms
             return cached;
         }
 
-        var encode = html || TerminologyWords.HasMarkup(text);
-        var replaced = _pattern.Replace(text, match => Evaluate(match, encode));
-        // Resx values are a bounded set; the cap only guards against a caller feeding unbounded free text.
+        var replaced = Compute(text, html);
         if (cache.Count < CacheLimit)
         {
             cache[text] = replaced;
         }
 
         return replaced;
+    }
+
+    /// <summary>As <see cref="Replace"/> on the plain path, for text that is not a resource string.</summary>
+    internal string ReplaceText(string text)
+    {
+        if (Untouched(text))
+        {
+            return text;
+        }
+
+        if (_textCache.TryGetValue(text, out var cached))
+        {
+            return cached;
+        }
+
+        var replaced = Compute(text, html: false);
+        if (_textCache.Count >= TextCacheLimit)
+        {
+            _textCache.Clear();
+        }
+
+        _textCache[text] = replaced;
+        return replaced;
+    }
+
+    internal int TextCacheCount => _textCache.Count;
+
+    private bool Untouched(string text) => text.Length == 0 || (_pattern is null && !NamedTerms.HasToken(text));
+
+    private string Compute(string text, bool html)
+    {
+        // Decided on the text as written: a form must not be able to turn a plain text into "markup".
+        var encode = html || TerminologyWords.HasMarkup(text);
+        List<(int Start, int End)>? forms = null;
+        if (NamedTerms.HasToken(text))
+        {
+            forms = [];
+            text = NamedTerms.Resolve(text, _culture, name => _named.GetValueOrDefault(name), encode, forms);
+        }
+
+        return _pattern is null
+            ? text
+            : _pattern.Replace(text, match => InAForm(forms, match) ? match.Value : Evaluate(match, encode));
+    }
+
+    private static bool InAForm(List<(int Start, int End)>? forms, Match match)
+    {
+        if (forms is null)
+        {
+            return false;
+        }
+
+        foreach (var (start, end) in forms)
+        {
+            if (match.Index < end && match.Index + match.Length > start)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static bool KeepsFormat(string text, string stock)
