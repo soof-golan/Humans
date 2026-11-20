@@ -1,8 +1,8 @@
 /* ==========================================================================
    Palette: kiezburn — purple and rosa
    Selected with Branding:Palette=kiezburn. Loaded after tokens.css and site.css, so it only
-   restates the tokens that carry the default parchment-and-gold look, plus the Bootstrap
-   rgb triplets site.css spells out as literals. Status, alert and chart colours are shared.
+   restates the tokens that carry the default parchment-and-gold look. Status, alert, chart
+   and gate-verdict colours are shared.
    ========================================================================== */
 
 :root {
@@ -27,17 +27,50 @@
   --h-sepia-light:     #9a80a3;
   --h-umber:           #5c4168;
 
-  /* ——— Shadows, tinted with the ink ——— */
-  --h-shadow-sm: 0 1px 3px rgba(46, 26, 61, 0.08);
-  --h-shadow:    0 2px 8px rgba(46, 26, 61, 0.10);
-  --h-shadow-lg: 0 8px 24px rgba(46, 26, 61, 0.12);
+  /* ——— r, g, b twins of the hex tokens above ——— */
+  --h-aged-ink-rgb:    46, 26, 61;
+  --h-gold-dark-rgb:   123, 63, 160;
+  --h-sepia-rgb:       122, 92, 133;
+  --h-vellum-rgb:      241, 225, 238;
 
-  /* ——— Bootstrap bridge: the literals in site.css that mirror the tokens above ——— */
-  --bs-link-color-rgb: 123, 63, 160;
-  --bs-link-hover-color-rgb: 46, 26, 61;
-  --bs-focus-ring-color: rgba(169, 104, 200, 0.25);
-  --bs-primary-rgb: 123, 63, 160;
-  --bs-secondary-rgb: 122, 92, 133;
-  --bs-light-rgb: 241, 225, 238;
-  --bs-dark-rgb: 46, 26, 61;
+  /* ——— Restricted nav link ("Admin") on the ink navbar: rosa, apart from the purple hover ——— */
+  --h-nav-restricted:  #f0a3c8;
+
+  /* ——— The "amber" role: warning buttons, the active sort toggle, warning alerts. Rosa here, so the
+         brown-gold of the default look does not survive in a purple site. Carries ink text: 6:1. ——— */
+  --h-amber:       #e08ab8;
+  --h-amber-dark:  #c96a9f;
+  --h-amber-light: #eeb0d0;
+  --h-amber-rgb:   224, 138, 184;
+  --h-alert-warning-bg:   #fbe4ef;
+  --h-alert-warning-text: #6b2348;
+
+  --bs-focus-ring-color: color-mix(in srgb, var(--h-gold) 25%, transparent);
+
+  /* ——— Gate kiosk chrome. Verdict and warning colours stay shared. ——— */
+  --h-gate-bg:          var(--h-parchment-light);
+  --h-gate-ink:         var(--h-aged-ink);
+  --h-gate-slate:       var(--h-aged-ink-light);
+  --h-gate-slate-light: var(--h-umber);
+  --h-gate-slate-muted: var(--h-sepia);
+  --h-gate-deep:        #1c0f26;
+  --h-gate-text-muted:  var(--h-sepia);
+  --h-gate-border:      var(--h-border);
+
+  /* ——— Tour page (tour.css keeps its own --tour-* tokens) ——— */
+  --tour-bg:           var(--h-parchment-light);
+  --tour-bg-alt:       var(--h-vellum);
+  --tour-text:         var(--h-aged-ink);
+  --tour-text-muted:   var(--h-sepia);
+  --tour-accent:       var(--h-gold-dark);
+  --tour-accent-hover: #65318a;
+  --tour-yellow:       var(--h-gold-light);
+  --tour-border:       var(--h-border);
+  --tour-dark:         #1c0f26;
+}
+
+/* The logo is an image file, out of reach of the tokens: turn its gold towards the accent instead of
+   shipping a second drawing. The favicon stays as drawn. */
+img[src*="/img/logo.svg"] {
+  filter: hue-rotate(245deg) saturate(1.15) brightness(1.08);
 }

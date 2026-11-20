@@ -34,17 +34,33 @@ worked example. It needs:
 
 - the raw surface, ink, accent and secondary-text tokens (`--h-parchment*`, `--h-aged-ink*`,
   `--h-gold*`, `--h-sepia*`, `--h-umber`, `--h-vellum`, `--h-border*`, `--h-warm-white`).
-  The semantic tokens (`--h-text`, `--h-bg`, `--h-accent`, …) follow by themselves;
-- the `--h-shadow*` values, which bake the ink colour into an `rgba()`;
-- the `--bs-*-rgb` triplets and `--bs-focus-ring-color` that `site.css` spells out as
-  literals mirroring the tokens.
+  The semantic tokens (`--h-text`, `--h-bg`, `--h-accent`, …), the shadows, the focus ring
+  and every tint and hover wash follow by themselves through `color-mix()`;
+- the `--h-*-rgb` twin of each hex token it changes (`--h-aged-ink-rgb`,
+  `--h-gold-dark-rgb`, `--h-sepia-rgb`, `--h-vellum-rgb`): Bootstrap's `text-*`, `bg-*`
+  and `link-*` utilities take `r, g, b`, which CSS cannot derive from a hex.
+
+Optional, each with a default that keeps the stock look:
+
+- `--h-nav-restricted`, the "Admin" link in the top nav (defaults to `--h-amber`);
+- status colours (`--h-sage*`, `--h-amber*`, `--h-rust*`, `--h-blue-muted*`, `--h-alert-*`)
+  and their `-rgb` twins, the neutral form greys (`--h-muted-*`), chart colours
+  (`--h-chart-*`) and map markers (`--h-map-*`);
+- the gate kiosk chrome (`--h-gate-bg`, `--h-gate-ink`, `--h-gate-slate*`, `--h-gate-deep`,
+  `--h-gate-text-muted`, `--h-gate-border`). Leave the verdict fills (`--h-gate-admit`,
+  `--h-gate-stop`, `--h-gate-caution`) alone unless the replacement is as legible in
+  direct sun with white text;
+- the tour page's own `--tour-*` tokens, defined in `tour.css`.
 
 `--h-gold-dark` carries white button text and `--h-sepia` is body-size secondary text:
 keep both at 4.5:1 contrast or better against what they sit on.
 
 ## What a palette does not reach
 
-Colours written as literals rather than tokens stay as they are: outgoing emails
-(`BrandedEmailTemplate`, `EmailInlineStyler`), the logo and favicon SVGs, the gate kiosk
-and tour stylesheets, the agent widget, the city-planning map layers, and the handful of
-hover shades and `rgba()` golds still literal in `site.css`.
+- Outgoing emails (`BrandedEmailTemplate`, `EmailInlineStyler`): mail clients ignore
+  custom properties, so the colours are C# literals.
+- The logo and favicon SVGs: loaded as images, out of reach of the page's CSS.
+- The tour page until `_TourLayout` renders the `_Palette` partial after `tour.css`.
+- Colours in `.cshtml` `<style>` blocks, inline styles and inline chart scripts.
+- Colours that carry data rather than brand: city-planning map layers (sound zones,
+  draw handles, labels over satellite imagery) and per-team shift colours (`TeamPalette`).
