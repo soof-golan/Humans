@@ -538,8 +538,8 @@ Self-service profile functionality lives under `/Profile`, split by shape across
 | Route | Purpose |
 |-------|---------|
 | `/Profile` | Redirect to `/Profile/Me` |
-| `/Profile/Me` | View own profile |
-| `/Users/Me` | View own profile, identity-column layout (trial beside `/Profile/Me` until one is retired) |
+| `/Profile/Me` | View own profile. Its quick-actions card carries the member's interface-language choice (`Views/Shared/_InterfaceLanguage.cshtml`), which posts to the Shell's `/Language/SetLanguage`; the top nav offers a language chooser to signed-out visitors only |
+| `/Users/Me` | View own profile, identity-column layout (trial beside `/Profile/Me` until one is retired); same language choice in its settings card |
 | `/Profile/Me/Edit` | GET/POST — edit own profile |
 | `/Profile/Me/Emails` | Email management grid |
 | `/Profile/Me/Emails/Add` | POST — add an address and send its verification link |

@@ -130,6 +130,11 @@ named by `SectionMigrationsHistory.TableFor`.
   is refused before any write (`ServiceTests`). The list applies only while its
   event is the active one; `SectionSwitches` caches the active event's list and
   every event-settings write flushes it.
+- **The top nav names the active event without a query per page.**
+  `ActiveEventNameViewComponent` reads the name from the same `SectionSwitches`
+  holder (one cached read serves the list and the name). It renders nothing for
+  a signed-out visitor, with no active event, or when the read fails; the name is
+  HTML-encoded (`ActiveEventNameViewComponentTests`).
 - **Calendar dates must be representable.** Admin saves and seeded activation
   reject gate/offset combinations whose dates, or the following day, fall outside
   BCL date support, before any write.
@@ -252,7 +257,8 @@ caching decorator (small rows; consumers cache what they derive and flush throug
 `IEventSettingsChangeListener`).
 **Contributes:** through `Section`: `ISectionSettings` — the `/Settings#event`
 tab, rendered by `EventSettingsTabViewComponent`; `ISectionChrome` — the
-`/Settings` link in the signed-in user menu (`user-menu` slot); `ISectionAdminNav`
+`/Settings` link in the signed-in user menu (`user-menu` slot) and the active
+event's name beside the brand (`header-brand` slot); `ISectionAdminNav`
 — the admin shell's "Event settings" item; `ISectionNav` — the Map and Wiki
 entries; `ISectionFrameSources` — the embedded map's address.
 

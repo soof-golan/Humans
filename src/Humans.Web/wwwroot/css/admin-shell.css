@@ -67,6 +67,11 @@ body.admin-shell .m-nav .brand small {
     border-left: 1px solid color-mix(in srgb, var(--h-parchment-light) 18%, transparent);
 }
 
+/* The event name sits 14px from the brand: this bar's flex gap is 24px, the member navbar's wider. */
+body.admin-shell .m-nav .navbar-event {
+    margin-left: -10px;
+}
+
 body.admin-shell .m-nav .right {
     display: flex;
     align-items: center;

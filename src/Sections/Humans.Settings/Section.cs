@@ -61,7 +61,10 @@ public sealed class Section : ISection, ISectionAdminNav, ISectionChrome, ISecti
         services.GetRequiredService<ExternalLinks>().MapEmbedUrl is { } url ? [url] : [];
 
     IEnumerable<ChromeComponent> ISectionChrome.Components() =>
-        [new(ChromeSlots.UserMenu, typeof(SettingsUserMenuViewComponent), Weight: 10)];
+    [
+        new(ChromeSlots.HeaderBrand, typeof(ActiveEventNameViewComponent)),
+        new(ChromeSlots.UserMenu, typeof(SettingsUserMenuViewComponent), Weight: 10)
+    ];
 
     IEnumerable<SettingsTab> ISectionSettings.Tabs() =>
     [
