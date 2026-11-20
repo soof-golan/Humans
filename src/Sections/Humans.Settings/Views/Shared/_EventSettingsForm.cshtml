@@ -56,7 +56,7 @@
                         <small class="form-text text-muted">Step function: e.g., {"-14": 50, "-7": 100, "-3": 200}</small>
                     </div>
                     <div class="mb-3">
-                        <label asp-for="BarriosEarlyEntryAllocationJson" class="form-label">Barrios EE Allocation (JSON, optional)</label>
+                        <label asp-for="BarriosEarlyEntryAllocationJson" class="form-label">@Html.Terms("Barrios EE Allocation (JSON, optional)")</label>
                         <textarea asp-for="BarriosEarlyEntryAllocationJson" class="form-control font-monospace" rows="3"></textarea>
                         <span asp-validation-for="BarriosEarlyEntryAllocationJson" class="text-danger"></span>
                     </div>

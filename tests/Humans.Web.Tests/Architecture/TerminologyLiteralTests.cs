@@ -48,8 +48,6 @@ public class TerminologyLiteralTests
             "the festival's settings, not a guide entry"),
         ("Events/Views/Shared/_GuideSettingsForm.cshtml", "Select event edition",
             "the festival edition, not a guide entry"),
-        ("Settings/Views/Shared/_EventSettingsForm.cshtml", "Barrios EE Allocation",
-            "Settings is being reworked on another branch; wrap it in Html.Terms when that lands"),
     ];
 
     /// <summary>
