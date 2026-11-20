@@ -24,59 +24,20 @@
       "Elsewhere 2026": "Kiez Burn",
       "Elsewhere": "Kiez Burn"
     },
+    // An entry in the Events guide is a workshop. "Event" itself stays: it is also the festival.
+    "named": {
+      "guide-entry": { "one": "workshop", "other": "workshops" }
+    },
     "keys": {
       "Nav_Shifts": "Co-create",
       "Nav_Map": "Placement",
-      "Nav_Events": "Workshops",
-      "Nav_Events_Browse": "Browse Workshops",
-      "LinkPreview_Events_Title": "Workshops",
+      // The stock text names Nobodies.
       "LinkPreview_Events_Description": "Workshops: what's on and who's going.",
-      "Settings_TabEventGuide": "Workshop Guide",
       // "volunteer" is a verb here.
       "About_Staff_Intro": "Every collective needs its keepers. These are the humans who give their time and energy to keep Nobodies running — from governance to tech support, from trust and safety to ticket alchemy.",
 
-      "Events_AddBarrioEvent": "Add Kiez workshop",
-      "Events_BrowseTitle": "Browse Workshops",
-      "Events_ColEventName": "Workshop name",
-      "Events_ConflictBadge": "Time conflict with another favourited workshop",
-      "Events_DownloadCsv": "Download workshops CSV",
-      "Events_MyPersonalEvents": "My personal workshops",
-      "Events_MySubmissionsTitle": "My Workshop Submissions",
-      "Events_NoBarrioEvents": "No workshops submitted yet for this Kiez.",
-      "Events_NoEventsFound": "No workshops found. Try adjusting your filters.",
-      "Events_NoPersonalEvents": "You haven’t submitted any personal workshops yet.",
-      "Events_RemoveFromScheduleConfirm": "Remove this workshop from your schedule?",
-      "Events_ScheduleEmpty": "You haven’t favourited any workshops yet. Browse the {0} to add workshops to your schedule.",
-      "Events_ScheduleEmptyLink": "workshop guide",
-      "Events_SubmitNewEvent": "Submit new workshop",
-      "Events_UploadColEvent": "Workshop",
-      "Events_UploadFailedDetail": "Fix the errors below and try again. No workshops were saved.",
-      "Events_WithdrawConfirm": "Withdraw this workshop?",
-      "Events_Submission_EditTitle": "Edit Workshop",
-      "Events_Submission_SubmitTitle": "Submit a Workshop",
-      "Events_Submission_ReturnedForEdits": "This workshop was returned for edits. Update the details and resubmit.",
-      "Events_Submission_AllDay": "All day workshop",
-      "Events_Submission_Repeats": "This workshop repeats on multiple days",
-      "Events_Submission_BarrioEditTitle": "Edit Workshop — {0}",
-      "Events_Submission_BarrioSubmitTitle": "Submit Workshop — {0}",
-      "Events_Submission_SubmitNew": "Submit New Workshop",
-      "Events_Submission_BarrioHostHelp": "Optional — names the person running this workshop.",
-      "Events_CardTitle": "Workshops",
-      "Events_RecurringEvent": "Recurring workshop",
-      "Events_NotEditable": "This workshop cannot be edited in its current state.",
-      "Events_NotWithdrawable": "This workshop cannot be withdrawn in its current state.",
-      "Events_SubmittedForReview": "Workshop “{0}” submitted for review.",
-      "Events_ResubmittedForReview": "Workshop “{0}” resubmitted for review.",
-      "Events_Withdrawn": "Workshop “{0}” withdrawn.",
-      "Events_UploadNoRows": "The CSV had no workshop rows. Add at least one row below the header and try again.",
-      "Events_Upload_DuplicateEventId": "Workshop {0} appears more than once in the upload.",
-      "Events_Upload_EventNotFound": "Workshop {0} not found for this Kiez.",
-      "Events_Upload_WithdrawnEventCannotUpdate": "Withdrawn workshops cannot be updated via bulk upload.",
-      // The email bodies carry markup, so they cannot be overridden and keep saying "event".
-      "Events_Email_Pending_Subject": "Your workshop submission has been received",
-      "Events_Email_Approved_Subject": "Your workshop has been approved",
-      "Events_Email_Rejected_Subject": "Your workshop submission was not approved",
-      "Events_Email_ResubmitRequested_Subject": "Changes requested for your workshop submission"
+      // "an event" is "a workshop".
+      "Events_Submission_SubmitTitle": "Submit a Workshop"
     }
   },
 
@@ -98,14 +59,14 @@
       "Elsewhere 2026": "Kiez Burn",
       "Elsewhere": "Kiez Burn"
     },
+    "named": {
+      "guide-entry": { "one": "Workshop", "other": "Workshops" }
+    },
     "keys": {
       "Nav_Shifts": "Mitgestalten",
       "Nav_Map": "Placement",
-      "Nav_Events": "Workshops",
-      "Nav_Events_Browse": "Workshops durchsuchen",
-      "LinkPreview_Events_Title": "Workshops",
+      // The stock text names Nobodies.
       "LinkPreview_Events_Description": "Workshops: was läuft und wer kommt.",
-      "Settings_TabEventGuide": "Workshop-Guide",
 
       // Compounds and tier labels a word rule cannot reach or would inflect wrongly.
       "LinkPreview_Shifts_Description": "Schichten für Co-Creators: eintragen und sehen, wer dran ist.",
@@ -148,47 +109,37 @@
       "Governance_AdminApplications_Title": "Anträge auf Vereinsmitgliedschaft",
       "Surveys_AsociadoVote_Body": "Dies ist eine verbindliche Abstimmung des Vereins. Humans prüft vor deiner Teilnahme und erneut beim Absenden, ob du derzeit ein aktives, bestätigtes Vereinsmitglied bist. Deine Teilnahme wird erfasst, um eine zweite Stimmabgabe zu verhindern, aber dein abgegebener Stimmzettel wird nicht mit deiner Identität verknüpft. Die Ergebnisse bleiben bis zum Ende der Abstimmung unter Verschluss. Gib nur deinen eigenen, wohlüberlegten Stimmzettel ab; ein abgegebener Stimmzettel kann nicht ersetzt werden.",
 
-      "Events_AddBarrioEvent": "Kiez-Workshop hinzufügen",
-      "Events_BrowseTitle": "Workshops durchsuchen",
-      "Events_ColEventName": "Workshop-Name",
+      // "der Workshop" is masculine where "die Veranstaltung" was feminine: the words around it change.
+      // The German email bodies carry markup, cannot be overridden, and would need the same, so they keep
+      // "Veranstaltung" in the stock text too.
       "Events_ConflictBadge": "Zeitkonflikt mit einem anderen favorisierten Workshop",
-      "Events_DownloadCsv": "Workshop-CSV herunterladen",
-      "Events_MyPersonalEvents": "Meine persönlichen Workshops",
-      "Events_MySubmissionsTitle": "Meine eingereichten Workshops",
-      "Events_NoBarrioEvents": "Für diesen Kiez wurden noch keine Workshops eingereicht.",
-      "Events_NoEventsFound": "Keine Workshops gefunden. Passe deine Filter an.",
-      "Events_NoPersonalEvents": "Du hast noch keine persönlichen Workshops eingereicht.",
       "Events_RemoveFromScheduleConfirm": "Diesen Workshop aus deinem Programm entfernen?",
-      "Events_ScheduleEmpty": "Du hast noch keine Workshops favorisiert. Durchsuche {0}, um Workshops zu deinem Programm hinzuzufügen.",
-      "Events_ScheduleEmptyLink": "den Workshop-Guide",
       "Events_SubmitNewEvent": "Neuen Workshop einreichen",
-      "Events_UploadColEvent": "Workshop",
-      "Events_UploadFailedDetail": "Behebe die folgenden Fehler und versuche es erneut. Es wurden keine Workshops gespeichert.",
       "Events_WithdrawConfirm": "Diesen Workshop zurückziehen?",
-      "Events_Submission_EditTitle": "Workshop bearbeiten",
-      "Events_Submission_SubmitTitle": "Workshop einreichen",
       "Events_Submission_ReturnedForEdits": "Dieser Workshop wurde zur Bearbeitung zurückgegeben. Aktualisiere die Angaben und reiche ihn erneut ein.",
       "Events_Submission_AllDay": "Ganztägiger Workshop",
       "Events_Submission_Repeats": "Dieser Workshop wiederholt sich an mehreren Tagen",
-      "Events_Submission_BarrioEditTitle": "Workshop bearbeiten — {0}",
-      "Events_Submission_BarrioSubmitTitle": "Workshop einreichen — {0}",
       "Events_Submission_SubmitNew": "Neuen Workshop einreichen",
       "Events_Submission_BarrioHostHelp": "Optional — benennt die Person, die diesen Workshop leitet.",
-      "Events_CardTitle": "Workshops",
       "Events_RecurringEvent": "Wiederkehrender Workshop",
       "Events_NotEditable": "Dieser Workshop kann in seinem aktuellen Status nicht bearbeitet werden.",
       "Events_NotWithdrawable": "Dieser Workshop kann in seinem aktuellen Status nicht zurückgezogen werden.",
-      "Events_SubmittedForReview": "Workshop „{0}“ zur Prüfung eingereicht.",
-      "Events_ResubmittedForReview": "Workshop „{0}“ erneut zur Prüfung eingereicht.",
-      "Events_Withdrawn": "Workshop „{0}“ zurückgezogen.",
-      "Events_UploadNoRows": "Die CSV enthielt keine Workshop-Zeilen. Füge mindestens eine Zeile unter der Kopfzeile hinzu und versuche es erneut.",
-      "Events_Upload_DuplicateEventId": "Workshop {0} kommt im Upload mehrfach vor.",
-      "Events_Upload_EventNotFound": "Workshop {0} wurde für diesen Kiez nicht gefunden.",
-      "Events_Upload_WithdrawnEventCannotUpdate": "Zurückgezogene Workshops können nicht per Massenimport aktualisiert werden.",
+      "Events_Upload_DateRange": "Beginn und Ende des Workshops müssen sowohl in UTC als auch in der Veranstaltungszeitzone in den Jahren 0001 bis 9999 liegen.",
       "Events_Email_Pending_Subject": "Dein Workshop wurde eingereicht",
       "Events_Email_Approved_Subject": "Dein Workshop wurde freigegeben",
       "Events_Email_Rejected_Subject": "Dein Workshop wurde nicht freigegeben",
-      "Events_Email_ResubmitRequested_Subject": "Änderungen an deinem Workshop angefordert"
+      "Events_Email_ResubmitRequested_Subject": "Änderungen an deinem Workshop angefordert",
+
+      // "der Kiez" again: "dieses Barrio" becomes "diesen Kiez".
+      "Events_NoBarrioEvents": "Für diesen Kiez wurden noch keine Workshops eingereicht.",
+      "Events_Upload_EventNotFound": "Workshop {0} wurde für diesen Kiez nicht gefunden.",
+
+      // Compounds: the stock text joins "Veranstaltung" to the next word, so it carries no named term.
+      "Settings_TabEventGuide": "Workshop-Guide",
+      "Events_ColEventName": "Workshop-Name",
+      "Events_DownloadCsv": "Workshop-CSV herunterladen",
+      "Events_ScheduleEmptyLink": "den Workshop-Guide",
+      "Events_UploadNoRows": "Die CSV enthielt keine Workshop-Zeilen. Füge mindestens eine Zeile unter der Kopfzeile hinzu und versuche es erneut."
     }
   },
 

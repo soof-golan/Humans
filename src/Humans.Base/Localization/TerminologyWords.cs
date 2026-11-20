@@ -6,14 +6,27 @@ namespace Humans.Base.Localization;
 
 /// <summary>
 /// One culture's replacements. <see cref="Terms"/> are whole-word replacements, matched ignoring case;
-/// <see cref="Keys"/> replace one resource string outright, by <c>Key</c> or <c>ResourceSet:Key</c>.
+/// <see cref="Keys"/> replace one resource string outright, by <c>Key</c> or <c>ResourceSet:Key</c>;
+/// <see cref="Named"/> gives a named term (<see cref="NamedTerms"/>) its word forms, by term then form.
 /// </summary>
 public sealed record TerminologyEntries(
-    IReadOnlyDictionary<string, string> Terms, IReadOnlyDictionary<string, string> Keys)
+    IReadOnlyDictionary<string, string> Terms,
+    IReadOnlyDictionary<string, string> Keys,
+    IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> Named)
 {
+    private static readonly IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> NoNamed =
+        new Dictionary<string, IReadOnlyDictionary<string, string>>(StringComparer.Ordinal);
+
+    public TerminologyEntries(IReadOnlyDictionary<string, string> terms, IReadOnlyDictionary<string, string> keys)
+        : this(terms, keys, NoNamed)
+    {
+    }
+
     public static TerminologyEntries Empty { get; } = new(
         new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase),
         new Dictionary<string, string>(StringComparer.Ordinal));
+
+    public bool IsEmpty => Terms.Count == 0 && Keys.Count == 0 && Named.Count == 0;
 }
 
 /// <summary>
@@ -25,6 +38,8 @@ public sealed partial class TerminologyWords
     private static readonly JsonSerializerOptions Compact = new();
 
     private const string PathsProperty = "paths";
+
+    private const string NamedProperty = "named";
 
     private static readonly IReadOnlyDictionary<string, string> NoPaths =
         new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -56,7 +71,7 @@ public sealed partial class TerminologyWords
     public TerminologyWords With(string culture, TerminologyEntries entries)
     {
         var cultures = new Dictionary<string, TerminologyEntries>(Cultures, StringComparer.Ordinal);
-        if (entries.Terms.Count == 0 && entries.Keys.Count == 0)
+        if (entries.IsEmpty)
             cultures.Remove(culture);
         else
             cultures[culture] = entries;
@@ -70,7 +85,8 @@ public sealed partial class TerminologyWords
     /// <summary>
     /// <paramref name="edits"/> over <paramref name="shipped"/>, per culture: an edit replaces the shipped entry of the
     /// same name, an edit with an empty replacement removes it, and everything else in both lists stays. The paths
-    /// layer the same way.
+    /// layer the same way. A named term's forms are one entry: an edit replaces the shipped set whole, and an edit
+    /// with no form removes it.
     /// </summary>
     public static TerminologyWords Layer(TerminologyWords shipped, TerminologyWords edits)
     {
@@ -80,8 +96,15 @@ public sealed partial class TerminologyWords
             var (below, above) = (shipped.For(culture), edits.For(culture));
             var terms = Overlay(below.Terms, above.Terms, StringComparer.OrdinalIgnoreCase);
             var keys = Overlay(below.Keys, above.Keys, StringComparer.Ordinal);
-            if (terms.Count > 0 || keys.Count > 0)
-                cultures[culture] = new TerminologyEntries(terms, keys);
+            var named = new Dictionary<string, IReadOnlyDictionary<string, string>>(below.Named, StringComparer.Ordinal);
+            foreach (var (name, forms) in above.Named)
+                named[name] = forms;
+            foreach (var name in named.Where(t => t.Value.Values.All(string.IsNullOrWhiteSpace)).Select(t => t.Key).ToList())
+                named.Remove(name);
+
+            var entries = new TerminologyEntries(terms, keys, named);
+            if (!entries.IsEmpty)
+                cultures[culture] = entries;
         }
 
         return new TerminologyWords(cultures, Overlay(shipped.Paths, edits.Paths, StringComparer.OrdinalIgnoreCase));
@@ -133,14 +156,23 @@ public sealed partial class TerminologyWords
 
             var terms = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             var keys = new Dictionary<string, string>(StringComparer.Ordinal);
+            var named = new Dictionary<string, IReadOnlyDictionary<string, string>>(StringComparer.Ordinal);
             foreach (var part in Properties(culture.Value, $"\"{culture.Name}\""))
             {
+                if (string.Equals(part.Name, NamedProperty, StringComparison.Ordinal))
+                {
+                    foreach (var term in Properties(part.Value, $"\"{culture.Name}\".\"{NamedProperty}\""))
+                        named[term.Name.Trim()] = Forms(term, $"\"{culture.Name}\".\"{NamedProperty}\"");
+
+                    continue;
+                }
+
                 var target = part.Name switch
                 {
                     "terms" => terms,
                     "keys" => keys,
                     _ => throw new FormatException(
-                        $"\"{culture.Name}\" has an unknown property \"{part.Name}\" (expected \"terms\" and/or \"keys\")")
+                        $"\"{culture.Name}\" has an unknown property \"{part.Name}\" (expected \"terms\", \"keys\" and/or \"{NamedProperty}\")")
                 };
 
                 var isTerms = ReferenceEquals(target, terms);
@@ -157,10 +189,30 @@ public sealed partial class TerminologyWords
                 }
             }
 
-            cultures[name] = new TerminologyEntries(terms, keys);
+            cultures[name] = new TerminologyEntries(terms, keys, named);
         }
 
         return new TerminologyWords(cultures, paths);
+    }
+
+    private static Dictionary<string, string> Forms(JsonProperty term, string where)
+    {
+        if (!NamedTerms.IsName(term.Name.Trim()))
+            throw new FormatException($"{where}.\"{term.Name}\" is not a term name (lowercase letters, digits and hyphens)");
+
+        var forms = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var form in Properties(term.Value, $"{where}.\"{term.Name}\""))
+        {
+            if (!NamedTerms.IsName(form.Name.Trim()) || form.Value.ValueKind != JsonValueKind.String)
+            {
+                throw new FormatException(
+                    $"{where}.\"{term.Name}\".\"{form.Name}\" must map a form name (\"{NamedTerms.One}\", \"{NamedTerms.Other}\") to a string");
+            }
+
+            forms[form.Name.Trim()] = form.Value.GetString()!;
+        }
+
+        return forms;
     }
 
     /// <summary>The JSON <see cref="Parse"/> reads back, on one line and in plain ASCII.</summary>
@@ -172,11 +224,18 @@ public sealed partial class TerminologyWords
 
         foreach (var (culture, entries) in Cultures.OrderBy(c => c.Key, StringComparer.Ordinal))
         {
-            root[culture] = new Dictionary<string, SortedDictionary<string, string>>(StringComparer.Ordinal)
+            var parts = new Dictionary<string, object>(StringComparer.Ordinal)
             {
                 ["terms"] = Sorted(entries.Terms),
                 ["keys"] = Sorted(entries.Keys),
             };
+            if (entries.Named.Count > 0)
+            {
+                parts[NamedProperty] = new SortedDictionary<string, SortedDictionary<string, string>>(
+                    entries.Named.ToDictionary(t => t.Key, t => Sorted(t.Value), StringComparer.Ordinal), StringComparer.Ordinal);
+            }
+
+            root[culture] = parts;
         }
 
         return JsonSerializer.Serialize(root, Compact);

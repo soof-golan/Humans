@@ -1,4 +1,5 @@
 using Humans.Base.Interfaces;
+using Humans.Base.Localization;
 using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace Humans.Base.Extensions;
@@ -10,7 +11,8 @@ namespace Humans.Base.Extensions;
 /// </summary>
 /// <remarks>
 /// Plain text in, plain text out: Razor encodes the result like any other string. A host that registers no
-/// <see cref="ITerminology"/> (a section's view tests) gets the text back unchanged.
+/// <see cref="ITerminology"/> (a section's view tests) gets the stock text: unchanged, but for a named term
+/// (<c>{term:guide-entry}</c>), which becomes its stock word.
 /// </remarks>
 public static class TerminologyExtensions
 {
@@ -24,6 +26,6 @@ public static class TerminologyExtensions
     /// <inheritdoc cref="Terms(IHtmlHelper, string)"/>
     public static string Terms(this HttpContext? context, string text) =>
         string.IsNullOrEmpty(text) || context?.RequestServices?.GetService(typeof(ITerminology)) is not ITerminology terminology
-            ? text
+            ? NamedTerms.Resolve(text)
             : terminology.Apply(text);
 }

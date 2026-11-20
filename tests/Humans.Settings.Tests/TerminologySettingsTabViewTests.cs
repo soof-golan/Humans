@@ -42,7 +42,17 @@ public sealed class TerminologySettingsTabViewTests
                     new TerminologyRow("barrio", "", TerminologyRowSource.Removed, "Kiez"),
                 ],
                 [new TerminologyRow(Payload, Payload, TerminologyRowSource.Added, null, Payload)],
-                [new TerminologyPreview("Nav_Shifts", Payload, Payload)]),
+                [new TerminologyPreview("Nav_Shifts", Payload, Payload)])
+            {
+                Named =
+                [
+                    new TerminologyNamedTerm("guide-entry", TerminologyRowSource.Edited,
+                    [
+                        new TerminologyNamedForm("one", Payload, Payload, Payload),
+                        new TerminologyNamedForm("other", "", "events"),
+                    ]),
+                ],
+            },
             "English", Open: true),
         new TerminologyTabLanguage(new TerminologyLanguage("de", [], [], []), "Deutsch", germanOpen),
         new TerminologyTabLanguage(new TerminologyLanguage("nl", [], [], []), "Nederlands", Open: false),
@@ -74,6 +84,10 @@ public sealed class TerminologySettingsTabViewTests
         html.Should().Contain("<tbody id=\"terminology-en-terms\">").And.Contain("<template id=\"terminology-en-term-row\">")
             .And.Contain("data-terminology-add=\"terminology-en-term-row\" data-terminology-body=\"terminology-en-terms\"");
         html.Should().NotContain("onclick=");
+        // A named term: one row per form, posted as parallel fields, the stock word as the hint.
+        html.Should().Contain("Named terms").And.Contain("name=\"namedTerm\" value=\"guide-entry\"")
+            .And.Contain("name=\"namedForm\" value=\"other\"").And.Contain("placeholder=\"events\"")
+            .And.Contain(">plural<");
         // The address map has its own block, with its own post.
         html.Should().Contain("Addresses").And.Contain("name=\"pathFrom\" value=\"Shifts\"")
             .And.Contain("name=\"pathTo\" value=\"Co-create\"").And.Contain("Sign-in and Settings cannot be renamed");

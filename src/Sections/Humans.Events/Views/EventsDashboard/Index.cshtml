@@ -1,9 +1,9 @@
 @model Humans.Events.Models.EventsDashboardViewModel
 @{
-    ViewData["Title"] = Html.Terms("Event Guide Dashboard");
+    ViewData["Title"] = Html.Terms("{Term:guide-entry} Guide Dashboard");
 }
 
-<page-header title="@Html.Terms("Event Guide Dashboard")" />
+<page-header title="@Html.Terms("{Term:guide-entry} Guide Dashboard")" />
 
 <div class="row mb-4">
     <div class="col-md-2">
@@ -64,7 +64,7 @@
             </div>
             <div class="card-body text-center">
                 <a asp-controller="EventsModeration" asp-action="Index" class="btn btn-warning btn-lg">
-                    @Html.Terms("Moderate Events")
+                    @Html.Terms("Moderate {Term:guide-entry|other}")
                     @if (Model.PendingCount > 0)
                     {
                         <span class="badge bg-dark ms-1">@Model.PendingCount</span>
@@ -146,7 +146,7 @@
             }
             else
             {
-                <div class="card-body"><empty-state class="mb-0">@Html.Terms("No camp events submitted yet.")</empty-state></div>
+                <div class="card-body"><empty-state class="mb-0">@Html.Terms("No camp {term:guide-entry|other} submitted yet.")</empty-state></div>
             }
         </div>
     </div>

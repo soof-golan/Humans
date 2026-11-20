@@ -67,7 +67,7 @@
     <value>Deine E-Mail bleibt privat.</value>
   </data>
   <data name="Camps_ContactLoginDetailOpenSeason" xml:space="preserve">
-    <value>Nach der Anmeldung kannst du eintragen, dass du zu diesem Camp gehörst, und siehst die Events, die es veranstaltet – falls es welche gibt. Deine E-Mail bleibt privat.</value>
+    <value>Nach der Anmeldung kannst du eintragen, dass du zu diesem Camp gehörst, und siehst die {term:guide-entry|short-other}, die es veranstaltet – falls es welche gibt. Deine E-Mail bleibt privat.</value>
   </data>
   <data name="Camps_Contact_Title" xml:space="preserve">
     <value>Kontakt {0}</value>
@@ -309,7 +309,7 @@
   <data name="Camps_Flash_RequestAlreadyActive" xml:space="preserve"><value>Du bist bereits ein aktives Mitglied dieses Camps.</value></data>
   <data name="Camps_Flash_RequestAlreadyPending" xml:space="preserve"><value>Du hast bereits eine ausstehende Anfrage für dieses Camp.</value></data>
   <data name="Camps_Details_EditAndAssignRoles" xml:space="preserve"><value>{0} bearbeiten / Rollen zuweisen</value></data>
-  <data name="Camps_Details_ManageEvents" xml:space="preserve"><value>Veranstaltungen verwalten</value></data>
+  <data name="Camps_Details_ManageEvents" xml:space="preserve"><value>{term:guide-entry|other} verwalten</value></data>
   <data name="Camps_Details_WithdrawSeasonConfirm" xml:space="preserve"><value>Möchtest du das Barrio wirklich aus dieser Saison zurückziehen?</value></data>
   <data name="Camps_Details_WithdrawSeason" xml:space="preserve"><value>Saison zurückziehen</value></data>
   <data name="Camps_Details_MarkFullConfirm" xml:space="preserve"><value>Diese Saison als voll markieren? Das zeigt Besuchenden nur, dass ihr vermutlich ausgebucht seid — sie können weiterhin um Aufnahme bitten.</value></data>

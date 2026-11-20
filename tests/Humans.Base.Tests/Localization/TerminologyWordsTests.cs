@@ -58,6 +58,50 @@ public class TerminologyWordsTests
     }
 
     [HumansFact]
+    public void ANamedTermsFormsLayerAsOneEntry_AnEditReplacesTheSetWhole_AndAnEmptySetRemovesIt()
+    {
+        var shipped = TerminologyWords.Parse("""
+            {
+              "en": { "named": { "guide-entry": { "one": "workshop", "other": "workshops", "short": "ws" } } },
+              "de": { "named": { "guide-entry": { "one": "Workshop", "other": "Workshops" } } }
+            }
+            """);
+        var edits = TerminologyWords.Parse("""
+            {
+              "en": { "named": { "guide-entry": { "one": "session", "other": "sessions" } } },
+              "de": { "named": { "guide-entry": {} } }
+            }
+            """);
+
+        var effective = TerminologyWords.Layer(shipped, edits);
+
+        effective.For("en").Named["guide-entry"].Should().BeEquivalentTo(
+            new Dictionary<string, string>(StringComparer.Ordinal) { ["one"] = "session", ["other"] = "sessions" });
+        effective.Cultures.Keys.Should().BeEquivalentTo("en");
+        TerminologyWords.Layer(shipped, TerminologyWords.Empty).For("de").Named.Should().ContainKey("guide-entry");
+
+        // The stored shape reads back the same, the removal included.
+        var back = TerminologyWords.Parse(edits.ToJson());
+        back.For("en").Named["guide-entry"].Should().BeEquivalentTo(edits.For("en").Named["guide-entry"]);
+        back.For("de").Named["guide-entry"].Should().BeEmpty();
+        back.For("de").IsEmpty.Should().BeFalse();
+        edits.With("de", TerminologyEntries.Empty).Cultures.Keys.Should().BeEquivalentTo("en");
+    }
+
+    [HumansTheory]
+    [InlineData("""{ "en": { "named": [] } }""")]
+    [InlineData("""{ "en": { "named": { "Guide Entry": { "one": "workshop" } } } }""")]
+    [InlineData("""{ "en": { "named": { "guide-entry": { "One!": "workshop" } } } }""")]
+    [InlineData("""{ "en": { "named": { "guide-entry": { "one": 3 } } } }""")]
+    [InlineData("""{ "en": { "named": { "guide-entry": "workshop" } } }""")]
+    public void Parse_RefusesANamedBlockThatIsNotTermsOfForms(string json)
+    {
+        var parse = () => TerminologyWords.Parse(json);
+
+        parse.Should().Throw<FormatException>();
+    }
+
+    [HumansFact]
     public void With_ReplacesOneCulture_AndDropsItWhenItHasNoEntries()
     {
         var changed = Shipped.With("de", TerminologyEntries.Empty);

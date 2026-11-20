@@ -97,7 +97,7 @@ public sealed class TerminologyEditorTests
     {
         var ct = TestContext.Current.CancellationToken;
         _paths.Problems(Arg.Any<IReadOnlyDictionary<string, string>>()).Returns([]);
-        await Sut().SaveAsync("en", [.. ShippedTerms, new("camp", "village")], ShippedKeys, Actor, ct);
+        await Sut().SaveAsync("en", [.. ShippedTerms, new("camp", "village")], ShippedKeys, [], Actor, ct);
 
         // The shipped Events row left out of the post: switched off.
         (await Sut().SavePathsAsync(Rows(("Shifts", "Co-create")), Actor, ct)).Succeeded.Should().BeTrue();
@@ -123,7 +123,7 @@ public sealed class TerminologyEditorTests
 
         // "volunteer" edited, "barrio" removed from the list, "camp" added, the override left as shipped.
         var result = await Sut().SaveAsync(
-            "en", Rows(("Volunteer", " maker "), ("camp", "village"), ("", "")), ShippedKeys, Actor, ct);
+            "en", Rows(("Volunteer", " maker "), ("camp", "village"), ("", "")), ShippedKeys, [], Actor, ct);
 
         result.Succeeded.Should().BeTrue();
         var edits = _terminology.Edits.For("en");
@@ -145,7 +145,7 @@ public sealed class TerminologyEditorTests
         var ct = TestContext.Current.CancellationToken;
 
         await Sut().SaveAsync(
-            "en", Rows(("volunteer", ""), ("barrio", "Kiez"), ("camp", " ")), Rows(("Nav_Shifts", "")), Actor, ct);
+            "en", Rows(("volunteer", ""), ("barrio", "Kiez"), ("camp", " ")), Rows(("Nav_Shifts", "")), [], Actor, ct);
 
         _terminology.Edits.For("en").Terms.Should().BeEquivalentTo(new Dictionary<string, string>(StringComparer.Ordinal) { ["volunteer"] = "" });
         _terminology.Edits.For("en").Keys.Should().BeEquivalentTo(new Dictionary<string, string>(StringComparer.Ordinal) { ["Nav_Shifts"] = "" });
@@ -159,7 +159,7 @@ public sealed class TerminologyEditorTests
         _terminology.Text("en", "Nav_Teams").Should().Be("Teams");
         _terminology.Text("de", "Nav_Teams").Should().Be("Teams");
 
-        (await sut.SaveAsync("en", [.. ShippedTerms, new("Teams", "Crews")], ShippedKeys, Actor, ct))
+        (await sut.SaveAsync("en", [.. ShippedTerms, new("Teams", "Crews")], ShippedKeys, [], Actor, ct))
             .Succeeded.Should().BeTrue();
         _terminology.Text("en", "Nav_Teams").Should().Be("Crews");
         _terminology.Text("de", "Nav_Teams").Should().Be("Teams", "the edit is for English only");
@@ -173,7 +173,7 @@ public sealed class TerminologyEditorTests
     [HumansFact]
     public async Task SaveAsync_WithNothingChanged_WritesAndAuditsNothing()
     {
-        var result = await Sut().SaveAsync("en", ShippedTerms, ShippedKeys, Actor, TestContext.Current.CancellationToken);
+        var result = await Sut().SaveAsync("en", ShippedTerms, ShippedKeys, [], Actor, TestContext.Current.CancellationToken);
 
         result.Succeeded.Should().BeTrue();
         _stored.Should().BeEmpty();
@@ -185,7 +185,7 @@ public sealed class TerminologyEditorTests
     {
         var ct = TestContext.Current.CancellationToken;
         var terms = Enumerable.Range(0, 150).Select(i => new TerminologyEntryInput($"word{i}", $"Wört {i} & \"co\"")).ToList();
-        (await Sut().SaveAsync("de", terms, [], Actor, ct)).Succeeded.Should().BeTrue();
+        (await Sut().SaveAsync("de", terms, [], [], Actor, ct)).Succeeded.Should().BeTrue();
 
         _stored.Values.Should().OnlyContain(value => value.Length <= 1000);
         int.Parse(_stored[SettingKeys.Terminology], System.Globalization.CultureInfo.InvariantCulture).Should().BeGreaterThan(1);
@@ -216,7 +216,7 @@ public sealed class TerminologyEditorTests
     public async Task SaveAsync_RefusesABadWord_NamingTheRow(string word, string replacement, string row, string reason)
     {
         var result = await Sut().SaveAsync(
-            "en", [.. ShippedTerms, new(word, replacement)], ShippedKeys, Actor, TestContext.Current.CancellationToken);
+            "en", [.. ShippedTerms, new(word, replacement)], ShippedKeys, [], Actor, TestContext.Current.CancellationToken);
 
         await AssertRefusedAsync(result, row, reason);
     }
@@ -233,7 +233,7 @@ public sealed class TerminologyEditorTests
     public async Task SaveAsync_RefusesABadOverride_NamingTheRow(string key, string text, string reason)
     {
         var result = await Sut().SaveAsync(
-            "en", ShippedTerms, [.. ShippedKeys, new(key, text)], Actor, TestContext.Current.CancellationToken);
+            "en", ShippedTerms, [.. ShippedKeys, new(key, text)], [], Actor, TestContext.Current.CancellationToken);
 
         await AssertRefusedAsync(result, "Override row 2", reason);
     }
@@ -243,7 +243,7 @@ public sealed class TerminologyEditorTests
     {
         var result = await Sut().SaveAsync(
             "en", [.. ShippedTerms, new("camp", "Ana's \"village\" & co")],
-            [.. ShippedKeys, new("Welcome", "Hello {0}!")], Actor, TestContext.Current.CancellationToken);
+            [.. ShippedKeys, new("Welcome", "Hello {0}!")], [], Actor, TestContext.Current.CancellationToken);
 
         result.Succeeded.Should().BeTrue();
         _terminology.Edits.For("en").Terms["camp"].Should().Be("Ana's \"village\" & co");
@@ -257,10 +257,10 @@ public sealed class TerminologyEditorTests
         var tooMany = Enumerable.Range(0, TerminologyEditor.MaxRows + 1)
             .Select(i => new TerminologyEntryInput($"word{i}", "x")).ToList();
 
-        await AssertRefusedAsync(await Sut().SaveAsync("en", tooMany, [], Actor, ct), "Words", "at most 200 rows");
+        await AssertRefusedAsync(await Sut().SaveAsync("en", tooMany, [], [], Actor, ct), "Words", "at most 200 rows");
         await AssertRefusedAsync(
-            await Sut().SaveAsync("en", Rows(("camp", new string('x', 301))), [], Actor, ct), "Word row 1", "at most 300");
-        await AssertRefusedAsync(await Sut().SaveAsync("pt", ShippedTerms, [], Actor, ct), "Unknown", "language");
+            await Sut().SaveAsync("en", Rows(("camp", new string('x', 301))), [], [], Actor, ct), "Word row 1", "at most 300");
+        await AssertRefusedAsync(await Sut().SaveAsync("pt", ShippedTerms, [], [], Actor, ct), "Unknown", "language");
         await AssertRefusedAsync(await Sut().ResetAsync("xx", Actor, ct), "Unknown", "language");
     }
 
@@ -270,7 +270,7 @@ public sealed class TerminologyEditorTests
         var ct = TestContext.Current.CancellationToken;
         await Sut().SaveAsync(
             "en", Rows(("volunteer", "maker"), ("barrio", ""), ("camp", "village")),
-            Rows(("Nav_Shifts", "Co-create"), ("Nav_Teams", "Crews")), Actor, ct);
+            Rows(("Nav_Shifts", "Co-create"), ("Nav_Teams", "Crews")), [], Actor, ct);
 
         var language = Sut().Describe("en");
 
@@ -287,6 +287,95 @@ public sealed class TerminologyEditorTests
         });
         language.Preview.Should().Contain(new TerminologyPreview("Nav_Shifts", "Volunteer", "Co-create"));
         Sut().Describe("fr").Terms.Should().BeEmpty();
+    }
+
+    private static readonly TerminologyWords ShippedNamed = TerminologyWords.Parse("""
+        { "en": { "named": { "guide-entry": { "one": "workshop", "other": "workshops" } } } }
+        """);
+
+    private static List<TerminologyNamedInput> Named(params (string Form, string? Text)[] forms) =>
+        [.. forms.Select(f => new TerminologyNamedInput("guide-entry", f.Form, f.Text))];
+
+    [HumansFact]
+    public async Task Describe_ListsEveryNamedTermTheCodeKnows_WithItsStockFormsAsHints()
+    {
+        var stock = Sut().Describe("de").Named.Should().ContainSingle(t => t.Name == "guide-entry").Subject;
+        stock.Source.Should().Be(TerminologyRowSource.Stock);
+        stock.Forms.Should().StartWith(
+        [
+            new TerminologyNamedForm("one", "", "Veranstaltung"),
+            new TerminologyNamedForm("other", "", "Veranstaltungen"),
+        ]);
+
+        var shipped = Sut(new FakeTerminology(ShippedNamed)).Describe("en").Named.Single();
+        shipped.Source.Should().Be(TerminologyRowSource.File);
+        shipped.Forms.Should().BeEquivalentTo(new[]
+        {
+            new TerminologyNamedForm("one", "workshop", "event", "workshop"),
+            new TerminologyNamedForm("other", "workshops", "events", "workshops"),
+        });
+        shipped.Badge.FileText.Should().Be("workshop / workshops");
+    }
+
+    [HumansFact]
+    public async Task SaveAsync_StoresANamedTermOnlyWhenItDiffersFromTheShippedOne_AndEmptyFormsSwitchItOff()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var terminology = new FakeTerminology(ShippedNamed);
+        var sut = Sut(terminology);
+
+        // As shipped: not an edit.
+        (await sut.SaveAsync("en", [], [], Named(("one", "workshop"), ("other", " workshops ")), Actor, ct)).Succeeded.Should().BeTrue();
+        terminology.Edits.IsEmpty.Should().BeTrue();
+
+        (await sut.SaveAsync("en", [], [], Named(("one", "session"), ("other", "sessions")), Actor, ct)).Succeeded.Should().BeTrue();
+        terminology.Edits.For("en").Named["guide-entry"].Should().BeEquivalentTo(
+            new Dictionary<string, string>(StringComparer.Ordinal) { ["one"] = "session", ["other"] = "sessions" });
+        sut.Describe("en").Named.Single().Source.Should().Be(TerminologyRowSource.Edited);
+        await _auditLog.Received(1).LogAsync(
+            SettingsAuditActions.EventSettingsUpdated, AuditEntityTypes.Terminology, Guid.Empty,
+            "Terminology en: 0 words, 0 overrides, 1 named terms changed.", Actor);
+
+        // A save that posts no named term (another client, an older form) leaves the stored one alone.
+        (await sut.SaveAsync("en", [], [], [], Actor, ct)).Succeeded.Should().BeTrue();
+        terminology.Edits.For("en").Named.Should().ContainKey("guide-entry");
+
+        // Every form emptied: the shipped term is switched off, and the stock word is back.
+        (await sut.SaveAsync("en", [], [], Named(("one", ""), ("other", " ")), Actor, ct)).Succeeded.Should().BeTrue();
+        terminology.Edits.For("en").Named["guide-entry"].Should().BeEmpty();
+        TerminologyWords.Layer(ShippedNamed, terminology.Edits).For("en").Named.Should().BeEmpty();
+        sut.Describe("en").Named.Single().Source.Should().Be(TerminologyRowSource.Removed);
+
+        var afterRestart = new FakeTerminology(ShippedNamed);
+        await Sut(afterRestart).LoadAsync(ct);
+        afterRestart.Edits.For("en").Named["guide-entry"].Should().BeEmpty();
+
+        (await sut.ResetAsync("en", Actor, ct)).Succeeded.Should().BeTrue();
+        terminology.Edits.IsEmpty.Should().BeTrue();
+    }
+
+    [HumansTheory]
+    [Xunit.InlineData("guide-entry", "one", Payload, "< and > are not allowed")]
+    [Xunit.InlineData("guide-entry", "one", "work{0}shop", "{ or }")]
+    [Xunit.InlineData("guide-entry", "one", "work\u0007shop", "control characters")]
+    [Xunit.InlineData("guide-entry", "other", "workshops", "the singular is required")]
+    [Xunit.InlineData("guide-entry", "On<e", "workshop", "is not a form name")]
+    [Xunit.InlineData("made-up", "one", "workshop", "there is no such term")]
+    public async Task SaveAsync_RefusesABadNamedForm_NamingTheTerm(string term, string form, string text, string reason)
+    {
+        var result = await Sut().SaveAsync(
+            "en", ShippedTerms, ShippedKeys, [new(term, form, text)], Actor, TestContext.Current.CancellationToken);
+
+        await AssertRefusedAsync(result, $"Named term \"{term}\"", reason);
+    }
+
+    [HumansFact]
+    public async Task SaveAsync_RefusesANamedFormThatIsTooLong()
+    {
+        var result = await Sut().SaveAsync(
+            "en", ShippedTerms, ShippedKeys, Named(("one", new string('x', 301))), Actor, TestContext.Current.CancellationToken);
+
+        await AssertRefusedAsync(result, "Named term \"guide-entry\"", "at most 300");
     }
 
     private async Task AssertRefusedAsync(EventSettingsSaveResult result, string row, string reason)

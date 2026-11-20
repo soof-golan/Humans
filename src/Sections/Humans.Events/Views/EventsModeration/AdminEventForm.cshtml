@@ -1,14 +1,14 @@
 @model Humans.Events.Models.AdminEventFormViewModel
 @using Humans.Base.Models.Tables
 @{
-    ViewData["Title"] = Html.Terms("Edit Event");
+    ViewData["Title"] = Html.Terms("Edit {Term:guide-entry}");
 }
 
-<page-header title="@Html.Terms("Edit Event")" badge="@Localizer.EnumDisplay(Model.Status)" badge-class="@EnumBadgeMap.For(Model.Status)" />
+<page-header title="@Html.Terms("Edit {Term:guide-entry}")" badge="@Localizer.EnumDisplay(Model.Status)" badge-class="@EnumBadgeMap.For(Model.Status)" />
 
 <div class="alert alert-info">
     <i class="fa-solid fa-pen-to-square me-1"></i>Admin in-place edit. Saving keeps the current
-    <strong>@Model.Status</strong> status — @Html.Terms("the event is") <strong>not</strong> re-queued for moderation.
+    <strong>@Model.Status</strong> status — @Html.Terms("the {term:guide-entry} is") <strong>not</strong> re-queued for moderation.
 </div>
 
 @if (Model.TimeZoneId != null)
@@ -88,7 +88,7 @@
 
                 <div class="mb-3 form-check">
                     <input asp-for="IsAllDay" class="form-check-input" id="IsAllDay" />
-                    <label asp-for="IsAllDay" class="form-check-label">@Html.Terms("All day event")</label>
+                    <label asp-for="IsAllDay" class="form-check-label">@Html.Terms("All day {term:guide-entry}")</label>
                 </div>
             }
 
@@ -124,7 +124,7 @@
 
             <div class="mb-3 form-check">
                 <input asp-for="IsRecurring" class="form-check-input" id="IsRecurring" />
-                <label asp-for="IsRecurring" class="form-check-label">@Html.Terms("This event repeats on multiple days")</label>
+                <label asp-for="IsRecurring" class="form-check-label">@Html.Terms("This {term:guide-entry} repeats on multiple days")</label>
             </div>
 
             <div class="mb-3" id="recurrence-days-section" style="display: none;">
@@ -162,7 +162,7 @@
             <div class="mb-3">
                 <label asp-for="Note" class="form-label"></label>
                 <input asp-for="Note" class="form-control" maxlength="500" placeholder="e.g. fixed the start time" />
-                <div class="form-text">@Html.Terms("Recorded in the event")'s moderation history.</div>
+                <div class="form-text">@Html.Terms("Recorded in the {term:guide-entry}")'s moderation history.</div>
                 <span asp-validation-for="Note" class="text-danger"></span>
             </div>
 

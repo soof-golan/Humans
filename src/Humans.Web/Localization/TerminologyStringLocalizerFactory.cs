@@ -39,21 +39,16 @@ internal sealed class TerminologyHtmlLocalizerFactory(IStringLocalizerFactory st
 internal sealed class TerminologyStringLocalizer(
     IStringLocalizer inner, string resourceSet, Terminology terminology, bool html) : IStringLocalizer
 {
-    public LocalizedString this[string name] =>
-        terminology.For(CultureInfo.CurrentUICulture) is { } terms ? Resolve(terms, inner[name]) : inner[name];
+    public LocalizedString this[string name] => Resolve(terminology.Terms(CultureInfo.CurrentUICulture), inner[name]);
 
     public LocalizedString this[string name, params object[] arguments]
     {
         get
         {
-            if (terminology.For(CultureInfo.CurrentUICulture) is not { } terms)
-            {
-                return inner[name, arguments];
-            }
-
-            // Replace in the unformatted resource, then format as the stock localizer does: the arguments (names,
-            // titles people typed) are never rewritten, and the cache stays bounded by the resource set.
-            var resolved = Resolve(terms, inner[name]);
+            // Resolve the unformatted resource, then format as the stock localizer does: a named term is not a
+            // format item, the arguments (names, titles people typed) are never rewritten, and the cache stays
+            // bounded by the resource set.
+            var resolved = Resolve(terminology.Terms(CultureInfo.CurrentUICulture), inner[name]);
             return new LocalizedString(
                 name,
                 string.Format(CultureInfo.CurrentCulture, resolved.Value, arguments),
@@ -64,8 +59,8 @@ internal sealed class TerminologyStringLocalizer(
 
     public IEnumerable<LocalizedString> GetAllStrings(bool includeParentCultures)
     {
-        var all = inner.GetAllStrings(includeParentCultures);
-        return terminology.For(CultureInfo.CurrentUICulture) is { } terms ? all.Select(s => Resolve(terms, s)) : all;
+        var terms = terminology.Terms(CultureInfo.CurrentUICulture);
+        return inner.GetAllStrings(includeParentCultures).Select(s => Resolve(terms, s));
     }
 
     private LocalizedString Resolve(CultureTerms terms, LocalizedString stock)
@@ -96,9 +91,9 @@ internal sealed class TerminologyStringLocalizer(
 internal static class TerminologyServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers the terminology and the decorating localizer factories. The decorators are always there, because
-    /// edits can arrive at runtime; with no words in effect each lookup costs one empty check before the stock
-    /// localizer.
+    /// Registers the terminology and the decorating localizer factories. The decorators are always there: a named
+    /// term gets its stock word from them, and edits can arrive at runtime. With no words in effect a lookup costs
+    /// the stock localizer and one scan for a token, cached for the texts that have one.
     /// </summary>
     /// <returns>A message to log when the configured name was ignored, else null.</returns>
     internal static string? AddTerminology(

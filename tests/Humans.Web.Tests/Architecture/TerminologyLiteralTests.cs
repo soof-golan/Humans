@@ -21,10 +21,15 @@ public class TerminologyLiteralTests
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(10);
 
     // "camp" is the stock synonym of "barrio". "event" is only the Events guide's word inside that section: anywhere
-    // else it is the festival, which no deployment renames.
+    // else it is the festival, which no deployment renames. Inside the section the guide entry is a named term, so
+    // a literal there names it with {term:guide-entry}: the stock word fails even inside Html.Terms("…"), where no
+    // word rule could tell it from the festival.
     private const string Families = "volunteer(?:s|ing)?|barrios?|asociados?|colaborador(?:es)?|camps?";
     private const string EventsGuide = "events?";
     private const string EventsSection = "Humans.Events";
+
+    private static readonly Regex TermsLiteral = Rx(@"\bTerms\(\s*""(?<text>(?:[^""\\\n]|\\.)*)""");
+    private static readonly Regex GuideEntryWord = Rx(@"(?<![\w.])(?:" + EventsGuide + @")(?!\w|\.\w)", RegexOptions.IgnoreCase);
 
     /// <summary>Views that are not a deployment's product surface, so their wording is nobody's terminology.</summary>
     private static readonly (string PathPart, string Why)[] SkippedViews =
@@ -76,6 +81,7 @@ public class TerminologyLiteralTests
         ("src/Humans.Base/Views/Shared/Components/AccessMatrix/Default.cshtml", "@Html.Terms(role)"),
         ("src/Humans.Base/Views/Shared/Components/SectionNav/Default.cshtml", "Html.Terms(text.Value)"),
         ("src/Humans.Web/Views/About/Staff.cshtml", "@Html.Terms(roleSection.Blurb)"),
+        ("src/Sections/Humans.Auth/Views/RoleAssignments/AddRole.cshtml", "@Html.Terms(role.Blurb)"),
     ];
 
     [HumansFact]
@@ -93,8 +99,9 @@ public class TerminologyLiteralTests
             if (SkippedViews.Any(s => relative.Contains(s.PathPart, StringComparison.Ordinal)))
                 continue;
 
-            var words = Words(relative.Contains($"/{EventsSection}/", StringComparison.Ordinal));
-            foreach (var hit in Scan(File.ReadAllText(path), words))
+            var inEvents = relative.Contains($"/{EventsSection}/", StringComparison.Ordinal);
+            var razor = File.ReadAllText(path);
+            foreach (var hit in Scan(razor, Words(inEvents)).Concat(inEvents ? StockWordForTheGuideEntry(razor) : []))
             {
                 var allowed = Array.FindIndex(Allowed, a =>
                     relative.EndsWith(a.File, StringComparison.Ordinal) && hit.Text.Contains(a.Text, StringComparison.Ordinal));
@@ -107,7 +114,9 @@ public class TerminologyLiteralTests
 
         failures.Should().BeEmpty(
             "a literal that names a replaceable word must be written @Html.Terms(\"…\") (or come from resx) so a "
-            + "deployment's terminology reaches it:" + Environment.NewLine + string.Join(Environment.NewLine, failures));
+            + "deployment's terminology reaches it, and in the Events section the guide entry is written "
+            + "{term:guide-entry} / {term:guide-entry|other} inside it:"
+            + Environment.NewLine + string.Join(Environment.NewLine, failures));
 
         var stale = Allowed.Where((_, i) => !allowedSeen.Contains(i)).Select(a => $"{a.File}: \"{a.Text}\"").ToList();
         stale.Should().BeEmpty("an allowlist entry that no longer matches anything must be removed");
@@ -140,6 +149,22 @@ public class TerminologyLiteralTests
                 var isBlurb = line.TrimStart().StartsWith('"') && i > 0 && roleStart.IsMatch(lines[i - 1]);
                 if (!isBlurb && !SectionLiteralHomes.Any(home => home.Line.IsMatch(line)))
                     failures.Add($"{Relative(root, path)}:{i + 1}: {line.Trim()}");
+            }
+
+            // The Events section's own labels and blurbs: display text (it has a space) names the guide entry with
+            // the token. A role's title stays as the access pill spells it; a key or a controller name has no space.
+            if (Relative(root, path).Contains($"/{EventsSection}/", StringComparison.Ordinal))
+            {
+                for (var i = 0; i < lines.Length; i++)
+                {
+                    if (lines[i].TrimStart().StartsWith("//", StringComparison.Ordinal) || roleStart.IsMatch(lines[i]))
+                        continue;
+
+                    failures.AddRange(literal.Matches(lines[i])
+                        .Select(m => m.Groups["text"].Value)
+                        .Where(text => text.Contains(' ', StringComparison.Ordinal) && GuideEntryWord.IsMatch(text))
+                        .Select(text => $"{Relative(root, path)}:{i + 1}: \"{text}\" (write {{term:guide-entry}})"));
+                }
             }
         }
 
@@ -187,7 +212,35 @@ public class TerminologyLiteralTests
     public void TheScanIgnoresCodeAndWrappedText(string razor) =>
         Scan(razor, Words(eventsGuide: false)).Should().BeEmpty();
 
+    [HumansTheory]
+    [InlineData("<page-header title=\"@Html.Terms(\"Moderate Events\")\" />")]
+    [InlineData("<p>@Html.Terms(\"No events in this category.\")</p>")]
+    [InlineData("@{ ViewData[\"Title\"] = Html.Terms(\"Edit Event\"); }")]
+    [InlineData("<label>@Html.Terms(\"All day event\")</label>")]
+    public void InTheEventsSection_TheStockWordFailsEvenWhenWrapped(string razor) =>
+        StockWordForTheGuideEntry(razor).Should().NotBeEmpty();
+
+    [HumansTheory]
+    [InlineData("<page-header title=\"@Html.Terms(\"Moderate {Term:guide-entry|other}\")\" />")]
+    [InlineData("<p>@Html.Terms(\"No {term:guide-entry|other} in this category.\")</p>")]
+    [InlineData("<label>@Html.Terms(\"Camp\")</label>")]
+    [InlineData("<a asp-controller=\"Events\" asp-action=\"Browse\">@Localizer[\"Events_BrowseTitle\"]</a>")]
+    public void InTheEventsSection_ATokenOrAnotherWordPasses(string razor)
+    {
+        StockWordForTheGuideEntry(razor).Should().BeEmpty();
+        Scan(razor, Words(eventsGuide: true)).Should().BeEmpty();
+    }
+
     private sealed record Hit(int Line, string Text);
+
+    /// <summary>The <c>Terms("…")</c> literals in <paramref name="razor"/> that spell the guide entry's stock word.</summary>
+    private static List<Hit> StockWordForTheGuideEntry(string razor)
+    {
+        var text = razor.ReplaceLineEndings("\n");
+        return [.. TermsLiteral.Matches(text)
+            .Where(literal => GuideEntryWord.IsMatch(literal.Groups["text"].Value))
+            .Select(literal => new Hit(text.AsSpan(0, literal.Index).Count('\n') + 1, literal.Groups["text"].Value))];
+    }
 
     private static Regex Words(bool eventsGuide) =>
         Rx(@"(?<![\w.])(?:" + Families + (eventsGuide ? "|" + EventsGuide : "") + @")(?!\w|\.\w)", RegexOptions.IgnoreCase);

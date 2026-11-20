@@ -64,6 +64,49 @@
                 </template>
                 <button type="button" class="btn btn-sm btn-outline-secondary mb-4" data-terminology-add="@id-term-row" data-terminology-body="@id-terms">Add word</button>
 
+                @if (words.Named.Count > 0)
+                {
+                    <h3 class="h6">Named terms</h3>
+                    <div class="form-text mb-2">
+                        A concept the texts refer to by name instead of spelling a word, so it can be renamed without
+                        touching another meaning of the same word. Give the singular and the plural; a word written in
+                        lower case is capitalised where a sentence or title needs it. Leave every field of a term
+                        empty to use the stock word. A sentence whose other words depend on the term's gender still
+                        needs an exact text override below.
+                    </div>
+                    <table class="table table-sm align-middle">
+                        <thead>
+                            <tr><th>Term</th><th>Form</th><th>Word</th><th>Source</th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var term in words.Named)
+                            {
+                                @for (var i = 0; i < term.Forms.Count; i++)
+                                {
+                                    var form = term.Forms[i];
+                                    var label = form.Form switch { "one" => "singular", "other" => "plural", _ => form.Form };
+                                    <tr>
+                                        @if (i == 0)
+                                        {
+                                            <td rowspan="@term.Forms.Count" class="font-monospace small">@term.Name</td>
+                                        }
+                                        <td>@label</td>
+                                        <td>
+                                            <input type="hidden" name="namedTerm" value="@term.Name" />
+                                            <input type="hidden" name="namedForm" value="@form.Form" />
+                                            <input type="text" name="namedText" value="@form.Text" maxlength="300" class="form-control form-control-sm" aria-label="@term.Name, @label" placeholder="@form.StockText" />
+                                        </td>
+                                        @if (i == 0)
+                                        {
+                                            <td rowspan="@term.Forms.Count"><partial name="_TerminologySource" model="term.Badge" /></td>
+                                        }
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                }
+
                 <details class="mb-3" open="@(words.Keys.Any(k => k.Source != TerminologyRowSource.File))">
                     <summary class="h6">Advanced: exact text overrides</summary>
                     <div class="form-text mb-2">
@@ -111,7 +154,8 @@
                 <button type="submit" class="btn btn-primary">Save @language.DisplayName</button>
             </form>
 
-            @if (words.Terms.Concat(words.Keys).Any(r => r.Source != TerminologyRowSource.File))
+            @if (words.Terms.Concat(words.Keys).Any(r => r.Source != TerminologyRowSource.File)
+                || words.Named.Any(t => t.Source is not (TerminologyRowSource.File or TerminologyRowSource.Stock)))
             {
                 <form method="post" asp-controller="SettingsTerminology" asp-action="Reset" asp-route-culture="@words.Culture" class="mt-2"
                       data-confirm="Remove every edit for @language.DisplayName and go back to the shipped words?">
