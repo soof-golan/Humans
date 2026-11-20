@@ -154,6 +154,9 @@ internal sealed class TeamLifecycle(
         {
             team.Description = description;
             team.GoogleGroupPrefix = googleGroupPrefix;
+            // The one switch a system team has: an organisation with no use for, say, the tier teams hides them.
+            if (isHidden is { } hidden)
+                team.IsHidden = hidden;
             team.UpdatedAt = clock.GetCurrentInstant();
             var conflict = await repo.UpdateTeamAsync(team, cancellationToken);
             return conflict == TeamUpdateConflict.None ? new(Team: team) : new(Conflict: conflict);
