@@ -23,6 +23,9 @@ internal static class ConfigurationMetadataExtensions
             configuration.GetRequiredSetting(configRegistry, "GitHub:Repository", "GitHub");
             configuration.GetRequiredSetting(configRegistry, "GitHub:AccessToken", "GitHub", isSensitive: true);
 
+            // Host-owned: Shell's layouts read it to pick a stylesheet from wwwroot/css/palettes.
+            configuration.GetOptionalSetting(configRegistry, "Branding:Palette", "Branding");
+
             // Host-owned: Shell's own Account/Login view reads DevAuth:Enabled.
             configuration.GetOptionalSetting(configRegistry, "DevAuth:Enabled", "Development");
             // Per-PR previews only, set by docker-entrypoint.sh; QA leaves it off.

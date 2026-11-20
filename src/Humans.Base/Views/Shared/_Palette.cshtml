@@ -1,0 +1,17 @@
+@using System.Text.RegularExpressions
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
+@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment Environment
+@*
+    The deployment's colour palette: Branding:Palette names a stylesheet under wwwroot/css/palettes that restates the
+    colour tokens. Every layout renders this right after site.css. Unset, or naming no shipped file, keeps the default.
+*@
+@{
+    var palette = Configuration["Branding:Palette"];
+    var known = !string.IsNullOrEmpty(palette)
+        && Regex.IsMatch(palette, "^[a-z0-9-]{1,40}$", RegexOptions.None, TimeSpan.FromMilliseconds(100))
+        && Environment.WebRootFileProvider.GetFileInfo($"css/palettes/{palette}.css").Exists;
+}
+@if (known)
+{
+    <link rel="stylesheet" href="~/css/palettes/@(palette).css" asp-append-version="true" />
+}

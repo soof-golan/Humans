@@ -1,0 +1,43 @@
+/* ==========================================================================
+   Palette: kiezburn — purple and rosa
+   Selected with Branding:Palette=kiezburn. Loaded after tokens.css and site.css, so it only
+   restates the tokens that carry the default parchment-and-gold look, plus the Bootstrap
+   rgb triplets site.css spells out as literals. Status, alert and chart colours are shared.
+   ========================================================================== */
+
+:root {
+  /* ——— Surfaces and ink (the "parchment" and "aged ink" roles) ——— */
+  --h-parchment:       #f3dcee;
+  --h-parchment-light: #fbf2f9;
+  --h-parchment-dark:  #e6c4de;
+  --h-aged-ink:        #2e1a3d;
+  --h-aged-ink-light:  #4a3360;
+  --h-warm-white:      #fefafd;
+  --h-vellum:          #f1e1ee;
+  --h-border:          #dcc3d8;
+  --h-border-light:    #e8d6e5;
+
+  /* ——— Accent (the "gold" role). The dark step carries white button text: 7:1 on white. ——— */
+  --h-gold:            #a968c8;
+  --h-gold-light:      #c9a0dc;
+  --h-gold-dark:       #7b3fa0;
+
+  /* ——— Secondary text (the "sepia" and "umber" roles): 5:1 or better on the light surface ——— */
+  --h-sepia:           #7a5c85;
+  --h-sepia-light:     #9a80a3;
+  --h-umber:           #5c4168;
+
+  /* ——— Shadows, tinted with the ink ——— */
+  --h-shadow-sm: 0 1px 3px rgba(46, 26, 61, 0.08);
+  --h-shadow:    0 2px 8px rgba(46, 26, 61, 0.10);
+  --h-shadow-lg: 0 8px 24px rgba(46, 26, 61, 0.12);
+
+  /* ——— Bootstrap bridge: the literals in site.css that mirror the tokens above ——— */
+  --bs-link-color-rgb: 123, 63, 160;
+  --bs-link-hover-color-rgb: 46, 26, 61;
+  --bs-focus-ring-color: rgba(169, 104, 200, 0.25);
+  --bs-primary-rgb: 123, 63, 160;
+  --bs-secondary-rgb: 122, 92, 133;
+  --bs-light-rgb: 241, 225, 238;
+  --bs-dark-rgb: 46, 26, 61;
+}

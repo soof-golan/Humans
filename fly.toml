@@ -21,6 +21,8 @@ primary_region = "fra"
   Email__BaseUrl = "https://humans.soofgolan.com"
   Authentication__Pretix__Authority = "https://tickets.kiezburn.org"
   Authentication__Pretix__DisplayName = "Kiez Burn Tickets"
+  # Purple and rosa instead of the default parchment and gold (wwwroot/css/palettes/kiezburn.css).
+  Branding__Palette = "kiezburn"
   # Preview only: enables the admin-only /demo/seed page. Remove when the database is dropped for real use.
   DemoSeed__Enabled = "true"
 
