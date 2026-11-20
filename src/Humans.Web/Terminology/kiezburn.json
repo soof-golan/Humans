@@ -1,6 +1,14 @@
 // Kiez Burn (Berlin): co-creators, Kieze, workshops and Verein members.
 // Format: docs/features/global/deployment-terminology.md
 {
+  // Addresses: the first path segment, the same in every language. The canonical address keeps working.
+  "paths": {
+    "Barrios": "Kieze",
+    "Camps": "Kieze",
+    "Events": "Workshops",
+    "Shifts": "Co-create"
+  },
+
   "en": {
     "terms": {
       "volunteer": "co-creator",

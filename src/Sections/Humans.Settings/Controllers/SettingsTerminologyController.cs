@@ -47,6 +47,28 @@ internal sealed class SettingsTerminologyController(
         return BackToTab(culture, await editor.ResetAsync(culture, actor.Id, ct), "Edits removed.");
     }
 
+    [HttpPost("Addresses")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SaveAddresses(CancellationToken ct = default)
+    {
+        var actor = await GetCurrentUserInfoAsync(ct);
+        if (actor is null) return Challenge();
+
+        var form = Request.Form;
+        return BackToTab(
+            "", await editor.SavePathsAsync(Rows(form["pathFrom"], form["pathTo"]), actor.Id, ct), "Addresses saved.");
+    }
+
+    [HttpPost("Addresses/Reset")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ResetAddresses(CancellationToken ct = default)
+    {
+        var actor = await GetCurrentUserInfoAsync(ct);
+        if (actor is null) return Challenge();
+
+        return BackToTab("", await editor.ResetPathsAsync(actor.Id, ct), "Address edits removed.");
+    }
+
     private IActionResult BackToTab(string culture, EventSettingsSaveResult result, string success)
     {
         if (result.Succeeded)

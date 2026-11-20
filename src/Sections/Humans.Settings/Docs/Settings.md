@@ -183,6 +183,12 @@ named by `SectionMigrationsHistory.TableFor`.
   placeholders or targets a text carrying HTML. The Shell encodes every word where
   it is emitted regardless; the tab renders stored values only through Razor's
   encoder and adds rows by cloning a `<template>`.
+- **The address map is saved whole or not at all.** The tab's Addresses block
+  posts to `/Settings/Terminology/Addresses`; `SavePathsAsync` asks the Shell
+  (`IDeploymentPaths.Problems`) about the map the save would produce, shipped
+  entries included, and refuses with every reason if one entry breaks a rule.
+  `Settings` and sign-in are never mappable, and the Shell leaves out a stored
+  entry that breaks a rule, so no map can take this page away.
 - **Admin save refusals are results.** Invalid dates, early-entry offsets,
   overlaps and competing active cycles return refusal results before any write,
   audit or listener notification. Unexpected dependency failures propagate.

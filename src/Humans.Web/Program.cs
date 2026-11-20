@@ -429,6 +429,9 @@ if (builder.Services.AddTerminology(builder.Configuration, builder.Environment.C
     Log.Warning("{TerminologyProblem}", terminologyProblem);
 }
 
+// Its "paths": the deployment's own first path segments, a map over the unchanged routes.
+builder.Services.AddDeploymentPaths();
+
 // BarriosPublic: nobodies.team + localhost dev for /api/barrios. EventsApi: open for PWA /api/events.
 builder.Services.AddCors(options =>
 {
@@ -696,6 +699,9 @@ app.Use(async (context, next) =>
 });
 
 app.UseMiddleware<CspNonceMiddleware>();
+
+// Before routing: /Kieze/… reaches the routes as /Barrios/….
+app.UseMiddleware<Humans.Web.Hosting.DeploymentPathMiddleware>();
 
 app.UseRouting();
 

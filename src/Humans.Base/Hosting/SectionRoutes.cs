@@ -14,7 +14,7 @@ namespace Humans.Base.Hosting;
 /// Covers exactly what <c>SectionSwitchFilter</c> answers 404 for: controller actions. Minimal-API endpoints and
 /// static files map to no section.
 /// </remarks>
-public sealed class SectionRoutes(EndpointDataSource endpoints)
+public sealed class SectionRoutes(EndpointDataSource endpoints, IDeploymentPaths? deploymentPaths = null)
 {
     /// <summary>Lazy because endpoints are only mapped after the container is built.</summary>
     private readonly Lazy<Map> _map = new(() => Map.Build(endpoints.Endpoints));
@@ -35,6 +35,10 @@ public sealed class SectionRoutes(EndpointDataSource endpoints)
         var path = new PathString(end < 0 ? url : url[..end]);
         if (pathBase.HasValue && path.StartsWithSegments(pathBase, StringComparison.OrdinalIgnoreCase, out var remaining))
             path = remaining.HasValue ? remaining : "/";
+
+        // A link already carrying the deployment's segment (/Kieze) is still a link into the section at /Barrios.
+        if (deploymentPaths is not null && deploymentPaths.TryToCanonical(path, out var canonical))
+            path = canonical;
 
         return _map.Value.SectionOf(path);
     }

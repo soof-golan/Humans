@@ -32,6 +32,12 @@ internal sealed partial class Terminology(TerminologyWords shipped, IStringLocal
 
     public bool IsEmpty => _current.ByCulture.Count == 0;
 
+    /// <summary>
+    /// The path map as written (shipped with the edits on top), unchecked. The same instance until the next
+    /// <see cref="SetEdits"/>, which is how <c>DeploymentPaths</c> knows to rebuild.
+    /// </summary>
+    internal IReadOnlyDictionary<string, string> Paths => _current.Paths;
+
     public void SetEdits(TerminologyWords edits) =>
         _current = new Snapshot(edits, TerminologyWords.Layer(shipped, edits));
 
@@ -149,6 +155,8 @@ internal sealed partial class Terminology(TerminologyWords shipped, IStringLocal
     private sealed class Snapshot(TerminologyWords edits, TerminologyWords effective)
     {
         public TerminologyWords Edits => edits;
+
+        public IReadOnlyDictionary<string, string> Paths => effective.Paths;
 
         public Dictionary<string, CultureTerms> ByCulture { get; } = effective.Cultures.ToDictionary(
             c => c.Key, c => new CultureTerms(CultureInfo.GetCultureInfo(c.Key), c.Value), StringComparer.Ordinal);

@@ -1,5 +1,6 @@
 using Humans.Base.Hosting;
 using Humans.Base.Interfaces;
+using Microsoft.AspNetCore.Html;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.AspNetCore.Razor.TagHelpers;
@@ -41,6 +42,7 @@ public sealed class SectionLinkTagHelper : TagHelper
     public override void Process(TagHelperContext context, TagHelperOutput output)
     {
         var keepText = output.Attributes.RemoveAll(KeepText);
+        UseDeploymentPath(output);
         var switchedOff = ViewContext.HttpContext.SwitchedOffSections();
         if (switchedOff.Count == 0 || output.TagName is null)
             return;
@@ -68,6 +70,28 @@ public sealed class SectionLinkTagHelper : TagHelper
             links.Hidden++;
         else
             links.Shown++;
+    }
+
+    /// <summary>
+    /// A literal <c>href="/Barrios/…"</c> never passed the link generator, so its first segment is swapped for the
+    /// deployment's here. One the generator wrote is already swapped and comes back unchanged.
+    /// </summary>
+    private void UseDeploymentPath(TagHelperOutput output)
+    {
+        if (ViewContext.HttpContext.RequestServices.GetService(typeof(IDeploymentPaths)) is not IDeploymentPaths paths
+            || paths.IsEmpty)
+            return;
+
+        var attribute = output.Attributes["href"] ?? output.Attributes["action"];
+        if (attribute?.Value is not { } value || value.ToString() is not { } url)
+            return;
+
+        var mapped = paths.ToDeployment(url, ViewContext.HttpContext.Request.PathBase);
+        if (ReferenceEquals(mapped, url))
+            return;
+
+        // Markup stays markup: only the first segment changed, and a segment holds nothing that needs encoding.
+        output.Attributes.SetAttribute(attribute.Name, value is IHtmlContent ? new HtmlString(mapped) : mapped);
     }
 
     private static string? Target(TagHelperOutput output) =>
