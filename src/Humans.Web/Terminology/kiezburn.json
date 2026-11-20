@@ -24,6 +24,7 @@
     },
     "keys": {
       "Nav_Shifts": "Co-create",
+      "Nav_Map": "Placement",
       "Nav_Events": "Workshops",
       "Nav_Events_Browse": "Browse Workshops",
       "LinkPreview_Events_Title": "Workshops",
@@ -95,6 +96,7 @@
     },
     "keys": {
       "Nav_Shifts": "Mitgestalten",
+      "Nav_Map": "Placement",
       "Nav_Events": "Workshops",
       "Nav_Events_Browse": "Workshops durchsuchen",
       "LinkPreview_Events_Title": "Workshops",

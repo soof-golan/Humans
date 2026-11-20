@@ -27,7 +27,7 @@
 <form method="post" asp-controller="SettingsAdmin" asp-action="Map" class="row g-2 align-items-end mb-4">
     @Html.AntiForgeryToken()
     <div class="col-md-6">
-        <label for="mapEmbedUrl" class="form-label">Map shown inside Humans (leave empty to hide it)</label>
+        <label for="mapEmbedUrl" class="form-label">Map shown inside Humans (leave empty to hide it). While set, it replaces the built-in City Planning map.</label>
         <input id="mapEmbedUrl" name="mapEmbedUrl" type="url" value="@Model.MapEmbedUrl" class="form-control" placeholder="https://map.example.org" />
     </div>
     <div class="col-auto">

@@ -36,7 +36,8 @@ public sealed class Section :
     ISectionHelp,
     ISectionNav,
     ISectionPolicies,
-    ISectionSettings
+    ISectionSettings,
+    Humans.Settings.Contracts.IReplacedByExternalMap
 {
     public void Register(IServiceCollection services, IConfiguration configuration)
     {

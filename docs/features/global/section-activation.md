@@ -173,9 +173,11 @@ that only when it requires none.
 - Help and access-matrix contributions are not filtered.
 
 **Replacing a section with an external tool.** An organisation that plans its site
-in an external map switches City Planning off for the event and sets the map
-address on `/Settings#event`: the top nav then shows a Map entry in City's place,
-embedding that site at `/Map`
+in an external map sets the map address on `/Settings#event`: the top nav then
+shows a Map entry embedding that site at `/Map`, and the section that owns the
+built-in map counts as switched off for as long as the address is set, whatever
+the event's own list says. That section says so itself by implementing
+`IReplacedByExternalMap` (City Planning does); nothing names it
 ([Settings invariants](../../../src/Sections/Humans.Settings/Docs/Settings.md#invariants)).
 
 ## Diagnosing

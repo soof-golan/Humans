@@ -46,6 +46,7 @@ public sealed class ActiveEventNameViewComponentTests
         services.AddScoped(_ => _settings);
         var holder = new SectionSwitches(
             services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>(),
+            new ExternalLinks(NSubstitute.Substitute.For<IServiceScopeFactory>(), NullLogger<ExternalLinks>.Instance), [],
             NullLogger<SectionSwitches>.Instance);
 
         var httpContext = new DefaultHttpContext

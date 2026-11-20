@@ -20,7 +20,43 @@ public sealed class SectionSwitchesTests
         services.AddScoped(_ => _settings);
         return new SectionSwitches(
             services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>(),
+            _links, [new BuiltInMap()],
             Microsoft.Extensions.Logging.Abstractions.NullLogger<SectionSwitches>.Instance);
+    }
+
+    private readonly ExternalLinks _links = new(
+        Substitute.For<IServiceScopeFactory>(),
+        Microsoft.Extensions.Logging.Abstractions.NullLogger<ExternalLinks>.Instance);
+
+    /// <summary>Stands in for the section that owns the built-in map; this test assembly is its "section".</summary>
+    private sealed class BuiltInMap : IReplacedByExternalMap;
+
+    private static readonly string BuiltInMapSection = SectionSwitchboard.SectionNameOf(typeof(BuiltInMap));
+
+    /// <summary>One map, not two: the external map switches the built-in one's section off, and clearing it brings it back.</summary>
+    [HumansFact]
+    public async Task AnExternalMap_SwitchesOffTheSectionItReplaces_WhileItsAddressIsSet()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        _settings.GetActiveEventSettingsAsync(Arg.Any<CancellationToken>()).Returns(Event("Cantina"));
+        var sut = BuildSut();
+        (await sut.GetSwitchedOffAsync(ct)).Should().BeEquivalentTo(["Cantina"]);
+
+        _links.Set(SettingKeys.MapEmbedUrl, "https://map.example.org");
+        (await sut.GetSwitchedOffAsync(ct)).Should().BeEquivalentTo(["Cantina", BuiltInMapSection]);
+
+        _links.Set(SettingKeys.MapEmbedUrl, null);
+        (await sut.GetSwitchedOffAsync(ct)).Should().BeEquivalentTo(["Cantina"]);
+    }
+
+    [HumansFact]
+    public async Task AnExternalMap_ReplacesTheBuiltInOne_EvenWithNoActiveEvent()
+    {
+        _settings.GetActiveEventSettingsAsync(Arg.Any<CancellationToken>()).Returns((EventSettingsInfo?)null);
+        _links.Set(SettingKeys.MapEmbedUrl, "https://map.example.org");
+
+        (await BuildSut().GetSwitchedOffAsync(TestContext.Current.CancellationToken))
+            .Should().BeEquivalentTo([BuiltInMapSection]);
     }
 
     /// <summary>Sign-in and the error pages ask too, and must render with the database down.</summary>

@@ -8,9 +8,20 @@ namespace Humans.Settings.Services;
 /// What every page asks of the active event, held in memory from one read: its switched-off sections and its name.
 /// Flushed by every event-settings write, which covers both an edited row and a different event becoming active.
 /// </summary>
-internal sealed class SectionSwitches(IServiceScopeFactory scopeFactory, ILogger<SectionSwitches> logger)
+internal sealed class SectionSwitches(
+    IServiceScopeFactory scopeFactory,
+    ExternalLinks externalLinks,
+    IEnumerable<IReplacedByExternalMap> replacedByExternalMap,
+    ILogger<SectionSwitches> logger)
     : ISectionSwitches, IEventSettingsChangeListener
 {
+    private readonly string[] _replacedByExternalMap =
+        [.. replacedByExternalMap.Select(section => SectionSwitchboard.SectionNameOf(section.GetType()))];
+
+    // Keyed on the event's own set, so the union is built once per cached read, not per request.
+    private readonly System.Runtime.CompilerServices.ConditionalWeakTable<IReadOnlySet<string>, IReadOnlySet<string>>
+        _withMapReplaced = [];
+
     private static readonly IReadOnlySet<string> None = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     private static readonly ActiveEvent NoEvent = new(None, null);
 
@@ -20,8 +31,17 @@ internal sealed class SectionSwitches(IServiceScopeFactory scopeFactory, ILogger
 
     private sealed record ActiveEvent(IReadOnlySet<string> SwitchedOff, string? Name);
 
-    public async ValueTask<IReadOnlySet<string>> GetSwitchedOffAsync(CancellationToken cancellationToken = default) =>
-        (await GetAsync(cancellationToken)).SwitchedOff;
+    public async ValueTask<IReadOnlySet<string>> GetSwitchedOffAsync(CancellationToken cancellationToken = default)
+    {
+        var switchedOff = (await GetAsync(cancellationToken)).SwitchedOff;
+
+        // An external map replaces the built-in one: read live, so saving or clearing the address needs no flush.
+        if (externalLinks.MapEmbedUrl is null || _replacedByExternalMap.Length == 0)
+            return switchedOff;
+
+        return _withMapReplaced.GetValue(switchedOff, own =>
+            own.Concat(_replacedByExternalMap).ToHashSet(StringComparer.OrdinalIgnoreCase));
+    }
 
     /// <summary>Null with no active event, and when the read failed.</summary>
     public async ValueTask<string?> GetActiveEventNameAsync(CancellationToken cancellationToken = default) =>
