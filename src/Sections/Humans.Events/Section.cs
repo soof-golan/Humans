@@ -42,7 +42,7 @@ public sealed class Section :
     IReadOnlyList<RoleDefinition> ISectionRoles.Roles { get; } =
     [
         new(EventsRoles.EventsAdmin, "Events Admin",
-            "Tastemakers of the program. They review event guide submissions, request edits, and shepherd the schedule from rough draft to ready-for-prime-time.",
+            "Tastemakers of the program. They review {term:guide-entry} guide submissions, request edits, and shepherd the schedule from rough draft to ready-for-prime-time.",
             "fa-solid fa-book-open"),
     ];
 
@@ -130,7 +130,7 @@ public sealed class Section :
                 new("Nav_Events_MySchedule", Controller: "Events", Action: "Schedule"),
                 new("", Divider: true, Policy: EventsPolicies.Read),
                 new("Guide Dashboard", Controller: "EventsDashboard", Action: "Index", Policy: EventsPolicies.Read),
-                new("Moderate Events", Controller: "EventsModeration", Action: "Index", Policy: EventsPolicies.Read),
+                new("Moderate {Term:guide-entry|other}", Controller: "EventsModeration", Action: "Index", Policy: EventsPolicies.Read),
                 new("Export Guide", Controller: "EventsExport", Action: "Index", Policy: EventsPolicies.Read),
                 new("", Divider: true, Policy: EventsPolicies.Read),
                 new("Guide Settings", RawHref: "/Settings#event-guide", Policy: EventsPolicies.Manage),

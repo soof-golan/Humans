@@ -294,10 +294,10 @@
     <value>De stadsindeling en het plaatsingsplan.</value>
   </data>
   <data name="LinkPreview_Events_Title" xml:space="preserve">
-    <value>Evenementen</value>
+    <value>{Term:guide-entry|other}</value>
   </data>
   <data name="LinkPreview_Events_Description" xml:space="preserve">
-    <value>Evenementen van Nobodies: wat er te doen is en wie er gaat.</value>
+    <value>{Term:guide-entry|other} van Nobodies: wat er te doen is en wie er gaat.</value>
   </data>
   <data name="LinkPreview_Expenses_Title" xml:space="preserve">
     <value>Declaraties</value>
@@ -1595,8 +1595,8 @@
   <data name="Document_LegalLabel" xml:space="preserve"><value>Juridisch</value></data>
   <data name="Todo_Medical_Title" xml:space="preserve"><value>Moeten coördinatoren iets weten over je gezondheid?</value></data>
   <data name="Todo_Medical_Pending" xml:space="preserve"><value>Optioneel. Alleen jij en de No-Info-beheerders kunnen dit zien.</value></data>
-  <data name="Nav_Events" xml:space="preserve"><value>Evenementen</value></data>
-  <data name="Nav_Events_Browse" xml:space="preserve"><value>Evenementen bekijken</value></data>
+  <data name="Nav_Events" xml:space="preserve"><value>{Term:guide-entry|other}</value></data>
+  <data name="Nav_Events_Browse" xml:space="preserve"><value>{Term:guide-entry|other} bekijken</value></data>
   <data name="Nav_Events_MySubmissions" xml:space="preserve"><value>Mijn inzendingen</value></data>
   <data name="Nav_Events_MySchedule" xml:space="preserve"><value>Mijn programma</value></data>
   <data name="ProfileEdit_TierColaborador" xml:space="preserve"><value>Colaborador</value></data>

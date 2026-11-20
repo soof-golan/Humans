@@ -67,7 +67,7 @@
     <value>La tua email resta privata.</value>
   </data>
   <data name="Camps_ContactLoginDetailOpenSeason" xml:space="preserve">
-    <value>Accedendo potrai indicare che fai parte di questo camp e vedrai gli eventi che organizza, se ce ne sono. La tua email resta privata.</value>
+    <value>Accedendo potrai indicare che fai parte di questo camp e vedrai gli {term:guide-entry|other} che organizza, se ce ne sono. La tua email resta privata.</value>
   </data>
   <data name="Camps_Contact_Title" xml:space="preserve">
     <value>Contatta {0}</value>
@@ -309,7 +309,7 @@
   <data name="Camps_Flash_RequestAlreadyActive" xml:space="preserve"><value>Sei già un membro attivo di questo camp.</value></data>
   <data name="Camps_Flash_RequestAlreadyPending" xml:space="preserve"><value>Hai già una richiesta in attesa per questo camp.</value></data>
   <data name="Camps_Details_EditAndAssignRoles" xml:space="preserve"><value>Modifica {0} / Assegna ruoli</value></data>
-  <data name="Camps_Details_ManageEvents" xml:space="preserve"><value>Gestisci eventi</value></data>
+  <data name="Camps_Details_ManageEvents" xml:space="preserve"><value>Gestisci {term:guide-entry|other}</value></data>
   <data name="Camps_Details_WithdrawSeasonConfirm" xml:space="preserve"><value>Vuoi davvero ritirare il Barrio da questa stagione?</value></data>
   <data name="Camps_Details_WithdrawSeason" xml:space="preserve"><value>Ritira il Barrio dalla stagione</value></data>
   <data name="Camps_Details_MarkFullConfirm" xml:space="preserve"><value>Segnare questa stagione come al completo? Indica solo ai visitatori che il camp sembra al completo: possono comunque chiedere di unirsi.</value></data>

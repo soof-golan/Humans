@@ -381,7 +381,7 @@
   <data name="Enum_AuditAction_LegalDocumentArchived" xml:space="preserve"><value>Document legal arxivat</value></data>
   <data name="Enum_AuditAction_LegalDocumentVersionPublished" xml:space="preserve"><value>Versió del document legal publicada</value></data>
   <data name="Enum_AuditAction_LegalDocumentVersionSummaryUpdated" xml:space="preserve"><value>Resum de la versió del document legal actualitzat</value></data>
-  <data name="Enum_AuditAction_EventGuideExported" xml:space="preserve"><value>Guia d’esdeveniments exportada</value></data>
+  <data name="Enum_AuditAction_EventGuideExported" xml:space="preserve"><value>Guia d’{term:guide-entry|other} exportada</value></data>
   <data name="Enum_AuditAction_CampsExported" xml:space="preserve"><value>Campaments exportats</value></data>
   <data name="Enum_AuditAction_CantinaRosterExported" xml:space="preserve"><value>Llista de cantina exportada</value></data>
   <data name="Enum_AuditAction_VolunteerTrackingExported" xml:space="preserve"><value>Seguiment del voluntariat exportat</value></data>

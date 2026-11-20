@@ -13,9 +13,7 @@ namespace Humans.Events.Tests.Services;
 
 public sealed class BulkEventCsvParserTests
 {
-    private readonly IStringLocalizer<EventsResource> _localizer =
-        new StringLocalizer<EventsResource>(new ResourceManagerStringLocalizerFactory(
-            Options.Create(new LocalizationOptions()), NullLoggerFactory.Instance));
+    private readonly IStringLocalizer<EventsResource> _localizer = StockLocalization.For<EventsResource>();
 
     private const string Header =
         "Id,Barrio,Status,Title,Description,Category,Date,StartTime,DurationMinutes,LocationNote,Host,IsRecurring,RecurrenceDays,PriorityRank";
