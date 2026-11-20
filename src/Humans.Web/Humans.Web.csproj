@@ -7,6 +7,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Branding:Terminology word lists, read from the content root at startup. -->
+    <Content Update="Terminology\*.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!--
       Base is named directly since G5 lane 5b-6 deleted Humans.Infrastructure
       (nobodies-collective/Humans#866) — it used to arrive transitively through it. The

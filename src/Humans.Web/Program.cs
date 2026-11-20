@@ -423,6 +423,12 @@ builder.Services.AddSession(options =>
 
 builder.Services.AddLocalization();
 
+// Branding:Terminology swaps the stock vocabulary for the deployment's own words (Terminology/{name}.json).
+if (builder.Services.AddTerminology(builder.Configuration, builder.Environment.ContentRootPath) is { } terminologyProblem)
+{
+    Log.Warning("{TerminologyProblem}", terminologyProblem);
+}
+
 // BarriosPublic: nobodies.team + localhost dev for /api/barrios. EventsApi: open for PWA /api/events.
 builder.Services.AddCors(options =>
 {

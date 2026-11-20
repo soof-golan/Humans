@@ -1592,4 +1592,10 @@
   <data name="Document_LegalLabel" xml:space="preserve"><value>Rechtsverbindlich</value></data>
   <data name="Todo_Medical_Title" xml:space="preserve"><value>Sollten Koordinator*innen etwas über deine Gesundheit wissen?</value></data>
   <data name="Todo_Medical_Pending" xml:space="preserve"><value>Optional. Nur du und die No-Info-Admins können es sehen.</value></data>
+  <data name="Nav_Events" xml:space="preserve"><value>Events</value></data>
+  <data name="Nav_Events_Browse" xml:space="preserve"><value>Veranstaltungen durchsuchen</value></data>
+  <data name="Nav_Events_MySubmissions" xml:space="preserve"><value>Meine Einreichungen</value></data>
+  <data name="Nav_Events_MySchedule" xml:space="preserve"><value>Mein Programm</value></data>
+  <data name="ProfileEdit_TierColaborador" xml:space="preserve"><value>Colaborador</value></data>
+  <data name="ProfileEdit_TierAsociado" xml:space="preserve"><value>Asociado</value></data>
 </root>

@@ -119,15 +119,15 @@ public sealed class Section :
     IEnumerable<MemberNavItem> ISectionNav.Items() =>
     [
         new(
-            "Events",
+            "Nav_Events",
             Policy: PolicyNames.AppAccess,
             Weight: 50,
             Visible: (sp, _) => sp.GetRequiredService<IConfiguration>().GetValue<bool>("Features:Events"),
             Children:
             [
-                new("Browse Events", Controller: "Events", Action: "Browse"),
-                new("My Submissions", Controller: "Events", Action: "MySubmissions"),
-                new("My Schedule", Controller: "Events", Action: "Schedule"),
+                new("Nav_Events_Browse", Controller: "Events", Action: "Browse"),
+                new("Nav_Events_MySubmissions", Controller: "Events", Action: "MySubmissions"),
+                new("Nav_Events_MySchedule", Controller: "Events", Action: "Schedule"),
                 new("", Divider: true, Policy: EventsPolicies.Read),
                 new("Guide Dashboard", Controller: "EventsDashboard", Action: "Index", Policy: EventsPolicies.Read),
                 new("Moderate Events", Controller: "EventsModeration", Action: "Index", Policy: EventsPolicies.Read),

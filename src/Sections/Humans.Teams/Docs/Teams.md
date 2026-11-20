@@ -141,6 +141,7 @@ One early-entry grant: a human may enter on a date for a named project, on a tea
 - Role definitions may exist on any team, system teams included; assigning a role on a system team never adds a non-member.
 - Members of a sub-team count as members of its department for the roster, legal requirements and Google access.
 - Editing a system team changes only its description, its Google Group prefix and whether it is hidden; name, slug, approval mode and active state are fixed. Hiding is how an organisation with no use for one (the tier teams, for instance) takes it out of sight: system teams cannot be deleted.
+- A system team's stored name never changes, but the cached read model shows it in the deployment's words (`Branding:Terminology`, [deployment-terminology](../../../../docs/features/global/deployment-terminology.md)) in the reader's language. Teams people named are shown as typed.
 - System-team membership is written only by the system-team sync and its bulk-apply members; manual add, remove, join and leave on a system team are refused.
 - A human joins an approval-required team only through an approved request; an open team adds them at once. A coordinator may add someone directly, which approves any pending request they hold. One pending request per human per team; concurrent submissions resolve to one Pending row.
 - Inactive teams accept no joins or new requests and offer no Join action; their pages stay readable under the usual visibility rules.

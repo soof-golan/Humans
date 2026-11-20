@@ -211,6 +211,35 @@ public sealed class CachingTeamServiceTests : TeamsTestHarness
         result.Should().BeEmpty();
     }
 
+    [HumansFact]
+    public async Task Reads_ApplyTheDeploymentTerminology_ToSystemTeamNamesOnly()
+    {
+        var userId = Guid.NewGuid();
+        var systemId = Guid.NewGuid();
+        var namedId = Guid.NewGuid();
+        _innerTeamService.GetTeamsAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<Guid, TeamInfo>
+        {
+            [systemId] = MakeTeam(systemId, "Volunteers", parentTeamId: null, isActive: true,
+                members: [MakeMember(userId, TeamMemberRole.Member)]) with { IsSystemTeam = true },
+            [namedId] = MakeTeam(namedId, "Volunteers Lounge", parentTeamId: null, isActive: true),
+        });
+        var terminology = Substitute.For<Humans.Base.Interfaces.ITerminology>();
+        terminology.Apply(Arg.Any<string>()).Returns(call => call.Arg<string>().Replace("Volunteers", "Co-creators"));
+        var service = new CachingTeamService(
+            _serviceProvider.GetRequiredService<IServiceScopeFactory>(),
+            NullLogger<CachingTeamService>.Instance,
+            terminology);
+        var ct = TestContext.Current.CancellationToken;
+
+        var teams = await service.GetTeamsAsync(ct);
+        var memberships = await service.GetUserTeamMembershipsAsync(userId, ct);
+
+        teams[systemId].Name.Should().Be("Co-creators");
+        teams[systemId].Slug.Should().Be("volunteers");
+        teams[namedId].Name.Should().Be("Volunteers Lounge");
+        memberships.Should().ContainSingle().Which.TeamName.Should().Be("Co-creators");
+    }
+
     private static TeamInfo MakeTeam(
         Guid id,
         string name,
