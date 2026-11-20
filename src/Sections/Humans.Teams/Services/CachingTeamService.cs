@@ -239,20 +239,23 @@ internal sealed class CachingTeamService(
         CancellationToken cancellationToken = default) =>
         MutateAsync(inner => inner.RejectJoinRequestAsync(requestId, approverUserId, reason, cancellationToken));
 
-    public Task<IReadOnlyList<TeamJoinRequestSnapshot>> GetPendingRequestsForTeamAsync(
+    public async Task<IReadOnlyList<TeamJoinRequestSnapshot>> GetPendingRequestsForTeamAsync(
         Guid teamId,
         CancellationToken cancellationToken = default) =>
-        WithInnerAsync(inner => inner.GetPendingRequestsForTeamAsync(teamId, cancellationToken));
+        WithDisplayNames(await WithInnerAsync(inner => inner.GetPendingRequestsForTeamAsync(teamId, cancellationToken)));
 
-    public Task<IReadOnlyList<TeamJoinRequestSnapshot>> GetPendingRequestsForUserAsync(
+    public async Task<IReadOnlyList<TeamJoinRequestSnapshot>> GetPendingRequestsForUserAsync(
         Guid userId, CancellationToken cancellationToken = default) =>
-        WithInnerAsync(inner => inner.GetPendingRequestsForUserAsync(userId, cancellationToken));
+        WithDisplayNames(await WithInnerAsync(inner => inner.GetPendingRequestsForUserAsync(userId, cancellationToken)));
 
-    public Task<TeamJoinRequestSnapshot?> GetUserPendingRequestAsync(
+    public async Task<TeamJoinRequestSnapshot?> GetUserPendingRequestAsync(
         Guid teamId,
         Guid userId,
         CancellationToken cancellationToken = default) =>
-        WithInnerAsync(inner => inner.GetUserPendingRequestAsync(teamId, userId, cancellationToken));
+        WithDisplayName(await WithInnerAsync(inner => inner.GetUserPendingRequestAsync(teamId, userId, cancellationToken)));
+
+    private IReadOnlyList<TeamJoinRequestSnapshot> WithDisplayNames(IReadOnlyList<TeamJoinRequestSnapshot> requests) =>
+        terminology is null ? requests : [.. requests.Select(r => WithDisplayName(r)!)];
 
     public async Task<bool> IsUserCoordinatorOfTeamAsync(
         Guid teamId,
@@ -300,8 +303,13 @@ internal sealed class CachingTeamService(
         CancellationToken cancellationToken = default) =>
         MutateAsync(inner => inner.SetGoogleGroupPrefixAsync(teamId, prefix, cancellationToken), static result => result.Updated);
 
-    public Task<IReadOnlyList<AdminTeamSummary>> GetAdminTeamListAsync(CancellationToken cancellationToken = default) =>
-        WithInnerAsync(inner => inner.GetAdminTeamListAsync(cancellationToken));
+    public async Task<IReadOnlyList<AdminTeamSummary>> GetAdminTeamListAsync(CancellationToken cancellationToken = default)
+    {
+        var teams = await WithInnerAsync(inner => inner.GetAdminTeamListAsync(cancellationToken));
+        return terminology is null
+            ? teams
+            : [.. teams.Select(t => t.IsSystemTeam ? t with { Name = terminology.Apply(t.Name) } : t)];
+    }
 
     public Task<TeamJoinReviewResult> AddMemberToTeamAsync(
         Guid teamId,
@@ -629,19 +637,35 @@ internal sealed class CachingTeamService(
         Dictionary<Guid, TeamInfo>? renamed = null;
         foreach (var team in resolved.Values)
         {
+            if (!team.IsSystemTeam)
+                continue;
+
             var name = DisplayName(team);
-            if (!ReferenceEquals(name, team.Name))
-                (renamed ??= new Dictionary<Guid, TeamInfo>(resolved))[team.Id] = team with { Name = name };
+            var description = team.Description is null ? null : terminology.Apply(team.Description);
+            if (!string.Equals(name, team.Name, StringComparison.Ordinal)
+                || !string.Equals(description, team.Description, StringComparison.Ordinal))
+            {
+                (renamed ??= new Dictionary<Guid, TeamInfo>(resolved))[team.Id] =
+                    team with { Name = name, Description = description };
+            }
         }
         return renamed ?? resolved;
     }
 
     /// <summary>
-    /// A system team's name is seed data, so the deployment's terminology reaches it here, per read, in the reader's
-    /// culture. The stored and cached name never changes; teams people named are theirs and stay as typed.
+    /// A system team's name and description are seed data, so the deployment's terminology reaches them here, per
+    /// read, in the reader's culture. The stored and cached text never changes; teams people named are theirs and
+    /// stay as typed.
     /// </summary>
     private string DisplayName(TeamInfo team) =>
         team.IsSystemTeam && terminology is not null ? terminology.Apply(team.Name) : team.Name;
+
+    /// <summary>Join requests read the database, not the cache, so the team's name is put in the same words here.</summary>
+    private TeamJoinRequestSnapshot? WithDisplayName(TeamJoinRequestSnapshot? request) =>
+        request?.TeamName is not null && terminology is not null
+        && AsReadOnlyDictionary.TryGetValue(request.TeamId, out var team) && team.Team.IsSystemTeam
+            ? request with { TeamName = terminology.Apply(request.TeamName) }
+            : request;
 
     public async Task<IReadOnlyDictionary<Guid, TeamReadSnapshot>> GetTeamSnapshotsAsync(CancellationToken ct = default)
     {

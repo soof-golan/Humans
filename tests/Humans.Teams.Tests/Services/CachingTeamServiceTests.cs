@@ -220,8 +220,10 @@ public sealed class CachingTeamServiceTests : TeamsTestHarness
         _innerTeamService.GetTeamsAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<Guid, TeamInfo>
         {
             [systemId] = MakeTeam(systemId, "Volunteers", parentTeamId: null, isActive: true,
-                members: [MakeMember(userId, TeamMemberRole.Member)]) with { IsSystemTeam = true },
-            [namedId] = MakeTeam(namedId, "Volunteers Lounge", parentTeamId: null, isActive: true),
+                members: [MakeMember(userId, TeamMemberRole.Member)])
+                with { IsSystemTeam = true, Description = "All Volunteers with signed documents" },
+            [namedId] = MakeTeam(namedId, "Volunteers Lounge", parentTeamId: null, isActive: true)
+                with { Description = "Where Volunteers rest" },
         });
         var terminology = Substitute.For<Humans.Base.Interfaces.ITerminology>();
         terminology.Apply(Arg.Any<string>()).Returns(call => call.Arg<string>().Replace("Volunteers", "Co-creators"));
@@ -235,8 +237,10 @@ public sealed class CachingTeamServiceTests : TeamsTestHarness
         var memberships = await service.GetUserTeamMembershipsAsync(userId, ct);
 
         teams[systemId].Name.Should().Be("Co-creators");
+        teams[systemId].Description.Should().Be("All Co-creators with signed documents");
         teams[systemId].Slug.Should().Be("volunteers");
         teams[namedId].Name.Should().Be("Volunteers Lounge");
+        teams[namedId].Description.Should().Be("Where Volunteers rest");
         memberships.Should().ContainSingle().Which.TeamName.Should().Be("Co-creators");
     }
 
