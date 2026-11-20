@@ -192,6 +192,24 @@ h5, .h5 { font-size: 1.1rem; }
     opacity: 1;
 }
 
+/* Active event name beside the brand (header-brand chrome slot). The negative
+   margin pulls it in from the navbar gap so it reads as part of the brand. */
+.navbar-event {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 14rem;
+    margin-left: -28px;
+    padding-left: 12px;
+    border-left: 1px solid color-mix(in srgb, var(--h-parchment) 25%, transparent);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--h-parchment-dark);
+    font-family: var(--h-font-body);
+    font-size: 0.85rem;
+    letter-spacing: 0.04em;
+}
+
 /* Links strip: the flexible middle column between the brand and the right
    cluster. At every width it scrolls horizontally when the links don't fit
    (site.js adds .is-overflowing for the edge fade, scrolls the active link
@@ -316,9 +334,18 @@ h5, .h5 { font-size: 1.1rem; }
         order: 3;
         flex: 0 0 100%;
     }
+
+    /* Keeps the right cluster at the edge once the strip has left this row. */
+    .navbar-event {
+        margin-right: auto;
+    }
 }
 
 @media (max-width: 599.98px) {
+    .navbar-event {
+        display: none;
+    }
+
     .navbar {
         padding: 0 16px;
         gap: 16px;
