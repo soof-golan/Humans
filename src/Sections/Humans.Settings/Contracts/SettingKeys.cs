@@ -14,6 +14,13 @@ public static class SettingKeys
     /// <summary>Absolute https address of the external map shown at <c>/Map</c>; absent or empty hides it.</summary>
     public const string MapEmbedUrl = "Links:MapEmbedUrl";
 
+    /// <summary>
+    /// The terminology edits made at <c>/Settings#terminology</c>, as the JSON a terminology file holds. A value is
+    /// capped at 1000 characters, so this key holds the number of parts and <c>Branding:Terminology:0</c>,
+    /// <c>:1</c>, … hold the JSON in order.
+    /// </summary>
+    public const string Terminology = "Branding:Terminology";
+
     /// <summary>Google Drive folder id the Workgroups section creates each group's subfolder under.</summary>
     // Legacy read fallback; Workgroups saves new state in its own settings table.
     public const string WorkgroupsRootDriveFolderId = "Workgroups:RootDriveFolderId";

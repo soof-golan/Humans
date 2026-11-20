@@ -43,6 +43,8 @@ public sealed class BoardReadsEverythingTests : IDisposable
         "GoogleController.SyncPreview",
         "GrantsAdminController",
         "PreapprovalsAdminController",
+        // The organisation's own words are the Board's call: /Settings#terminology is edited by Board and Admin.
+        "SettingsTerminologyController",
     };
 
     private readonly ServiceProvider _serviceProvider;

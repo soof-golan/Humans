@@ -40,6 +40,22 @@ internal sealed class Repository(IDbContextFactory<SettingsDbContext> factory)
         await ctx.SaveChangesAsync(ct);
     }
 
+    public async Task SetValuesAsync(IReadOnlyDictionary<string, string> values, CancellationToken ct = default)
+    {
+        await using var ctx = await factory.CreateDbContextAsync(ct);
+        var keys = values.Keys.ToList();
+        var existing = await ctx.Settings.Where(s => keys.Contains(s.Key)).ToDictionaryAsync(s => s.Key, StringComparer.Ordinal, ct);
+        foreach (var (key, value) in values)
+        {
+            if (existing.TryGetValue(key, out var setting))
+                setting.Value = value;
+            else
+                ctx.Settings.Add(new Setting { Key = key, Value = value });
+        }
+
+        await ctx.SaveChangesAsync(ct);
+    }
+
     public async Task<EventSettings?> GetActiveEventSettingsAsync(CancellationToken ct = default)
     {
         await using var ctx = await factory.CreateDbContextAsync(ct);

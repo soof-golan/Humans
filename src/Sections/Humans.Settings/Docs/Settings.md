@@ -99,10 +99,13 @@ named by `SectionMigrationsHistory.TableFor`.
 | Any section (code) | Read/write `system_settings` keys and read the timezone via `ISettingsService`; read `settings_event` via `GetActiveEventSettingsAsync` / `GetEventSettingsByIdAsync` / `GetAllEventSettingsAsync` |
 | Any authenticated member | Views the active event's values, read-only, on the `/Settings#event` tab; follows `/Wiki` and views `/Map` while their addresses are set |
 | Admin | Edits event rows (including which sections are switched off for the event), starts a new cycle, makes an event active and sets the timezone, the wiki link and the embedded map address, from the `/Settings#event` tab (posts to `SettingsAdminController`) |
+| Board, Admin | Edit the deployment's terminology on the `/Settings#terminology` tab (posts to `SettingsTerminologyController`) |
 
 `SettingsAdminController` is `PolicyNames.AdminOnly`, class-level (pinned in
 `tests/Humans.Settings.Tests/SettingsArchitectureTests.cs`; per-route detail in
-[`authorization.md`](authorization.md)); `/Settings` itself is `[Authorize]` only.
+[`authorization.md`](authorization.md)); `SettingsTerminologyController` is
+`PolicyNames.BoardOrAdmin`, class-level (`SettingsTerminologyControllerTests`);
+`/Settings` itself is `[Authorize]` only.
 
 ## Invariants
 
@@ -161,6 +164,25 @@ named by `SectionMigrationsHistory.TableFor`.
   Limits, not solved here: the embedded site must itself allow this origin to
   frame it (its `frame-ancestors`), and its sign-in cookie travels inside the
   frame only when both sites share a registrable domain.
+- **Terminology edits are stored here and in effect in the Shell.** The
+  `/Settings#terminology` tab edits the deployment's words
+  ([deployment-terminology](../../../../docs/features/global/deployment-terminology.md)).
+  `TerminologyEditor` validates a save, stores only what differs from the shipped
+  file, hands the edits to the Shell's matcher through `ITerminologyEdits` (Base)
+  before returning, and audits the change as entity `Terminology`. An unchanged
+  save writes and audits nothing. `TerminologyEditsLoader` puts the stored edits
+  into effect at startup; if that read fails, only the shipped words apply.
+- **The edits are one JSON value split across keys.** `system_settings.Value`
+  holds 1000 characters, so `Branding:Terminology` holds the number of parts and
+  `Branding:Terminology:0`, `:1`, … the JSON in order (ASCII, so a part never
+  splits a character). All parts are written in one save
+  (`ISettingsRepository.SetValuesAsync`); parts beyond the count are stale and
+  ignored.
+- **A stored word is plain text.** A save refuses `<`, `>`, braces and control
+  characters in a word, and an override that names no key, changes the
+  placeholders or targets a text carrying HTML. The Shell encodes every word where
+  it is emitted regardless; the tab renders stored values only through Razor's
+  encoder and adds rows by cloning a `<template>`.
 - **Admin save refusals are results.** Invalid dates, early-entry offsets,
   overlaps and competing active cycles return refusal results before any write,
   audit or listener notification. Unexpected dependency failures propagate.
@@ -183,6 +205,8 @@ named by `SectionMigrationsHistory.TableFor`.
 - A non-admin **cannot** edit the Event tab: they get the read-only rendering
   (no `<form>`, no list, no inputs to POST), `?event=` is ignored for them, and a
   POST to `SettingsAdminController` still requires `PolicyNames.AdminOnly`.
+- A member who is neither Board nor Admin **cannot** see the Terminology tab or
+  post to `SettingsTerminologyController`; it has no GET.
 - `/Map` and `/Wiki` require sign-in, and answer 404 while their address is empty.
 - Code outside the section **cannot** write `settings_event` —
   `ISettingsService` carries no event-settings write.

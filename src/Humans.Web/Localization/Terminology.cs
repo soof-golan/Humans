@@ -1,40 +1,65 @@
 using System.Collections.Concurrent;
 using System.Globalization;
+using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Humans.Base;
 using Humans.Base.Interfaces;
+using Humans.Base.Localization;
+using Humans.Web.Extensions;
+using Microsoft.Extensions.Localization;
 
 namespace Humans.Web.Localization;
 
 /// <summary>
-/// A deployment's replacement vocabulary, read from <c>Terminology/{name}.json</c>: per culture, whole-word term
-/// replacements and exact per-key overrides. See <c>docs/features/global/deployment-terminology.md</c>.
+/// The deployment's replacement vocabulary in effect: the shipped <c>Terminology/{name}.json</c> with the edits stored
+/// in Settings layered on top. <see cref="SetEdits"/> swaps the whole matcher, caches included. See
+/// <c>docs/features/global/deployment-terminology.md</c>.
 /// </summary>
-internal sealed partial class Terminology : ITerminology
+internal sealed partial class Terminology(TerminologyWords shipped, IStringLocalizerFactory? stock = null)
+    : ITerminology, ITerminologyEdits
 {
     internal const string ConfigurationKey = "Branding:Terminology";
 
-    private readonly Dictionary<string, CultureTerms> _byCulture;
-    private readonly ConcurrentDictionary<string, CultureTerms?> _resolved = new(StringComparer.Ordinal);
+    private readonly Lazy<IReadOnlyList<Type>> _resourceSets = new(
+        () => [typeof(SharedResource), .. SectionDiscoveryExtensions.SectionResourceTypes()]);
 
-    private Terminology(Dictionary<string, CultureTerms> byCulture) => _byCulture = byCulture;
+    private volatile Snapshot _current = new(TerminologyWords.Empty, TerminologyWords.Layer(shipped, TerminologyWords.Empty));
 
-    /// <summary>Changes nothing.</summary>
-    public static Terminology None { get; } = new(new Dictionary<string, CultureTerms>(StringComparer.Ordinal));
+    public TerminologyWords Shipped => shipped;
 
-    public bool IsEmpty => _byCulture.Count == 0;
+    public TerminologyWords Edits => _current.Edits;
 
-    public string Apply(string text) => For(CultureInfo.CurrentUICulture)?.Replace(text) ?? text;
+    public bool IsEmpty => _current.ByCulture.Count == 0;
+
+    public void SetEdits(TerminologyWords edits) =>
+        _current = new Snapshot(edits, TerminologyWords.Layer(shipped, edits));
+
+    public string Apply(string text) => For(CultureInfo.CurrentUICulture)?.Replace(text, html: false) ?? text;
+
+    public string? StockText(string culture, string key) => Find(culture, key)?.Stock.Value;
+
+    public string? Text(string culture, string key)
+    {
+        if (Find(culture, key) is not { } found)
+            return null;
+
+        return For(CultureInfo.GetCultureInfo(culture)) is { } terms
+            ? terms.Override(found.Set, found.Stock.Name, found.Stock.Value, html: false)
+                ?? terms.Replace(found.Stock.Value, html: false)
+            : found.Stock.Value;
+    }
 
     /// <summary>The entry for <paramref name="culture"/> or its nearest parent (<c>de-AT</c> uses <c>de</c>).</summary>
     internal CultureTerms? For(CultureInfo culture)
     {
-        if (_byCulture.Count == 0)
+        var current = _current;
+        if (current.ByCulture.Count == 0)
         {
             return null;
         }
 
-        return _resolved.GetOrAdd(
+        return current.Resolved.GetOrAdd(
             culture.Name,
             static (_, state) =>
             {
@@ -48,18 +73,18 @@ internal sealed partial class Terminology : ITerminology
 
                 return null;
             },
-            (culture, byCulture: _byCulture));
+            (culture, byCulture: current.ByCulture));
     }
 
     /// <summary>
-    /// Reads <c>{directory}/{name}.json</c>. A problem (unknown name, malformed file) yields <see cref="None"/> and a
-    /// message for the startup log: wrong words are a nuisance, a site that will not start is an outage.
+    /// Reads <c>{directory}/{name}.json</c>. A problem (unknown name, malformed file) yields no words and a message
+    /// for the startup log: wrong words are a nuisance, a site that will not start is an outage.
     /// </summary>
     internal static TerminologyLoad Load(string directory, string? name)
     {
         if (string.IsNullOrWhiteSpace(name))
         {
-            return new(None, null);
+            return new(TerminologyWords.Empty, null);
         }
 
         if (!FileName().IsMatch(name))
@@ -70,15 +95,15 @@ internal sealed partial class Terminology : ITerminology
         var path = Path.Combine(directory, name + ".json");
         if (!File.Exists(path))
         {
-            var shipped = Directory.Exists(directory)
+            var files = Directory.Exists(directory)
                 ? string.Join(", ", Directory.EnumerateFiles(directory, "*.json").Select(Path.GetFileNameWithoutExtension).Order(StringComparer.Ordinal))
                 : "";
-            return Fail(name, $"no such file in {directory} (shipped: {(shipped.Length == 0 ? "none" : shipped)})");
+            return Fail(name, $"no such file in {directory} (shipped: {(files.Length == 0 ? "none" : files)})");
         }
 
         try
         {
-            return new(Parse(File.ReadAllText(path)), null);
+            return new(TerminologyWords.Parse(File.ReadAllText(path)), null);
         }
         catch (Exception ex) when (ex is JsonException or FormatException or IOException)
         {
@@ -86,76 +111,54 @@ internal sealed partial class Terminology : ITerminology
         }
     }
 
-    /// <summary>Throws <see cref="JsonException"/> or <see cref="FormatException"/> on text that is not a terminology.</summary>
-    internal static Terminology Parse(string json)
+    private (string Set, LocalizedString Stock)? Find(string culture, string key)
     {
-        using var document = JsonDocument.Parse(
-            json, new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true });
+        if (stock is null)
+            return null;
 
-        var byCulture = new Dictionary<string, CultureTerms>(StringComparer.Ordinal);
-        foreach (var culture in Properties(document.RootElement, "the file"))
+        var colon = key.IndexOf(':', StringComparison.Ordinal);
+        var bare = colon < 0 ? key : key[(colon + 1)..];
+        var before = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
+        try
         {
-            CultureInfo info;
-            try
+            foreach (var set in _resourceSets.Value)
             {
-                info = CultureInfo.GetCultureInfo(culture.Name, predefinedOnly: true);
-            }
-            catch (CultureNotFoundException ex)
-            {
-                throw new FormatException($"'{culture.Name}' is not a culture name (expected e.g. \"en\", \"de\")", ex);
-            }
+                if (colon >= 0 && !key.AsSpan(0, colon).SequenceEqual(set.Name))
+                    continue;
 
-            var terms = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            var keys = new Dictionary<string, string>(StringComparer.Ordinal);
-            foreach (var part in Properties(culture.Value, $"\"{culture.Name}\""))
-            {
-                var target = part.Name switch
-                {
-                    "terms" => terms,
-                    "keys" => keys,
-                    _ => throw new FormatException(
-                        $"\"{culture.Name}\" has an unknown property \"{part.Name}\" (expected \"terms\" and/or \"keys\")")
-                };
-
-                var isTerms = ReferenceEquals(target, terms);
-                foreach (var entry in Properties(part.Value, $"\"{culture.Name}\".\"{part.Name}\""))
-                {
-                    var from = isTerms ? Whitespace().Replace(entry.Name.Trim(), " ") : entry.Name.Trim();
-                    if (from.Length == 0
-                        || entry.Value.ValueKind != JsonValueKind.String
-                        || (isTerms && string.IsNullOrWhiteSpace(entry.Value.GetString())))
-                    {
-                        throw new FormatException(
-                            $"\"{culture.Name}\".\"{part.Name}\".\"{entry.Name}\" must map a non-empty name to a string");
-                    }
-
-                    target[from] = entry.Value.GetString()!;
-                }
+                var found = stock.Create(set)[bare];
+                if (!found.ResourceNotFound)
+                    return (set.Name, found);
             }
 
-            byCulture[info.Name] = new CultureTerms(info, terms, keys);
+            return null;
         }
-
-        return new Terminology(byCulture);
+        finally
+        {
+            CultureInfo.CurrentUICulture = before;
+        }
     }
 
-    private static JsonElement.ObjectEnumerator Properties(JsonElement element, string what) =>
-        element.ValueKind == JsonValueKind.Object
-            ? element.EnumerateObject()
-            : throw new FormatException($"{what} must be a JSON object");
-
     private static TerminologyLoad Fail(string name, string reason) =>
-        new(None, $"{ConfigurationKey} = \"{name}\" is ignored and the stock words are used: {reason}.");
+        new(TerminologyWords.Empty, $"{ConfigurationKey} = \"{name}\" is ignored and the stock words are used: {reason}.");
 
     [GeneratedRegex("^[a-z0-9-]{1,40}$", RegexOptions.None, 100)]
     private static partial Regex FileName();
 
-    [GeneratedRegex(@"\s+", RegexOptions.None, 100)]
-    private static partial Regex Whitespace();
+    private sealed class Snapshot(TerminologyWords edits, TerminologyWords effective)
+    {
+        public TerminologyWords Edits => edits;
+
+        public Dictionary<string, CultureTerms> ByCulture { get; } = effective.Cultures.ToDictionary(
+            c => c.Key, c => new CultureTerms(CultureInfo.GetCultureInfo(c.Key), c.Value), StringComparer.Ordinal);
+
+        public ConcurrentDictionary<string, CultureTerms?> Resolved { get; } = new(StringComparer.Ordinal);
+    }
 }
 
 /// <summary><see cref="Problem"/> says why the configured name was ignored; null when it loaded or none was set.</summary>
-internal sealed record TerminologyLoad(Terminology Terminology, string? Problem);
+internal sealed record TerminologyLoad(TerminologyWords Words, string? Problem);
 
 /// <summary>One culture's replacements. Results are cached per string: the same resx values resolve every request.</summary>
 internal sealed class CultureTerms
@@ -168,18 +171,24 @@ internal sealed class CultureTerms
     private const int CacheLimit = 20_000;
 
     private readonly CultureInfo _culture;
-    private readonly Dictionary<string, string> _terms;
+    private readonly IReadOnlyDictionary<string, string> _terms;
     private readonly Dictionary<string, string> _keys = new(StringComparer.Ordinal);
     private readonly Dictionary<(string Set, string Key), string> _scopedKeys = [];
     private readonly Regex? _pattern;
     private readonly ConcurrentDictionary<string, string> _cache = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, string> _htmlCache = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<(string Set, string Key, bool Html), string?> _overrides = new();
 
-    internal CultureTerms(CultureInfo culture, Dictionary<string, string> terms, Dictionary<string, string> keys)
+    internal CultureTerms(CultureInfo culture, TerminologyEntries entries)
     {
         _culture = culture;
-        _terms = terms;
+        // A brace in a word would break the string.Format of every text the word lands in.
+        _terms = entries.Terms
+            .Select(t => (t.Key, Text: t.Value.Replace("{", "", StringComparison.Ordinal).Replace("}", "", StringComparison.Ordinal)))
+            .Where(t => !string.IsNullOrWhiteSpace(t.Text))
+            .ToDictionary(t => t.Key, t => t.Text, StringComparer.OrdinalIgnoreCase);
 
-        foreach (var (name, text) in keys)
+        foreach (var (name, text) in entries.Keys)
         {
             var colon = name.IndexOf(':', StringComparison.Ordinal);
             if (colon < 0)
@@ -192,10 +201,10 @@ internal sealed class CultureTerms
             }
         }
 
-        if (terms.Count > 0)
+        if (_terms.Count > 0)
         {
             // Longest first, so "an asociado" wins over "asociado" at the same position.
-            var alternatives = terms.Keys
+            var alternatives = _terms.Keys
                 .OrderByDescending(t => t.Length)
                 .ThenBy(t => t, StringComparer.Ordinal)
                 .Select(t => string.Join(@"\s+", t.Split(' ').Select(Regex.Escape)));
@@ -206,38 +215,80 @@ internal sealed class CultureTerms
         }
     }
 
-    /// <summary>The exact text configured for a resource key, <c>Set:Key</c> before a bare <c>Key</c>.</summary>
-    internal string? Override(string resourceSet, string key) =>
-        _scopedKeys.TryGetValue((resourceSet, key), out var scoped) ? scoped
-        : _keys.TryGetValue(key, out var bare) ? bare
-        : null;
+    /// <summary>
+    /// The text configured for a resource key (<c>Set:Key</c> before a bare <c>Key</c>), HTML-encoded when
+    /// <paramref name="html"/>. Null when there is none, and when it must not be used: the stock text carries markup
+    /// (an override would replace trusted markup with its own), or the override's braces would break the caller's
+    /// <c>string.Format</c>.
+    /// </summary>
+    internal string? Override(string resourceSet, string key, string stock, bool html)
+    {
+        if (_keys.Count == 0 && _scopedKeys.Count == 0)
+        {
+            return null;
+        }
 
-    internal IEnumerable<string> OverrideKeys =>
-        _keys.Keys.Concat(_scopedKeys.Keys.Select(k => $"{k.Set}:{k.Key}"));
+        return _overrides.GetOrAdd((resourceSet, key, html), static (id, state) =>
+        {
+            var (self, stock) = state;
+            var text = self._scopedKeys.TryGetValue((id.Set, id.Key), out var scoped) ? scoped
+                : self._keys.TryGetValue(id.Key, out var bare) ? bare
+                : null;
+            if (text is null || TerminologyWords.HasMarkup(stock) || !KeepsFormat(text, stock))
+            {
+                return null;
+            }
 
-    internal string Replace(string text)
+            return id.Html ? HtmlEncoder.Default.Encode(text) : text;
+        }, (this, stock));
+    }
+
+    /// <summary>
+    /// <paramref name="text"/> with the terms replaced. The replacement is HTML-encoded when <paramref name="html"/>
+    /// (the caller emits the text as HTML) and whenever the text itself carries markup, which means some caller will.
+    /// </summary>
+    internal string Replace(string text, bool html)
     {
         if (_pattern is null || text.Length == 0)
         {
             return text;
         }
 
-        if (_cache.TryGetValue(text, out var cached))
+        var cache = html ? _htmlCache : _cache;
+        if (cache.TryGetValue(text, out var cached))
         {
             return cached;
         }
 
-        var replaced = _pattern.Replace(text, Evaluate);
+        var encode = html || TerminologyWords.HasMarkup(text);
+        var replaced = _pattern.Replace(text, match => Evaluate(match, encode));
         // Resx values are a bounded set; the cap only guards against a caller feeding unbounded free text.
-        if (_cache.Count < CacheLimit)
+        if (cache.Count < CacheLimit)
         {
-            _cache[text] = replaced;
+            cache[text] = replaced;
         }
 
         return replaced;
     }
 
-    private string Evaluate(Match match)
+    private static bool KeepsFormat(string text, string stock)
+    {
+        var allowed = TerminologyWords.Placeholders(stock);
+        var rest = text;
+        foreach (var placeholder in TerminologyWords.Placeholders(text))
+        {
+            if (!allowed.Contains(placeholder))
+            {
+                return false;
+            }
+
+            rest = rest.Replace(placeholder, "", StringComparison.Ordinal);
+        }
+
+        return !rest.Contains('{', StringComparison.Ordinal) && !rest.Contains('}', StringComparison.Ordinal);
+    }
+
+    private string Evaluate(Match match, bool encode)
     {
         var term = match.Groups["term"];
         if (!term.Success)
@@ -246,10 +297,14 @@ internal sealed class CultureTerms
         }
 
         var matched = term.Value;
-        var normalized = matched.Any(char.IsWhiteSpace)
-            ? string.Join(' ', matched.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))
-            : matched;
-        return _terms.TryGetValue(normalized, out var replacement) ? MatchCase(matched, replacement) : matched;
+        var normalized = matched.Any(char.IsWhiteSpace) ? TerminologyWords.NormalizeTerm(matched) : matched;
+        if (!_terms.TryGetValue(normalized, out var replacement))
+        {
+            return matched;
+        }
+
+        var cased = MatchCase(matched, replacement);
+        return encode ? HtmlEncoder.Default.Encode(cased) : cased;
     }
 
     // VOLUNTEER -> CO-CREATOR, Volunteer -> Co-creator, volunteer -> the replacement as the file wrote it.
