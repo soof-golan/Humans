@@ -164,6 +164,12 @@ section.
   templates overlap, the more specific template decides.
 - Help and access-matrix contributions are not filtered.
 
+**Replacing a section with an external tool.** An organisation that plans its site
+in an external map switches City Planning off for the event and sets the map
+address on `/Settings#event`: the top nav then shows a Map entry in City's place,
+embedding that site at `/Map`
+([Settings invariants](../../../src/Sections/Humans.Settings/Docs/Settings.md#invariants)).
+
 ## Diagnosing
 
 Startup logs both sets at `Information`:

@@ -18,8 +18,13 @@ public class CspNonceMiddleware(RequestDelegate next)
             "img-src 'self' https: data:; " +
             "connect-src 'self' https://cdn.jsdelivr.net https://unpkg.com https://maps.googleapis.com https://maps.gstatic.com https://places.googleapis.com https://server.arcgisonline.com https://tile.openstreetmap.org wss: ws:; " +
             "worker-src blob:; " +
+            FrameSrc(FrameOrigins.Resolve(context.RequestServices)) +
             "frame-ancestors 'none'");
 
         await next(context);
     }
+
+    /// <summary>Absent unless a section embeds an external site, leaving <c>default-src 'self'</c> to block every frame.</summary>
+    private static string FrameSrc(IReadOnlyList<string> origins) =>
+        origins.Count == 0 ? string.Empty : $"frame-src 'self' {string.Join(' ', origins)}; ";
 }
