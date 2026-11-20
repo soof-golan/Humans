@@ -25,6 +25,8 @@ internal static class ConfigurationMetadataExtensions
 
             // Host-owned: Shell's layouts read it to pick a stylesheet from wwwroot/css/palettes.
             configuration.GetOptionalSetting(configRegistry, "Branding:Palette", "Branding");
+            // Host-owned: Shell's localizer factory reads it to pick a word list from Terminology/.
+            configuration.GetOptionalSetting(configRegistry, "Branding:Terminology", "Branding");
 
             // Host-owned: Shell's own Account/Login view reads DevAuth:Enabled.
             configuration.GetOptionalSetting(configRegistry, "DevAuth:Enabled", "Development");

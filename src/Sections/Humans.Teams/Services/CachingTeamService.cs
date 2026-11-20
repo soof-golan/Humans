@@ -19,7 +19,8 @@ namespace Humans.Teams.Services;
 /// </summary>
 internal sealed class CachingTeamService(
     IServiceScopeFactory scopeFactory,
-    ILogger<CachingTeamService> logger) : TrackedCache<Guid, TeamReadSnapshot>("Team.TeamInfo", warmOnStartup: true, logger),
+    ILogger<CachingTeamService> logger,
+    ITerminology? terminology = null) : TrackedCache<Guid, TeamReadSnapshot>("Team.TeamInfo", warmOnStartup: true, logger),
     ITeamManagementService, ITeamSeeding, IUserMerge, IUserDataContributor, IEntityNameContributor
 {
     public const string InnerServiceKey = "team-inner";
@@ -160,7 +161,7 @@ internal sealed class CachingTeamService(
                 continue;
 
             result.Add(new UserTeamMembershipInfo(
-                membership.TeamMemberId, team.Team.Id, team.Team.Name, team.Team.Slug, team.Team.IsSystemTeam,
+                membership.TeamMemberId, team.Team.Id, DisplayName(team.Team), team.Team.Slug, team.Team.IsSystemTeam,
                 membership.Role, membership.JoinedAt));
         }
 
@@ -621,8 +622,26 @@ internal sealed class CachingTeamService(
     private async Task<IReadOnlyDictionary<Guid, TeamInfo>> GetTeamsByIdAsync(CancellationToken ct)
     {
         var teams = await GetTeamSnapshotsAsync(ct);
-        return await ResolveTeamMembersAsync(teams, ct);
+        var resolved = await ResolveTeamMembersAsync(teams, ct);
+        if (terminology is null)
+            return resolved;
+
+        Dictionary<Guid, TeamInfo>? renamed = null;
+        foreach (var team in resolved.Values)
+        {
+            var name = DisplayName(team);
+            if (!ReferenceEquals(name, team.Name))
+                (renamed ??= new Dictionary<Guid, TeamInfo>(resolved))[team.Id] = team with { Name = name };
+        }
+        return renamed ?? resolved;
     }
+
+    /// <summary>
+    /// A system team's name is seed data, so the deployment's terminology reaches it here, per read, in the reader's
+    /// culture. The stored and cached name never changes; teams people named are theirs and stay as typed.
+    /// </summary>
+    private string DisplayName(TeamInfo team) =>
+        team.IsSystemTeam && terminology is not null ? terminology.Apply(team.Name) : team.Name;
 
     public async Task<IReadOnlyDictionary<Guid, TeamReadSnapshot>> GetTeamSnapshotsAsync(CancellationToken ct = default)
     {

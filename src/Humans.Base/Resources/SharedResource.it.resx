@@ -1595,4 +1595,10 @@
   <data name="Document_LegalLabel" xml:space="preserve"><value>Versione legale</value></data>
   <data name="Todo_Medical_Title" xml:space="preserve"><value>C’è qualcosa sulla tua salute che i coordinatori dovrebbero sapere?</value></data>
   <data name="Todo_Medical_Pending" xml:space="preserve"><value>Facoltativo. Lo vedete solo tu e i No-Info Admin.</value></data>
+  <data name="Nav_Events" xml:space="preserve"><value>Eventi</value></data>
+  <data name="Nav_Events_Browse" xml:space="preserve"><value>Sfoglia gli eventi</value></data>
+  <data name="Nav_Events_MySubmissions" xml:space="preserve"><value>Le mie proposte</value></data>
+  <data name="Nav_Events_MySchedule" xml:space="preserve"><value>Il mio programma</value></data>
+  <data name="ProfileEdit_TierColaborador" xml:space="preserve"><value>Colaborador</value></data>
+  <data name="ProfileEdit_TierAsociado" xml:space="preserve"><value>Asociado</value></data>
 </root>
