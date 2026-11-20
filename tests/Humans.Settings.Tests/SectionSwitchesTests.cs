@@ -87,6 +87,60 @@ public sealed class SectionSwitchesTests
         (await sut.GetSwitchedOffAsync(ct)).Should().BeEmpty();
     }
 
+    /// <summary>The top nav asks for the name on every page; it must ride the read the switches already made.</summary>
+    [HumansFact]
+    public async Task TheActiveEventsName_ComesFromTheSameSingleRead()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        _settings.GetActiveEventSettingsAsync(Arg.Any<CancellationToken>()).Returns(Event("Cantina"));
+        var sut = BuildSut();
+
+        await sut.GetSwitchedOffAsync(ct);
+        (await sut.GetActiveEventNameAsync(ct)).Should().Be("Kiez Burn 2027");
+        (await sut.GetActiveEventNameAsync(ct)).Should().Be("Kiez Burn 2027");
+
+        await _settings.Received(1).GetActiveEventSettingsAsync(Arg.Any<CancellationToken>());
+    }
+
+    [HumansFact]
+    public async Task AnEventSettingsWrite_FlushesTheName()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        _settings.GetActiveEventSettingsAsync(Arg.Any<CancellationToken>())
+            .Returns(Event(), Event() with { EventName = "Renamed" });
+        var sut = BuildSut();
+        (await sut.GetActiveEventNameAsync(ct)).Should().Be("Kiez Burn 2027");
+
+        sut.EventSettingsChanged(Guid.NewGuid());
+
+        (await sut.GetActiveEventNameAsync(ct)).Should().Be("Renamed");
+    }
+
+    [HumansFact]
+    public async Task NoActiveEvent_HasNoName_AndIsCached()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        _settings.GetActiveEventSettingsAsync(Arg.Any<CancellationToken>()).Returns((EventSettingsInfo?)null);
+        var sut = BuildSut();
+
+        (await sut.GetActiveEventNameAsync(ct)).Should().BeNull();
+        (await sut.GetActiveEventNameAsync(ct)).Should().BeNull();
+
+        await _settings.Received(1).GetActiveEventSettingsAsync(Arg.Any<CancellationToken>());
+    }
+
+    [HumansFact]
+    public async Task AFailedRead_HasNoName_AndIsNotCached()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        _settings.GetActiveEventSettingsAsync(Arg.Any<CancellationToken>())
+            .Returns<EventSettingsInfo?>(_ => throw new IOException("database down"), _ => Event());
+        var sut = BuildSut();
+
+        (await sut.GetActiveEventNameAsync(ct)).Should().BeNull();
+        (await sut.GetActiveEventNameAsync(ct)).Should().Be("Kiez Burn 2027");
+    }
+
     [HumansFact]
     public void TheForm_RoundTripsTheListSortedAndDeduplicated()
     {
