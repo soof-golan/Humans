@@ -154,7 +154,7 @@ named by `SectionMigrationsHistory.TableFor`.
   entity `MapEmbed`), held by `ExternalLinks` like the wiki link. While it is set
   the top nav shows a Map entry (where City Planning's sits) that goes to `/Map`:
   the standard layout with the address in an iframe under the nav
-  (`allow="geolocation"`, no sandbox) and an "Open in a new tab" link. Empty hides
+  (`allow="geolocation"`, no sandbox) and an "open in a new tab" corner button over it. Empty hides
   the entry and `/Map` answers 404.
 - **An organisation may point at its own privacy policy.** Key
   `Links:PrivacyPolicyUrl` (absolute https or empty; `SavePrivacyPolicyUrlAsync`,

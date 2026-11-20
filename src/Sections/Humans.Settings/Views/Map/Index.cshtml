@@ -3,18 +3,19 @@
 @inject IStringLocalizer<SharedResource> SharedLocalizer
 @{
     var title = SharedLocalizer["Nav_Map"].Value;
+    var openInNewTab = Localizer["Settings_MapOpenInNewTab"].Value;
     ViewData["Title"] = title;
-    ViewData["BodyClass"] = "city-map-fullscreen";
+    ViewData["BodyClass"] = "city-map-fullscreen embedded-map";
     // Full-screen under the nav: the member layout for everyone, admin shell or not.
     Layout = "_Layout";
 }
 
-@* No sandbox attribute: the embedded app needs its own scripts, storage and sign-in. *@
+@* No sandbox attribute: the embedded app needs its own scripts, storage and sign-in. The way out to the app's own
+   tab is a corner button over the frame, so the frame gets every row under the nav. *@
 <div class="city-map-page d-flex flex-column">
-    <div class="d-flex justify-content-end px-3 py-1 small border-bottom">
-        <a href="@Model" target="_blank" rel="noopener">
-            <i class="fa-solid fa-arrow-up-right-from-square me-1"></i>@Localizer["Settings_MapOpenInNewTab"]
-        </a>
-    </div>
     <iframe src="@Model" title="@title" allow="geolocation" class="flex-grow-1 w-100 border-0"></iframe>
+    <a href="@Model" target="_blank" rel="noopener" class="embedded-map-open btn btn-sm btn-light shadow-sm"
+       title="@openInNewTab" aria-label="@openInNewTab">
+        <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+    </a>
 </div>
