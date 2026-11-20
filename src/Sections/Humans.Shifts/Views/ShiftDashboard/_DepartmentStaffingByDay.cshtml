@@ -51,7 +51,7 @@
                 responsive: true,
                 scales: {
                     x: { stacked: true },
-                    y: { stacked: true, beginAtZero: true, title: { display: true, text: 'Confirmed volunteers' } }
+                    y: { stacked: true, beginAtZero: true, title: { display: true, text: @Json.Serialize(Html.Terms("Confirmed volunteers")) } }
                 },
                 plugins: {
                     legend: { position: 'bottom' },

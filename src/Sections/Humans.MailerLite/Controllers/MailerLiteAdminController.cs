@@ -3,6 +3,7 @@ using System.Net;
 using System.Text.Json;
 using Humans.Base.Authorization;
 using Humans.Base.Controllers;
+using Humans.Base.Extensions;
 using Humans.MailerLite.Models;
 using Humans.MailerLite.Services;
 using Humans.MailerLite.Services.Dtos;
@@ -106,7 +107,7 @@ internal sealed class MailerLiteAdminController(
         if (audience is null) return NotFound();
 
         var available = _audiences
-            .Select(a => new MailerLiteAudienceListItem(a.Key, a.DisplayName))
+            .Select(a => new MailerLiteAudienceListItem(a.Key, HttpContext.Terms(a.DisplayName)))
             .ToList();
 
         var snapshot = await MailerLiteAudienceDebugSnapshotBuilder.BuildAsync(audience, ml, _users, logger, ct);
@@ -114,7 +115,7 @@ internal sealed class MailerLiteAdminController(
         var options = new DebugTableOptions(PageSizes: [20, 50, 100, 200], DefaultPageSize: 20);
         var vm = new MailerLiteAudienceDebugViewModel(
             SelectedKey: audience.Key,
-            SelectedGroupName: audience.DisplayName,
+            SelectedGroupName: HttpContext.Terms(audience.DisplayName),
             SelectedMailerLiteGroupName: audience.MailerLiteGroupName,
             AvailableAudiences: available,
             GroupExists: snapshot.GroupExists,

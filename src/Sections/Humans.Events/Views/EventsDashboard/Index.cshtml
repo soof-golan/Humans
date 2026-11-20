@@ -1,9 +1,9 @@
 @model Humans.Events.Models.EventsDashboardViewModel
 @{
-    ViewData["Title"] = "Event Guide Dashboard";
+    ViewData["Title"] = Html.Terms("Event Guide Dashboard");
 }
 
-<page-header title="Event Guide Dashboard" />
+<page-header title="@Html.Terms("Event Guide Dashboard")" />
 
 <div class="row mb-4">
     <div class="col-md-2">
@@ -64,7 +64,7 @@
             </div>
             <div class="card-body text-center">
                 <a asp-controller="EventsModeration" asp-action="Index" class="btn btn-warning btn-lg">
-                    Moderate Events
+                    @Html.Terms("Moderate Events")
                     @if (Model.PendingCount > 0)
                     {
                         <span class="badge bg-dark ms-1">@Model.PendingCount</span>
@@ -132,12 +132,12 @@
     <div class="col-md-4">
         <div class="card mb-4">
             <div class="card-header">
-                <i class="fa-solid fa-campground me-1"></i>Top Submitting Camps
+                <i class="fa-solid fa-campground me-1"></i>@Html.Terms("Top Submitting Camps")
             </div>
             @if (Model.TopCamps.Count > 0)
             {
                 var campsTable = TableModel.For(Model.TopCamps)
-                    .Column("Camp", r => r.CampName)
+                    .Column(Html.Terms("Camp"), r => r.CampName)
                     .Column("Sub", r => r.SubmittedCount, c => c.End())
                     .Column("App", r => r.ApprovedCount, c => c.End())
                     .Column("Pen", r => r.PendingCount, c => c.End())
@@ -146,7 +146,7 @@
             }
             else
             {
-                <div class="card-body"><empty-state class="mb-0">No camp events submitted yet.</empty-state></div>
+                <div class="card-body"><empty-state class="mb-0">@Html.Terms("No camp events submitted yet.")</empty-state></div>
             }
         </div>
     </div>

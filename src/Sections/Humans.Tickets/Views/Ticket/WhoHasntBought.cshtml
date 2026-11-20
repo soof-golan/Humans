@@ -32,9 +32,9 @@
         <div class="col-md-2">
             <select name="filterTier" class="form-select">
                 <option value="">All Tiers</option>
-                <option value="Volunteer" selected="@(Model.FilterTier == "Volunteer" ? "selected" : null)">Volunteer</option>
-                <option value="Colaborador" selected="@(Model.FilterTier == "Colaborador" ? "selected" : null)">Colaborador</option>
-                <option value="Asociado" selected="@(Model.FilterTier == "Asociado" ? "selected" : null)">Asociado</option>
+                <option value="Volunteer" selected="@(Model.FilterTier == "Volunteer" ? "selected" : null)">@Html.Terms("Volunteer")</option>
+                <option value="Colaborador" selected="@(Model.FilterTier == "Colaborador" ? "selected" : null)">@Html.Terms("Colaborador")</option>
+                <option value="Asociado" selected="@(Model.FilterTier == "Asociado" ? "selected" : null)">@Html.Terms("Asociado")</option>
             </select>
         </div>
         <div class="col-auto">
