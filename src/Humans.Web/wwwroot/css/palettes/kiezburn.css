@@ -45,6 +45,14 @@
   --h-alert-warning-bg:   #fbe4ef;
   --h-alert-warning-text: #6b2348;
 
+  /* ——— The "rust" role: danger buttons and alerts. Berry, with a cool tint behind it: the default's
+         brick red on beige reads as a leftover of the parchment look. White text on it: 6:1. ——— */
+  --h-rust:        #b3305a;
+  --h-rust-dark:   #8f2446;
+  --h-rust-rgb:    179, 48, 90;
+  --h-alert-danger-bg:   #fbe3ea;
+  --h-alert-danger-text: #7a1d3a;
+
   --bs-focus-ring-color: color-mix(in srgb, var(--h-gold) 25%, transparent);
 
   /* ——— Gate kiosk chrome. Verdict and warning colours stay shared. ——— */
