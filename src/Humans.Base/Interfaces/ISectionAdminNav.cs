@@ -8,8 +8,13 @@ namespace Humans.Base.Interfaces;
 /// the tab strip on each of its pages. <paramref name="Label"/> is the owning section's name and
 /// the merge identity — a section that contributes into another's group names the same label.
 /// </summary>
-/// <remarks>Groups render alphabetically by label; there is no group weight.</remarks>
-public sealed record AdminNavGroup(string Label, IReadOnlyList<AdminNavItem> Items);
+/// <remarks>
+/// Groups render alphabetically by label; there is no group weight. The label is shown in the deployment's
+/// terminology. <paramref name="LabelKey"/> is for a label no word rule can rename ("Events" is also the festival):
+/// an existing SharedResource key whose English text is the label, so a terminology that overrides the key renames
+/// the group too.
+/// </remarks>
+public sealed record AdminNavGroup(string Label, IReadOnlyList<AdminNavItem> Items, string? LabelKey = null);
 
 /// <summary>One item in an admin sidebar group: a tab on the group's pages.</summary>
 /// <remarks>

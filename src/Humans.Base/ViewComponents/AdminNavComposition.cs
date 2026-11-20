@@ -1,6 +1,8 @@
 using Humans.Base.Authorization;
+using Humans.Base.Extensions;
 using Humans.Base.Interfaces;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.Extensions.Localization;
 
 namespace Humans.Base.ViewComponents;
 
@@ -56,8 +58,30 @@ public static class AdminNavComposition
         [.. contributors
             .SelectMany(c => c.Groups())
             .GroupBy(g => g.Label, StringComparer.Ordinal)
-            .Select(g => new AdminNavGroup(g.Key, [.. g.SelectMany(x => x.Items).OrderBy(i => i.Weight)]))
+            .Select(g => new AdminNavGroup(
+                g.Key, [.. g.SelectMany(x => x.Items).OrderBy(i => i.Weight)], g.Select(x => x.LabelKey).FirstOrDefault(k => k is not null)))
             .OrderBy(g => g.Label, StringComparer.OrdinalIgnoreCase)];
+
+    /// <summary>
+    /// The group's label as shown, in the deployment's terminology. <see cref="AdminNavGroup.Label"/> stays the
+    /// merge identity and the sort key, so this is for rendering only.
+    /// </summary>
+    public static string DisplayLabel(this AdminNavGroup group, HttpContext? context)
+    {
+        if (group.LabelKey is not null
+            && context?.RequestServices?.GetService(typeof(IStringLocalizer<SharedResource>)) is IStringLocalizer<SharedResource> localizer)
+        {
+            // Admin chrome is English in every culture, so the key is read in English: unrenamed, it is the label.
+            using (new CultureScope("en"))
+            {
+                var text = localizer[group.LabelKey];
+                if (!text.ResourceNotFound)
+                    return text.Value;
+            }
+        }
+
+        return context.Terms(group.Label);
+    }
 
     /// <summary>
     /// Resolves the current route to its nav item: an exact controller+action match, else the
