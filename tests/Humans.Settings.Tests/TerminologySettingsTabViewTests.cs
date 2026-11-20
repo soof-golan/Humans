@@ -29,6 +29,10 @@ public sealed class TerminologySettingsTabViewTests
 
     private static TerminologyTabViewModel Model(bool germanOpen = true) => new("kiezburn",
     [
+        new TerminologyRow("Shifts", "Co-create", TerminologyRowSource.File, "Co-create"),
+        new TerminologyRow(Payload, Payload, TerminologyRowSource.Added),
+    ],
+    [
         new TerminologyTabLanguage(
             new TerminologyLanguage(
                 "en",
@@ -70,6 +74,9 @@ public sealed class TerminologySettingsTabViewTests
         html.Should().Contain("<tbody id=\"terminology-en-terms\">").And.Contain("<template id=\"terminology-en-term-row\">")
             .And.Contain("data-terminology-add=\"terminology-en-term-row\" data-terminology-body=\"terminology-en-terms\"");
         html.Should().NotContain("onclick=");
+        // The address map has its own block, with its own post.
+        html.Should().Contain("Addresses").And.Contain("name=\"pathFrom\" value=\"Shifts\"")
+            .And.Contain("name=\"pathTo\" value=\"Co-create\"").And.Contain("Sign-in and Settings cannot be renamed");
     }
 
     [HumansFact]
@@ -77,6 +84,7 @@ public sealed class TerminologySettingsTabViewTests
     {
         var editor = Substitute.For<ITerminologyEditService>();
         editor.Describe(Arg.Any<string>()).Returns(call => new TerminologyLanguage(call.Arg<string>(), [], [], []));
+        editor.DescribePaths().Returns([new TerminologyRow("Shifts", "Co-create", TerminologyRowSource.File)]);
         var http = new DefaultHttpContext();
         http.Request.QueryString = new QueryString("?lang=nl");
         var sut = new TerminologySettingsTabViewComponent(editor, new ConfigurationBuilder().Build())

@@ -97,6 +97,27 @@ public sealed class SettingsTerminologyControllerTests
     }
 
     [HumansFact]
+    public async Task SaveAddresses_PassesTheMapAsPosted_AndARefusalComesBackAsAFlash()
+    {
+        IReadOnlyList<TerminologyEntryInput>? rows = null;
+        _editor.SavePathsAsync(Arg.Do<IReadOnlyList<TerminologyEntryInput>>(posted => rows = posted), _actorId, Arg.Any<CancellationToken>())
+            .Returns(new EventSettingsSaveResult(false, "Addresses: /Settings cannot be renamed."));
+        var sut = BuildSut(new Dictionary<string, StringValues>(StringComparer.Ordinal)
+        {
+            ["pathFrom"] = new(["Shifts", "Settings"]),
+            ["pathTo"] = new(["Co-create", "Gone"]),
+        });
+
+        var result = await sut.SaveAddresses(TestContext.Current.CancellationToken);
+
+        rows.Should().BeEquivalentTo(
+            new TerminologyEntryInput[] { new("Shifts", "Co-create"), new("Settings", "Gone") },
+            options => options.WithStrictOrdering());
+        result.Should().BeOfType<RedirectResult>().Which.Url.Should().Be("/Settings#terminology");
+        sut.TempData[Humans.Base.Constants.TempDataKeys.ErrorMessage].Should().Be("Addresses: /Settings cannot be renamed.");
+    }
+
+    [HumansFact]
     public async Task Reset_RemovesTheEditsForThatLanguage()
     {
         _editor.ResetAsync("en", _actorId, Arg.Any<CancellationToken>()).Returns(new EventSettingsSaveResult(true));

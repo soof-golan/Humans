@@ -143,6 +143,59 @@
     </details>
 }
 
+<div class="card mb-3 border-warning">
+    <div class="card-header">
+        <span class="fw-semibold">Addresses</span>
+        <span class="text-muted small ms-2">the same in every language</span>
+    </div>
+    <div class="card-body">
+        <div class="alert alert-warning small">
+            This changes the first part of a section's web addresses, for example <code>/Shifts</code> to
+            <code>/Co-create</code>. Links on the site follow at once. The original address keeps working, so old
+            links and bookmarks are safe, but a save is refused whole if any row would collide with another page.
+            Sign-in and Settings cannot be renamed.
+        </div>
+        <form method="post" asp-controller="SettingsTerminology" asp-action="SaveAddresses">
+            @Html.AntiForgeryToken()
+            <table class="table table-sm align-middle">
+                <thead>
+                    <tr><th>Address starts with</th><th>Show as</th><th>Source</th><th></th></tr>
+                </thead>
+                <tbody id="terminology-paths">
+                    @foreach (var row in Model.Paths)
+                    {
+                        <tr>
+                            <td><div class="input-group input-group-sm"><span class="input-group-text">/</span><input type="text" name="pathFrom" value="@row.Name" maxlength="40" class="form-control font-monospace" aria-label="Address starts with" /></div></td>
+                            <td><div class="input-group input-group-sm"><span class="input-group-text">/</span><input type="text" name="pathTo" value="@row.Text" maxlength="40" pattern="[A-Za-z0-9-]*" class="form-control font-monospace" aria-label="Show as" placeholder="@row.FileText" /></div></td>
+                            <td><partial name="_TerminologySource" model="row" /></td>
+                            <td class="text-end"><button type="button" class="btn btn-sm btn-outline-danger" data-terminology-remove>Remove</button></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            <template id="terminology-path-row">
+                <tr>
+                    <td><div class="input-group input-group-sm"><span class="input-group-text">/</span><input type="text" name="pathFrom" maxlength="40" class="form-control font-monospace" aria-label="Address starts with" /></div></td>
+                    <td><div class="input-group input-group-sm"><span class="input-group-text">/</span><input type="text" name="pathTo" maxlength="40" pattern="[A-Za-z0-9-]*" class="form-control font-monospace" aria-label="Show as" /></div></td>
+                    <td><span class="badge bg-info">new</span></td>
+                    <td class="text-end"><button type="button" class="btn btn-sm btn-outline-danger" data-terminology-remove>Remove</button></td>
+                </tr>
+            </template>
+            <button type="button" class="btn btn-sm btn-outline-secondary mb-3" data-terminology-add="terminology-path-row" data-terminology-body="terminology-paths">Add address</button>
+            <div><button type="submit" class="btn btn-primary">Save addresses</button></div>
+        </form>
+
+        @if (Model.Paths.Any(r => r.Source != TerminologyRowSource.File))
+        {
+            <form method="post" asp-controller="SettingsTerminology" asp-action="ResetAddresses" class="mt-2"
+                  data-confirm="Remove every address edit and go back to the shipped addresses?">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-sm btn-outline-danger">Remove all address edits</button>
+            </form>
+        }
+    </div>
+</div>
+
 <script nonce="@Context.Items["CspNonce"]">
     (function () {
         document.addEventListener('click', function (e) {

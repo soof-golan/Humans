@@ -20,6 +20,7 @@ internal sealed class TerminologySettingsTabViewComponent(
         var selected = HttpContext.Request.Query["lang"].ToString();
         return View(new TerminologyTabViewModel(
             configuration["Branding:Terminology"],
+            editor.DescribePaths(),
             [.. CultureCatalog.SupportedCultureCodes
                 .OrderByDescending(code => OpenByDefault.Contains(code, StringComparer.Ordinal))
                 .Select(code => new TerminologyTabLanguage(
@@ -33,4 +34,5 @@ internal sealed class TerminologySettingsTabViewComponent(
 internal sealed record TerminologyTabLanguage(TerminologyLanguage Words, string DisplayName, bool Open);
 
 /// <summary><see cref="ShippedFile"/> is the configured file name, null when the deployment ships none.</summary>
-internal sealed record TerminologyTabViewModel(string? ShippedFile, IReadOnlyList<TerminologyTabLanguage> Languages);
+internal sealed record TerminologyTabViewModel(
+    string? ShippedFile, IReadOnlyList<TerminologyRow> Paths, IReadOnlyList<TerminologyTabLanguage> Languages);

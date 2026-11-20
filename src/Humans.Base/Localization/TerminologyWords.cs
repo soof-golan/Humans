@@ -24,14 +24,30 @@ public sealed partial class TerminologyWords
 {
     private static readonly JsonSerializerOptions Compact = new();
 
-    private TerminologyWords(IReadOnlyDictionary<string, TerminologyEntries> cultures) => Cultures = cultures;
+    private const string PathsProperty = "paths";
+
+    private static readonly IReadOnlyDictionary<string, string> NoPaths =
+        new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+    private TerminologyWords(
+        IReadOnlyDictionary<string, TerminologyEntries> cultures, IReadOnlyDictionary<string, string> paths)
+    {
+        Cultures = cultures;
+        Paths = paths;
+    }
 
     public static TerminologyWords Empty { get; } =
-        new(new Dictionary<string, TerminologyEntries>(StringComparer.Ordinal));
+        new(new Dictionary<string, TerminologyEntries>(StringComparer.Ordinal), NoPaths);
 
     public IReadOnlyDictionary<string, TerminologyEntries> Cultures { get; }
 
-    public bool IsEmpty => Cultures.Count == 0;
+    /// <summary>
+    /// The first path segment of a section's addresses (<c>Shifts</c>) to the segment the deployment shows instead
+    /// (<c>Co-create</c>). The same in every language; matched ignoring case.
+    /// </summary>
+    public IReadOnlyDictionary<string, string> Paths { get; }
+
+    public bool IsEmpty => Cultures.Count == 0 && Paths.Count == 0;
 
     public TerminologyEntries For(string culture) =>
         Cultures.TryGetValue(culture, out var entries) ? entries : TerminologyEntries.Empty;
@@ -44,12 +60,17 @@ public sealed partial class TerminologyWords
             cultures.Remove(culture);
         else
             cultures[culture] = entries;
-        return new TerminologyWords(cultures);
+        return new TerminologyWords(cultures, Paths);
     }
+
+    /// <summary>This list with its <see cref="Paths"/> replaced.</summary>
+    public TerminologyWords WithPaths(IReadOnlyDictionary<string, string> paths) =>
+        new(Cultures, new Dictionary<string, string>(paths, StringComparer.OrdinalIgnoreCase));
 
     /// <summary>
     /// <paramref name="edits"/> over <paramref name="shipped"/>, per culture: an edit replaces the shipped entry of the
-    /// same name, an edit with an empty replacement removes it, and everything else in both lists stays.
+    /// same name, an edit with an empty replacement removes it, and everything else in both lists stays. The paths
+    /// layer the same way.
     /// </summary>
     public static TerminologyWords Layer(TerminologyWords shipped, TerminologyWords edits)
     {
@@ -63,7 +84,7 @@ public sealed partial class TerminologyWords
                 cultures[culture] = new TerminologyEntries(terms, keys);
         }
 
-        return new TerminologyWords(cultures);
+        return new TerminologyWords(cultures, Overlay(shipped.Paths, edits.Paths, StringComparer.OrdinalIgnoreCase));
     }
 
     /// <summary>The numbered format placeholders (<c>{0}</c>, <c>{1:d}</c>) in a resource string.</summary>
@@ -84,8 +105,22 @@ public sealed partial class TerminologyWords
             json, new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true });
 
         var cultures = new Dictionary<string, TerminologyEntries>(StringComparer.Ordinal);
+        var paths = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (var culture in Properties(document.RootElement, "the word list"))
         {
+            if (string.Equals(culture.Name, PathsProperty, StringComparison.Ordinal))
+            {
+                foreach (var entry in Properties(culture.Value, $"\"{PathsProperty}\""))
+                {
+                    if (entry.Name.Trim().Length == 0 || entry.Value.ValueKind != JsonValueKind.String)
+                        throw new FormatException($"\"{PathsProperty}\".\"{entry.Name}\" must map a non-empty name to a string");
+
+                    paths[entry.Name.Trim()] = entry.Value.GetString()!.Trim();
+                }
+
+                continue;
+            }
+
             string name;
             try
             {
@@ -125,21 +160,30 @@ public sealed partial class TerminologyWords
             cultures[name] = new TerminologyEntries(terms, keys);
         }
 
-        return new TerminologyWords(cultures);
+        return new TerminologyWords(cultures, paths);
     }
 
     /// <summary>The JSON <see cref="Parse"/> reads back, on one line and in plain ASCII.</summary>
-    public string ToJson() =>
-        JsonSerializer.Serialize(
-            Cultures.OrderBy(c => c.Key, StringComparer.Ordinal).ToDictionary(
-                c => c.Key,
-                c => new Dictionary<string, SortedDictionary<string, string>>(StringComparer.Ordinal)
-                {
-                    ["terms"] = new(c.Value.Terms.ToDictionary(t => t.Key, t => t.Value, StringComparer.Ordinal), StringComparer.Ordinal),
-                    ["keys"] = new(c.Value.Keys.ToDictionary(k => k.Key, k => k.Value, StringComparer.Ordinal), StringComparer.Ordinal),
-                },
-                StringComparer.Ordinal),
-            Compact);
+    public string ToJson()
+    {
+        var root = new Dictionary<string, object>(StringComparer.Ordinal);
+        if (Paths.Count > 0)
+            root[PathsProperty] = Sorted(Paths);
+
+        foreach (var (culture, entries) in Cultures.OrderBy(c => c.Key, StringComparer.Ordinal))
+        {
+            root[culture] = new Dictionary<string, SortedDictionary<string, string>>(StringComparer.Ordinal)
+            {
+                ["terms"] = Sorted(entries.Terms),
+                ["keys"] = Sorted(entries.Keys),
+            };
+        }
+
+        return JsonSerializer.Serialize(root, Compact);
+    }
+
+    private static SortedDictionary<string, string> Sorted(IReadOnlyDictionary<string, string> entries) =>
+        new(entries.ToDictionary(e => e.Key, e => e.Value, StringComparer.Ordinal), StringComparer.Ordinal);
 
     /// <summary>A term as it is matched: trimmed, inner whitespace collapsed to single spaces.</summary>
     public static string NormalizeTerm(string term) => Whitespace().Replace(term.Trim(), " ");

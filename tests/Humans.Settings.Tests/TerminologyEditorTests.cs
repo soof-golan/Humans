@@ -20,8 +20,13 @@ public sealed class TerminologyEditorTests
     private static readonly Guid Actor = Guid.NewGuid();
 
     private static readonly TerminologyWords Shipped = TerminologyWords.Parse("""
-        { "en": { "terms": { "volunteer": "co-creator", "barrio": "Kiez" }, "keys": { "Nav_Shifts": "Co-create" } } }
+        {
+          "paths": { "Events": "Workshops" },
+          "en": { "terms": { "volunteer": "co-creator", "barrio": "Kiez" }, "keys": { "Nav_Shifts": "Co-create" } }
+        }
         """);
+
+    private readonly Humans.Base.Hosting.IDeploymentPaths _paths = Substitute.For<Humans.Base.Hosting.IDeploymentPaths>();
 
     private readonly Dictionary<string, string> _stored = new(StringComparer.Ordinal);
     private readonly ISettingsRepository _repository = Substitute.For<ISettingsRepository>();
@@ -42,7 +47,68 @@ public sealed class TerminologyEditorTests
     }
 
     private TerminologyEditor Sut(FakeTerminology? terminology = null) =>
-        new(_repository, terminology ?? _terminology, _auditLog);
+        new(_repository, terminology ?? _terminology, _paths, _auditLog);
+
+    [HumansFact]
+    public async Task SavePathsAsync_KeepsOnlyWhatDiffersFromTheShippedMap_ChecksTheWholeMap_AndAuditsIt()
+    {
+        IReadOnlyDictionary<string, string>? checkedMap = null;
+        _paths.Problems(Arg.Do<IReadOnlyDictionary<string, string>>(map => checkedMap = map)).Returns([]);
+
+        var result = await Sut().SavePathsAsync(
+            Rows(("Events", "Workshops"), (" /Shifts/ ", "/Co-create"), ("", "")), Actor, TestContext.Current.CancellationToken);
+
+        result.Succeeded.Should().BeTrue();
+        _terminology.Edits.Paths.Should().BeEquivalentTo(
+            new Dictionary<string, string>(StringComparer.Ordinal) { ["Shifts"] = "Co-create" });
+        checkedMap.Should().BeEquivalentTo(new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["Events"] = "Workshops", ["Shifts"] = "Co-create",
+        });
+        Sut().DescribePaths().Should().BeEquivalentTo(new[]
+        {
+            new TerminologyRow("Events", "Workshops", TerminologyRowSource.File, "Workshops"),
+            new TerminologyRow("Shifts", "Co-create", TerminologyRowSource.Added),
+        });
+        await _auditLog.Received(1).LogAsync(
+            SettingsAuditActions.EventSettingsUpdated, AuditEntityTypes.Terminology, Guid.Empty,
+            "Terminology addresses: 1 changed.", Actor);
+
+        var afterRestart = new FakeTerminology(Shipped);
+        await Sut(afterRestart).LoadAsync(TestContext.Current.CancellationToken);
+        afterRestart.Edits.Paths.Should().BeEquivalentTo(_terminology.Edits.Paths);
+    }
+
+    [HumansFact]
+    public async Task SavePathsAsync_IsRefusedWhole_WhenAnyEntryOfTheMapBreaksARule()
+    {
+        _paths.Problems(Arg.Any<IReadOnlyDictionary<string, string>>())
+            .Returns(["/Settings → /Gone: /Settings cannot be renamed."]);
+
+        var result = await Sut().SavePathsAsync(
+            Rows(("Events", "Workshops"), ("Shifts", "Co-create"), ("Settings", "Gone")), Actor,
+            TestContext.Current.CancellationToken);
+
+        await AssertRefusedAsync(result, "Addresses", "/Settings cannot be renamed");
+    }
+
+    [HumansFact]
+    public async Task ResetPathsAsync_AndRemovingAShippedRow_ChangeOnlyTheAddresses()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        _paths.Problems(Arg.Any<IReadOnlyDictionary<string, string>>()).Returns([]);
+        await Sut().SaveAsync("en", [.. ShippedTerms, new("camp", "village")], ShippedKeys, Actor, ct);
+
+        // The shipped Events row left out of the post: switched off.
+        (await Sut().SavePathsAsync(Rows(("Shifts", "Co-create")), Actor, ct)).Succeeded.Should().BeTrue();
+        _terminology.Edits.Paths.Should().BeEquivalentTo(
+            new Dictionary<string, string>(StringComparer.Ordinal) { ["Events"] = "", ["Shifts"] = "Co-create" });
+        TerminologyWords.Layer(Shipped, _terminology.Edits).Paths.Keys.Should().BeEquivalentTo("Shifts");
+
+        (await Sut().ResetPathsAsync(Actor, ct)).Succeeded.Should().BeTrue();
+        _terminology.Edits.Paths.Should().BeEmpty();
+        _terminology.Edits.For("en").Terms.Should().ContainKey("camp", "the words are not the addresses");
+    }
 
     private static List<TerminologyEntryInput> Rows(params (string? Name, string? Text)[] rows) =>
         [.. rows.Select(r => new TerminologyEntryInput(r.Name, r.Text))];

@@ -1,6 +1,8 @@
 <!-- freshness:triggers
   src/Humans.Web/Localization/Terminology*.cs
   src/Humans.Web/Terminology/**
+  src/Humans.Web/Hosting/DeploymentPaths.cs
+  src/Humans.Base/Hosting/IDeploymentPaths.cs
   src/Humans.Base/Localization/TerminologyWords.cs
   src/Humans.Base/Interfaces/ITerminology*.cs
   src/Sections/Humans.Settings/Services/TerminologyEditor.cs
@@ -137,6 +139,54 @@ included. The encoding below is the guarantee; the save validation is a second l
 - Views that pass a localized string to `Html.Raw`, and scripts that build markup from one,
   read it through the HTML localizer or escape it. A new one must do the same.
 
+## Addresses
+
+A terminology may also rename the first segment of a section's addresses, so the address bar
+says the deployment's word too. `paths` sits beside the languages, in the file and in the
+stored edits, and is the same in every language:
+
+```jsonc
+{ "paths": { "Barrios": "Kieze", "Camps": "Kieze", "Events": "Workshops", "Shifts": "Co-create" } }
+```
+
+**The routes are unchanged.** No controller, route attribute or route template is added:
+this is a map laid over the existing routes at the edge of the pipeline, not an alias in the
+sense of [`no-url-aliases`](../../../memory/product/no-url-aliases.md). A stock deployment has
+no map and exactly the routes it had; a deployment with a map still has one set of routes and
+one canonical address per page, and shows it under another first segment.
+
+- **In.** Before routing, a request whose first segment is a deployment segment is rewritten
+  (not redirected) to the canonical one, ignoring case, keeping the path base, the rest of
+  the path and the query. Posts work at either address.
+- **A GET or HEAD for the canonical address is answered `302` to the deployment's one**, so
+  bookmarks, emails and hand-built links land on the address the deployment shows. Temporary,
+  because the map is editable. Other methods are served where they arrive.
+- **Out.** Every generated URL (`Url.Action`, the `asp-*` tag helpers, `RedirectToAction`)
+  passes one decorated `LinkGenerator`; a literal `href="/Barrios/…"` or form `action` is
+  rewritten by `SectionLinkTagHelper`. `SectionRoutes` maps a deployment segment back before
+  resolving, so a link into a switched-off section is still hidden.
+- Only the first segment is touched. `/api/…`, static files and `_content` never are.
+- With no map: one empty check per request and per link.
+
+**Rules**, applied to the shipped file, to a save and to whatever is stored (an entry that
+breaks one is logged and left out, so a bad map cannot take pages away):
+
+- the canonical segment is the first segment of a real page, and is not reserved: sign-in
+  (`Account`, `signin-*`), `Settings`, `Home`, `Admin`, `api`, `health` and the static roots
+  cannot be renamed. Settings and sign-in stay where they are so a map can always be undone;
+- the deployment segment is 1 to 40 letters, digits or hyphens, is not reserved, and is not
+  the first segment of any other page;
+- two canonical segments share a deployment segment only when they are one page set under two
+  names. That is `Barrios` and `Camps`, the one alias upstream sanctions.
+
+Board and Admin edit the map in the **Addresses** block of `/Settings#terminology`; a save is
+refused whole, with the reasons, if any entry of the resulting map breaks a rule.
+
+**Limits.** The canonical address is what the app works in, so these keep it (and it keeps
+working): links in emails and notifications built from `Email:BaseUrl`, URLs built in script,
+redirects written as literal strings, and links on other sites. Deeper segments
+(`/Shifts/Admin`), route parameters, API routes and file names are not renamed.
+
 ## What terminology does not reach
 
 Still needs a file, code or another tool:
@@ -148,7 +198,7 @@ Still needs a file, code or another tool:
 - Descriptions of system teams, and the system team names on admin lists that read the
   database directly (`/Teams/Admin`), in audit entries already written, and in Google groups.
 - Guide and legal markdown fetched from GitHub. Fork the content repository instead.
-- URLs and routes (`/Barrios`, `/Shifts`), CSS classes, configuration keys.
+- Addresses beyond the first segment (see Addresses), CSS classes, configuration keys.
 - Emails whose text is not built from resx.
 - Background jobs render in the server's default culture, so a notification composed there
   gets that culture's entry.

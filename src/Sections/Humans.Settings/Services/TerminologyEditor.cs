@@ -66,14 +66,29 @@ internal interface ITerminologyEditService : IApplicationService
 
     /// <summary>Puts the stored edits into effect. Startup only: every save does it for itself.</summary>
     Task LoadAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>The address map in effect (first path segment to the deployment's), each row marked like a word.</summary>
+    IReadOnlyList<TerminologyRow> DescribePaths();
+
+    /// <summary>
+    /// As <see cref="SaveAsync"/>, for the address map. Refused whole when any entry of the resulting map breaks a
+    /// rule (<see cref="Humans.Base.Hosting.IDeploymentPaths.Problems"/>): a bad map breaks navigation.
+    /// </summary>
+    Task<EventSettingsSaveResult> SavePathsAsync(
+        IReadOnlyList<TerminologyEntryInput> paths, Guid actorUserId, CancellationToken cancellationToken = default);
+
+    /// <summary>Drops every stored address edit, leaving the shipped file's map.</summary>
+    Task<EventSettingsSaveResult> ResetPathsAsync(Guid actorUserId, CancellationToken cancellationToken = default);
 }
 
 internal sealed class TerminologyEditor(
     ISettingsRepository repository,
     ITerminologyEdits terminology,
+    Humans.Base.Hosting.IDeploymentPaths deploymentPaths,
     IAuditLogService auditLog) : ITerminologyEditService
 {
     internal const int MaxRows = 200;
+    internal const int MaxPaths = 50;
     internal const int MaxWordLength = 300;
     internal const int MaxOverrideLength = 2000;
 
@@ -128,6 +143,44 @@ internal sealed class TerminologyEditor(
             ? StoreAsync(culture, TerminologyEntries.Empty, actorUserId, cancellationToken)
             : Task.FromResult(new EventSettingsSaveResult(false, "Unknown language."));
 
+    public IReadOnlyList<TerminologyRow> DescribePaths() =>
+        Rows(terminology.Shipped.Paths, terminology.Edits.Paths, StringComparer.OrdinalIgnoreCase, _ => null);
+
+    public async Task<EventSettingsSaveResult> SavePathsAsync(
+        IReadOnlyList<TerminologyEntryInput> paths, Guid actorUserId, CancellationToken cancellationToken = default)
+    {
+        var edits = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        if (Derive("Address", paths, terminology.Shipped.Paths, edits, segment => segment.Trim().Trim('/'),
+                (_, _) => null, MaxPaths, segment => segment.Trim().Trim('/')) is { } refusal)
+        {
+            return new(false, refusal);
+        }
+
+        // Checked as the map it would become, shipped entries included: the rules are about the whole map.
+        var all = terminology.Edits.WithPaths(edits);
+        var problems = deploymentPaths.Problems(TerminologyWords.Layer(terminology.Shipped, all).Paths);
+        if (problems.Count > 0)
+            return new(false, "Addresses: " + string.Join(" ", problems));
+
+        return await StorePathsAsync(all, actorUserId, cancellationToken);
+    }
+
+    public Task<EventSettingsSaveResult> ResetPathsAsync(Guid actorUserId, CancellationToken cancellationToken = default) =>
+        StorePathsAsync(
+            terminology.Edits.WithPaths(new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)),
+            actorUserId, cancellationToken);
+
+    private async Task<EventSettingsSaveResult> StorePathsAsync(
+        TerminologyWords all, Guid actorUserId, CancellationToken cancellationToken)
+    {
+        var changed = Changed(terminology.Edits.Paths, all.Paths);
+        if (changed == 0)
+            return new(true);
+
+        await PersistAsync(all, $"Terminology addresses: {changed} changed.", actorUserId, cancellationToken);
+        return new(true);
+    }
+
     public async Task LoadAsync(CancellationToken cancellationToken = default)
     {
         var count = await repository.GetValueAsync(SettingKeys.Terminology, cancellationToken);
@@ -149,7 +202,15 @@ internal sealed class TerminologyEditor(
         if (changedTerms + changedKeys == 0)
             return new(true);
 
-        var all = terminology.Edits.With(culture, edits);
+        await PersistAsync(
+            terminology.Edits.With(culture, edits),
+            $"Terminology {culture}: {changedTerms} words, {changedKeys} overrides changed.", actorUserId, cancellationToken);
+        return new(true);
+    }
+
+    private async Task PersistAsync(
+        TerminologyWords all, string description, Guid actorUserId, CancellationToken cancellationToken)
+    {
         var json = all.IsEmpty ? "" : all.ToJson();
         var values = new Dictionary<string, string>(StringComparer.Ordinal);
         var parts = 0;
@@ -160,10 +221,7 @@ internal sealed class TerminologyEditor(
         await repository.SetValuesAsync(values, cancellationToken);
         terminology.SetEdits(all);
         await auditLog.LogAsync(
-            SettingsAuditActions.EventSettingsUpdated, AuditEntityTypes.Terminology, Guid.Empty,
-            $"Terminology {culture}: {changedTerms} words, {changedKeys} overrides changed.", actorUserId);
-
-        return new(true);
+            SettingsAuditActions.EventSettingsUpdated, AuditEntityTypes.Terminology, Guid.Empty, description, actorUserId);
     }
 
     /// <summary>Null, with <paramref name="edits"/> filled, or the refusal for the first bad row.</summary>
@@ -173,13 +231,16 @@ internal sealed class TerminologyEditor(
         IReadOnlyDictionary<string, string> shipped,
         Dictionary<string, string> edits,
         Func<string, string> normalize,
-        Func<string, string, string?> validate)
+        Func<string, string, string?> validate,
+        int maxRows = MaxRows,
+        Func<string, string>? normalizeText = null)
     {
         var seen = new HashSet<string>(edits.Comparer);
         for (var i = 0; i < rows.Count; i++)
         {
             var name = normalize(rows[i].Name ?? "");
             var text = (rows[i].Text ?? "").ReplaceLineEndings("\n").Trim();
+            text = normalizeText?.Invoke(text) ?? text;
             if (name.Length == 0 && text.Length == 0)
                 continue;
 
@@ -188,8 +249,8 @@ internal sealed class TerminologyEditor(
                 return $"{where}: the left-hand field is empty.";
             if (!seen.Add(name))
                 return $"{where}: \"{name}\" is listed twice.";
-            if (seen.Count > MaxRows)
-                return $"{label}s: at most {MaxRows} rows per language.";
+            if (seen.Count > maxRows)
+                return $"{label}s: at most {maxRows} rows.";
 
             var fileText = shipped.GetValueOrDefault(name);
             if (text.Length == 0)
