@@ -21,7 +21,8 @@ public sealed record EventSettingsInfo(
     Instant? EarlyEntryClose,
     EventSettingsStatus Status = EventSettingsStatus.Active,
     int? EarlyEntryStartOffset = null,
-    bool IsOffSeason = false) : IEventSettingsInfo
+    bool IsOffSeason = false,
+    IReadOnlyList<string>? SwitchedOffSections = null) : IEventSettingsInfo
 {
     /// <summary>
     /// Step function: the capacity at the largest key ≤ <paramref name="dayOffset"/>, or 0 if none qualifies.

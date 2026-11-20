@@ -27,6 +27,8 @@ public sealed class Section :
     ISectionRoles,
     IUserPart
 {
+    public bool CanBeSwitchedOff => false;
+
     public void Register(IServiceCollection services, IConfiguration configuration)
     {
         services.AddSingleton<IAuditActionContributor, AuthAuditActions>();

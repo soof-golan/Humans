@@ -73,6 +73,7 @@ internal static class SectionCatalogBuilder
 
         return new SectionInfo(shipped.Name, shipped.Section.IsActive)
         {
+            CanBeSwitchedOff = shipped.Section is { IsActive: true, CanBeSwitchedOff: true },
             DependsOn = graph[shipped.Name],
             Seams = [.. own
                 .Where(t => t is { IsClass: true, IsAbstract: false } && typeof(ISectionContribution).IsAssignableFrom(t))
