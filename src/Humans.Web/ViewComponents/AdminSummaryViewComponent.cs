@@ -1,4 +1,5 @@
 using System.Globalization;
+using Humans.Base.Extensions;
 using Humans.Base.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -54,7 +55,7 @@ public sealed class AdminSummaryViewComponent(
             }
 
             if (value is not null)
-                rendered.Add(new AdminSummaryTileViewModel(tile.Label, value));
+                rendered.Add(new AdminSummaryTileViewModel(HttpContext.Terms(tile.Label), value));
         }
 
         var firstName = HttpContext.User.Identity?.Name?.Split(' ').FirstOrDefault() ?? "";

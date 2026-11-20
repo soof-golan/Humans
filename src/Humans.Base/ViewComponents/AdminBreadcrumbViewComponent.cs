@@ -1,3 +1,4 @@
+using Humans.Base.Extensions;
 using Humans.Base.Interfaces;
 using Microsoft.AspNetCore.Html;
 using Microsoft.AspNetCore.Mvc;
@@ -33,8 +34,12 @@ public sealed class AdminBreadcrumbViewComponent(
             (string?)RouteData.Values["controller"], (string?)RouteData.Values["action"],
             ViewData[AdminNavComposition.ParentKey] as string);
 
+        // Both labels in the deployment's terminology, so "a group named like its item" compares what is shown.
         return View(location is null
             ? new AdminBreadcrumbViewModel(null, null, IsSubpage: false, null, title)
-            : new AdminBreadcrumbViewModel(location.Group.Label, location.Item, !location.IsExact, trail, title));
+            : new AdminBreadcrumbViewModel(
+                location.Group.DisplayLabel(HttpContext),
+                location.Item with { Label = HttpContext.Terms(location.Item.Label) },
+                !location.IsExact, trail, title));
     }
 }

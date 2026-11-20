@@ -17,7 +17,7 @@
             var first = group.First;
             <a class="@(group.IsActive ? "active" : null)" data-group="@group.Label" href="@(first.RawHref ?? Url.Action(first.Action, first.Controller))">
                 <i class="@first.IconCssClass" aria-hidden="true"></i>
-                <span>@group.Label</span>
+                <span>@group.DisplayLabel</span>
                 @if (group.PillSum.HasValue)
                 {
                     <span class="pill">@group.PillSum.Value</span>

@@ -2,10 +2,10 @@
 @using Microsoft.AspNetCore.Html
 @model CampRoleDefinitionListViewModel
 @{
-    ViewData["Title"] = "Camp roles";
+    ViewData["Title"] = Html.Terms("Camp roles");
 }
 
-<page-header title="Camp roles" subtitle="Global role definitions applied to every barrio.">
+<page-header title="@Html.Terms("Camp roles")" subtitle="@Html.Terms("Global role definitions applied to every barrio.")">
     <a authorize-policy="@Humans.Camps.Contracts.CampsPolicies.Manage" asp-controller="CampAdmin" asp-action="CreateRole" class="btn btn-primary">
         <i class="fa-solid fa-plus me-1"></i>Add role
     </a>
@@ -19,7 +19,7 @@
     @if (Model.Active.Count == 0)
     {
         <div class="card-body">
-            <empty-state class="mb-0">No active camp roles defined yet. Use <strong>Add role</strong> to create the first one.</empty-state>
+            <empty-state class="mb-0">@Html.Terms("No active camp roles defined yet.") Use <strong>Add role</strong> to create the first one.</empty-state>
         </div>
     }
     else

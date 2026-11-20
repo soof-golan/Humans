@@ -2,7 +2,7 @@
 
 @* Explicit asp-controller/asp-action: inside /Settings, ambient route data would resolve "OpenSeason"/"CloseSeason"
    against the wrong controller. *@
-<h6>Camp registration by event</h6>
+<h6>@Html.Terms("Camp registration by event")</h6>
 @if (Model.Events.Count == 0)
 {
     <empty-state>No events yet. Create one on the Events tab.</empty-state>

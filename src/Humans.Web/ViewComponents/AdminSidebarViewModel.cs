@@ -8,6 +8,9 @@ public sealed record AdminSidebarViewModel(bool ShowDashboard, IReadOnlyList<Adm
 /// <summary>One sidebar row: the group, linking to its first visible item.</summary>
 public sealed record AdminSidebarGroupViewModel(string Label, IReadOnlyList<AdminSidebarItemViewModel> Items, bool IsActive)
 {
+    /// <summary><see cref="Label"/> in the deployment's terminology; the label itself stays the group's identity.</summary>
+    public string DisplayLabel { get; init; } = Label;
+
     /// <summary>Where the row links, and whose icon it shows.</summary>
     public AdminSidebarItemViewModel First => Items[0];
 

@@ -113,7 +113,7 @@ public sealed class Section :
             new("Categories", "EventsAdmin",      "Categories", null, null, "fa-solid fa-tags",          EventsPolicies.Read),
             new("Venues",     "EventsAdmin",      "Venues",     null, null, "fa-solid fa-location-dot",  EventsPolicies.Read),
             new("Export",     "EventsExport",     "Index",      null, null, "fa-solid fa-file-export",   EventsPolicies.Read)
-        ])
+        ], LabelKey: "Nav_Events")
     ];
 
     IEnumerable<MemberNavItem> ISectionNav.Items() =>
