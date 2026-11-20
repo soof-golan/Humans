@@ -37,9 +37,50 @@ public sealed class ServiceTests
     private readonly Humans.Base.Interfaces.ISectionCatalog _sectionCatalog =
         Substitute.For<Humans.Base.Interfaces.ISectionCatalog>();
 
-    private readonly WikiLink _wikiLink = new(
+    private readonly ExternalLinks _links = new(
         Substitute.For<Microsoft.Extensions.DependencyInjection.IServiceScopeFactory>(),
-        Microsoft.Extensions.Logging.Abstractions.NullLogger<WikiLink>.Instance);
+        Microsoft.Extensions.Logging.Abstractions.NullLogger<ExternalLinks>.Instance);
+
+    [HumansTheory]
+    [Xunit.InlineData("http://map.example.org")]
+    [Xunit.InlineData("map.example.org")]
+    [Xunit.InlineData("javascript:alert(1)")]
+    public async Task SaveMapEmbedUrlAsync_RefusesAnythingButAnHttpsAddress(string url)
+    {
+        var result = await BuildSut().SaveMapEmbedUrlAsync(url, Actor, TestContext.Current.CancellationToken);
+
+        result.Succeeded.Should().BeFalse();
+        _links.MapEmbedUrl.Should().BeNull();
+        await _repository.DidNotReceiveWithAnyArgs().SetValueAsync(default!, default!, default);
+    }
+
+    [HumansFact]
+    public async Task SaveMapEmbedUrlAsync_StoresTheAddress_AllowsItsFrame_AndAudits()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var sut = BuildSut();
+        var services = new Microsoft.Extensions.DependencyInjection.ServiceCollection();
+        Microsoft.Extensions.DependencyInjection.ServiceCollectionServiceExtensions.AddSingleton(services, _links);
+        using var provider =
+            Microsoft.Extensions.DependencyInjection.ServiceCollectionContainerBuilderExtensions.BuildServiceProvider(services);
+        var frames = (Humans.Base.Interfaces.ISectionFrameSources)new Section();
+        frames.FrameSources(provider).Should().BeEmpty("no map is set");
+
+        (await sut.SaveMapEmbedUrlAsync(" https://map.example.org/site ", Actor, ct)).Succeeded.Should().BeTrue();
+
+        _links.MapEmbedUrl.Should().Be("https://map.example.org/site");
+        _links.WikiUrl.Should().BeNull("the two addresses are separate");
+        frames.FrameSources(provider).Should().Equal("https://map.example.org/site");
+        await _repository.Received(1).SetValueAsync(SettingKeys.MapEmbedUrl, "https://map.example.org/site", ct);
+        await _auditLog.Received(1).LogAsync(
+            SettingsAuditActions.EventSettingsUpdated, AuditEntityTypes.MapEmbed, Guid.Empty,
+            "Map address set to https://map.example.org/site.",
+            Actor, Arg.Any<Guid?>(), Arg.Any<string?>());
+
+        (await sut.SaveMapEmbedUrlAsync("", Actor, ct)).Succeeded.Should().BeTrue();
+        _links.MapEmbedUrl.Should().BeNull("an empty address hides the page and its nav entry");
+        frames.FrameSources(provider).Should().BeEmpty();
+    }
 
     [HumansTheory]
     [Xunit.InlineData("http://wiki.example.org")]
@@ -50,7 +91,7 @@ public sealed class ServiceTests
         var result = await BuildSut().SaveWikiUrlAsync(url, Actor, TestContext.Current.CancellationToken);
 
         result.Succeeded.Should().BeFalse();
-        _wikiLink.Url.Should().BeNull();
+        _links.WikiUrl.Should().BeNull();
         await _repository.DidNotReceiveWithAnyArgs().SetValueAsync(default!, default!, default);
     }
 
@@ -62,7 +103,7 @@ public sealed class ServiceTests
 
         (await sut.SaveWikiUrlAsync(" https://wiki.example.org/start ", Actor, ct)).Succeeded.Should().BeTrue();
 
-        _wikiLink.Url.Should().Be("https://wiki.example.org/start");
+        _links.WikiUrl.Should().Be("https://wiki.example.org/start");
         await _repository.Received(1).SetValueAsync(SettingKeys.WikiUrl, "https://wiki.example.org/start", ct);
         await _auditLog.Received(1).LogAsync(
             SettingsAuditActions.EventSettingsUpdated, AuditEntityTypes.WikiLink, Guid.Empty,
@@ -70,10 +111,10 @@ public sealed class ServiceTests
             Actor, Arg.Any<Guid?>(), Arg.Any<string?>());
 
         (await sut.SaveWikiUrlAsync("", Actor, ct)).Succeeded.Should().BeTrue();
-        _wikiLink.Url.Should().BeNull("an empty address hides the nav entry");
+        _links.WikiUrl.Should().BeNull("an empty address hides the nav entry");
     }
 
-    private Service BuildSut() => new(_repository, _auditLog, _sectionCatalog, _wikiLink, [_listenerOne, _listenerTwo], _clock,
+    private Service BuildSut() => new(_repository, _auditLog, _sectionCatalog, _links,[_listenerOne, _listenerTwo], _clock,
         Microsoft.Extensions.Logging.Abstractions.NullLogger<Service>.Instance);
 
     private static EventSettings MakeEntity(Guid id, bool isActive = true) => new()
@@ -116,7 +157,7 @@ public sealed class ServiceTests
         var writeOptions = new DbContextOptionsBuilder<SettingsDbContext>(options)
             .AddInterceptors(new LostSettingsSaveAcknowledgement(failure, failedSave)).Options;
         var service = new Service(new Repository(new TestDbContextFactory<SettingsDbContext>(writeOptions)),
-            _auditLog, _sectionCatalog, _wikiLink, [_listenerOne, _listenerTwo], _clock,
+            _auditLog, _sectionCatalog, _links,[_listenerOne, _listenerTwo], _clock,
             Microsoft.Extensions.Logging.Abstractions.NullLogger<Service>.Instance);
         var draft = MakeDto(next.Id, EventSettingsStatus.Inactive) with
         { GateOpeningDate = next.GateOpeningDate, EventName = "Revised" };

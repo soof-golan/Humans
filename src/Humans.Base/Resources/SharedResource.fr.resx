@@ -930,6 +930,9 @@
   <data name="Nav_Wiki" xml:space="preserve">
     <value>Wiki</value>
   </data>
+  <data name="Nav_Map" xml:space="preserve">
+    <value>Carte</value>
+  </data>
   <data name="Nav_City" xml:space="preserve">
     <value>Carte</value>
   </data>

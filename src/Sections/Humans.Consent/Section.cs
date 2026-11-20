@@ -43,8 +43,6 @@ public sealed class Section :
             "fa-solid fa-shield-heart"),
     ];
 
-    public bool CanBeSwitchedOff => false;
-
     public void Register(IServiceCollection services, IConfiguration configuration)
     {
         EnumBadgeMap.Register(new Dictionary<Enum, string>

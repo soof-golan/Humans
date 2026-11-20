@@ -11,14 +11,15 @@ using Humans.AuditLog.Contracts;
 
 namespace Humans.Settings;
 
-public sealed class Section : ISection, ISectionAdminNav, ISectionChrome, ISectionNav, ISectionSettings
+public sealed class Section : ISection, ISectionAdminNav, ISectionChrome, ISectionFrameSources, ISectionNav,
+    ISectionSettings
 {
     public bool CanBeSwitchedOff => false;
 
     public void Register(IServiceCollection services, IConfiguration configuration)
     {
-        services.AddSingleton<WikiLink>();
-        services.AddHostedService(sp => sp.GetRequiredService<WikiLink>());
+        services.AddSingleton<ExternalLinks>();
+        services.AddHostedService(sp => sp.GetRequiredService<ExternalLinks>());
 
         services.AddSingleton<SectionSwitches>();
         services.AddSingleton<ISectionSwitches>(sp => sp.GetRequiredService<SectionSwitches>());
@@ -43,12 +44,18 @@ public sealed class Section : ISection, ISectionAdminNav, ISectionChrome, ISecti
         ])
     ];
 
-    // Last among the links, and only while an admin has set an address.
+    // Each only while an admin has set its address. The map sits where City Planning's own entry does, which an
+    // organisation with an external map switches off; the wiki is last among the links.
     IEnumerable<MemberNavItem> ISectionNav.Items() =>
     [
+        new("Nav_Map", Controller: "Map", Action: "Index", Weight: 40,
+            Visible: (services, _) => services.GetRequiredService<ExternalLinks>().MapEmbedUrl is not null),
         new("Nav_Wiki", Controller: "Wiki", Action: "Index", Weight: 900,
-            Visible: (services, _) => services.GetRequiredService<WikiLink>().Url is not null)
+            Visible: (services, _) => services.GetRequiredService<ExternalLinks>().WikiUrl is not null)
     ];
+
+    IEnumerable<string> ISectionFrameSources.FrameSources(IServiceProvider services) =>
+        services.GetRequiredService<ExternalLinks>().MapEmbedUrl is { } url ? [url] : [];
 
     IEnumerable<ChromeComponent> ISectionChrome.Components() =>
         [new(ChromeSlots.UserMenu, typeof(SettingsUserMenuViewComponent), Weight: 10)];

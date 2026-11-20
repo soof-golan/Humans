@@ -6,4 +6,5 @@ internal static class AuditEntityTypes
     public const string EventSettings = "EventSettings";
     public const string EventTimeZone = "EventTimeZone";
     public const string WikiLink = "WikiLink";
+    public const string MapEmbed = "MapEmbed";
 }

@@ -35,10 +35,12 @@
                         <div class="col-md-4 mb-3">
                             <label asp-for="EventEndOffset" class="form-label">Event End Offset</label>
                             <input asp-for="EventEndOffset" type="number" min="0" class="form-control" />
+                            <small class="form-text text-muted">The last event day, counted from gate opening (day 0). 1 means the event runs two days.</small>
                         </div>
                         <div class="col-md-4 mb-3">
                             <label asp-for="StrikeEndOffset" class="form-label">Strike End Offset</label>
                             <input asp-for="StrikeEndOffset" type="number" min="0" class="form-control" />
+                            <small class="form-text text-muted">The last strike day, also counted from gate opening, not a number of strike days. Strike starts the day after the event ends: the same number as Event End Offset means no strike days, one more means one.</small>
                         </div>
                     </div>
                 </div>

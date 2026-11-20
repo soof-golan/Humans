@@ -45,6 +45,7 @@ A section contributes to the Shell by implementing a seam on its `Section` class
 | `ISectionSettings` (Settings' `Contracts/`) | `/Settings` tabs (key, label, view component, policy) | Settings' own `SettingsTabComposition` — filters each tab by its `Policy`; rendered by `SettingsTabsViewComponent` |
 | `ISectionAccessMatrix` | Help-widget access-matrix rows | `AccessMatrixViewComponent` (base) and the agent's preloaded corpus; entries carry an explicit `Order` |
 | `ISectionHelp` | Guide/Glossary help content (Markdown in the section's `Docs/help/`, embedded) | `AccessMatrixViewComponent`'s modal and the agent's preloaded glossary corpus; entries carry an explicit `Order` |
+| `ISectionFrameSources` | Addresses of external sites the section embeds in an iframe | `FrameOrigins` (Shell), per request: each address is reduced to its `https://host[:port]` origin, which `CspNonceMiddleware` adds as `frame-src 'self' <origins>` and the Permissions-Policy header lists under `geolocation`; with none, neither header changes |
 | `ISectionDataMigrations` | Operator-run legacy → new data copies | Debug's `DataMigrationService` — `/Debug/DataMigrations` and the anonymous counts-only `/api/data-migrations` |
 
 Section-owned seams that are not Shell composition but follow the same discovery (`ICampPart` on Camps' `.Contracts` leaf, `IIssueQueueOwner` in Issues' `Contracts/`) are documented by their owning sections.
