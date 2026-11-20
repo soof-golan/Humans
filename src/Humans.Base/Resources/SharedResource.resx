@@ -545,6 +545,7 @@
   <!-- Volunteer Map            -->
   <!-- ======================== -->
   <data name="Nav_City" xml:space="preserve"><value>City</value></data>
+  <data name="Nav_Wiki" xml:space="preserve"><value>Wiki</value></data>
   <data name="Nav_Budget" xml:space="preserve"><value>Budget</value></data>
 
   <!-- ======================== -->

@@ -12,6 +12,7 @@ internal sealed class Service(
     ISettingsRepository repository,
     IAuditLogService auditLog,
     ISectionCatalog sectionCatalog,
+    WikiLink wikiLink,
     IEnumerable<IEventSettingsChangeListener> changeListeners,
     IClock clock,
     ILogger<Service> logger) : ISettingsWriteService, IEventSettingsSeeding
@@ -60,6 +61,26 @@ internal sealed class Service(
         await auditLog.LogAsync(
             SettingsAuditActions.EventSettingsUpdated, AuditEntityTypes.EventTimeZone, Guid.Empty,
             $"Event timezone changed from {previous} to {timeZoneId}.", actorUserId);
+
+        return new(true);
+    }
+
+    public async Task<EventSettingsSaveResult> SaveWikiUrlAsync(
+        string? url, Guid actorUserId, CancellationToken cancellationToken = default)
+    {
+        var trimmed = url?.Trim() ?? string.Empty;
+        if (trimmed.Length > 0
+            && !(Uri.TryCreate(trimmed, UriKind.Absolute, out var parsed)
+                 && string.Equals(parsed.Scheme, Uri.UriSchemeHttps, StringComparison.Ordinal)))
+        {
+            return new(false, "The wiki link must be a full https:// address.");
+        }
+
+        await repository.SetValueAsync(SettingKeys.WikiUrl, trimmed, cancellationToken);
+        wikiLink.Set(trimmed);
+        await auditLog.LogAsync(
+            SettingsAuditActions.EventSettingsUpdated, AuditEntityTypes.WikiLink, Guid.Empty,
+            trimmed.Length > 0 ? $"Wiki link set to {trimmed}." : "Wiki link cleared.", actorUserId);
 
         return new(true);
     }

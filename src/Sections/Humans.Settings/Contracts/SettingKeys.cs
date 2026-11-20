@@ -8,6 +8,9 @@ public static class SettingKeys
     /// <summary>IANA id every event is read in; global, not per event. Absent means Europe/Madrid.</summary>
     public const string EventTimeZoneId = "Event:TimeZoneId";
 
+    /// <summary>Absolute https address of the deployment's wiki; absent or empty hides the nav entry.</summary>
+    public const string WikiUrl = "Links:WikiUrl";
+
     /// <summary>Google Drive folder id the Workgroups section creates each group's subfolder under.</summary>
     // Legacy read fallback; Workgroups saves new state in its own settings table.
     public const string WorkgroupsRootDriveFolderId = "Workgroups:RootDriveFolderId";

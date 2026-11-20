@@ -21,6 +21,14 @@ internal interface ISettingsWriteService : ISettingsService
         string timeZoneId, Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Sets the wiki address the top nav links to and audits it, naming <paramref name="actorUserId"/>. Blank clears
+    /// it, which hides the nav entry.
+    /// </summary>
+    /// <returns>An expected refusal when <paramref name="url"/> is not an absolute https address.</returns>
+    Task<EventSettingsSaveResult> SaveWikiUrlAsync(
+        string? url, Guid actorUserId, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Makes <paramref name="eventSettingsId"/> the active event and the previously active one Inactive, in one
     /// audited step naming <paramref name="actorUserId"/>.
     /// </summary>

@@ -135,6 +135,12 @@ named by `SectionMigrationsHistory.TableFor`.
   naming that event. Several events in one year are allowed. Seeded activation
   skips the check.
 - **The timezone is a known IANA id.** `SaveTimeZoneAsync` refuses anything else.
+- **The wiki link is an absolute https address, or empty.** One `system_settings`
+  key, `Links:WikiUrl`, set by an admin from the `/Settings#event` tab
+  (`SaveWikiUrlAsync`, audited as entity `WikiLink`). While it is set the top nav
+  shows a Wiki entry that goes to `/Wiki`, which redirects there; empty hides the
+  entry and `/Wiki` answers 404. `WikiLink` holds the value in memory, read at
+  startup and replaced by that one write path.
 - **Admin save refusals are results.** Invalid dates, early-entry offsets,
   overlaps and competing active cycles return refusal results before any write,
   audit or listener notification. Unexpected dependency failures propagate.

@@ -60,6 +60,21 @@ internal sealed class SettingsAdminController(
         return Redirect("/Settings#event");
     }
 
+    [HttpPost("Wiki")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Wiki(string? wikiUrl, CancellationToken ct = default)
+    {
+        var actor = await GetCurrentUserInfoAsync(ct);
+        if (actor is null) return Challenge();
+
+        var result = await settingsService.SaveWikiUrlAsync(wikiUrl, actor.Id, ct);
+        if (!result.Succeeded)
+            return BackToTab(null, result.ErrorMessage!);
+
+        SetSuccess("Wiki link saved.");
+        return Redirect("/Settings#event");
+    }
+
     [HttpPost("Activate/{id:guid}")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Activate(Guid id, CancellationToken ct = default)

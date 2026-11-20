@@ -11,12 +11,15 @@ using Humans.AuditLog.Contracts;
 
 namespace Humans.Settings;
 
-public sealed class Section : ISection, ISectionAdminNav, ISectionChrome, ISectionSettings
+public sealed class Section : ISection, ISectionAdminNav, ISectionChrome, ISectionNav, ISectionSettings
 {
     public bool CanBeSwitchedOff => false;
 
     public void Register(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddSingleton<WikiLink>();
+        services.AddHostedService(sp => sp.GetRequiredService<WikiLink>());
+
         services.AddSingleton<SectionSwitches>();
         services.AddSingleton<ISectionSwitches>(sp => sp.GetRequiredService<SectionSwitches>());
         services.AddSingleton<IEventSettingsChangeListener>(sp => sp.GetRequiredService<SectionSwitches>());
@@ -38,6 +41,13 @@ public sealed class Section : ISection, ISectionAdminNav, ISectionChrome, ISecti
         new("Settings", [
             new("Event settings", "Settings", "Index", null, null, "fa-solid fa-calendar-days", PolicyNames.AdminOnly, Weight: 0)
         ])
+    ];
+
+    // Last among the links, and only while an admin has set an address.
+    IEnumerable<MemberNavItem> ISectionNav.Items() =>
+    [
+        new("Nav_Wiki", Controller: "Wiki", Action: "Index", Weight: 900,
+            Visible: (services, _) => services.GetRequiredService<WikiLink>().Url is not null)
     ];
 
     IEnumerable<ChromeComponent> ISectionChrome.Components() =>
