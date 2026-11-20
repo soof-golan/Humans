@@ -20,7 +20,9 @@
       "camps": "Kieze",
       "asociado": "Verein member",
       "asociados": "Verein members",
-      "an asociado": "a Verein member"
+      "an asociado": "a Verein member",
+      "Elsewhere 2026": "Kiez Burn",
+      "Elsewhere": "Kiez Burn"
     },
     "keys": {
       "Nav_Shifts": "Co-create",
@@ -92,7 +94,9 @@
       "Asociado": "Vereinsmitglied",
       "Asociados": "Vereinsmitglieder",
       "von Asociados": "von Vereinsmitgliedern",
-      "Asociado-Abstimmung": "Mitgliederabstimmung"
+      "Asociado-Abstimmung": "Mitgliederabstimmung",
+      "Elsewhere 2026": "Kiez Burn",
+      "Elsewhere": "Kiez Burn"
     },
     "keys": {
       "Nav_Shifts": "Mitgestalten",
@@ -186,5 +190,12 @@
       "Events_Email_Rejected_Subject": "Dein Workshop wurde nicht freigegeben",
       "Events_Email_ResubmitRequested_Subject": "Änderungen an deinem Workshop angefordert"
     }
-  }
+  },
+
+  // The festival's name is the same in every language; the other words stay stock in these five.
+  "es": { "terms": { "Elsewhere 2026": "Kiez Burn", "Elsewhere": "Kiez Burn" } },
+  "fr": { "terms": { "Elsewhere 2026": "Kiez Burn", "Elsewhere": "Kiez Burn" } },
+  "it": { "terms": { "Elsewhere 2026": "Kiez Burn", "Elsewhere": "Kiez Burn" } },
+  "ca": { "terms": { "Elsewhere 2026": "Kiez Burn", "Elsewhere": "Kiez Burn" } },
+  "nl": { "terms": { "Elsewhere 2026": "Kiez Burn", "Elsewhere": "Kiez Burn" } }
 }
