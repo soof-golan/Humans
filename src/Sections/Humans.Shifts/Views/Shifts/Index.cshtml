@@ -106,7 +106,11 @@
         </div>
     </div>
 
+    @* An event may have no build days (gates open on its first day) or no strike days (strike ends with the event):
+       that phase has no card rather than one whose range runs backwards. *@
     <div class="row g-2 mb-3">
+        @if (buildFrom <= buildTo)
+        {
         <div class="col-md-4">
             <div class="phase-card phase-card-build @(isBuildActive ? "phase-card-active" : "")" data-phase="Build">
                 <div class="form-check mb-0">
@@ -118,6 +122,7 @@
                 </div>
             </div>
         </div>
+        }
         <div class="col-md-4">
             <div class="phase-card phase-card-event @(isEventActive ? "phase-card-active" : "")" data-phase="Event">
                 <div class="form-check mb-0">
@@ -129,6 +134,8 @@
                 </div>
             </div>
         </div>
+        @if (strikeFrom <= strikeTo)
+        {
         <div class="col-md-4">
             <div class="phase-card phase-card-strike @(isStrikeActive ? "phase-card-active" : "")" data-phase="Strike">
                 <div class="form-check mb-0">
@@ -140,6 +147,7 @@
                 </div>
             </div>
         </div>
+        }
     </div>
 
     <form method="get" id="shifts-filter-form" class="row g-2 mb-3 align-items-end">
@@ -304,7 +312,8 @@
                 @if (hasDayFilter) {
                     <text>params.set('day', '@Model.FilterDay');</text>
                 }
-                if (checked.length < 3) {
+                // Against the cards on the page: a phase with no days has none.
+                if (checked.length < document.querySelectorAll('.phase-check').length) {
                     checked.forEach(function(p) { params.append('periods', p); });
                 }
                 @foreach (var tagId in Model.FilterTagIds) {
