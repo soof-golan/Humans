@@ -26,13 +26,22 @@ else
                 <i class="fa-solid fa-seedling me-1"></i>Seed demo data
             </button>
         </form>
-        <form method="post" action="/demo/seed/undo" class="m-0"
-              onsubmit="return confirm('Remove every demo human, their signups and memberships, the demo barrios and the demo budget?');">
+        <form method="post" action="/demo/seed/undo" class="m-0" id="undo-form">
             @Html.AntiForgeryToken()
-            <button type="submit" class="btn btn-outline-danger">
+            <button type="submit" class="btn btn-outline-danger"
+                    data-confirm="Remove every demo human, their signups and memberships, the demo barrios and the demo budget?">
                 <i class="fa-solid fa-broom me-1"></i>Remove demo data
             </button>
         </form>
     </div>
-    <p class="form-text mt-3">Removing takes up to a minute. It leaves the audit log, notifications and queued emails the seed caused, and it archives the demo budget year rather than deleting it, so seeding again will not bring the budget back.</p>
+    @if (Model.UndoMoreToDo)
+    {
+        @* Removal works in passes short enough for one request; keep going until a pass reports it is finished. *@
+        <script nonce="@Context.Items["CspNonce"]">
+            window.addEventListener('load', function () {
+                document.getElementById('undo-form').submit();
+            });
+        </script>
+    }
+    <p class="form-text mt-3">Removing works in passes and can take several minutes; keep this page open until it reports it is done. It leaves the audit log, notifications and queued emails the seed caused, and it archives the demo budget year rather than deleting it, so seeding again will not bring the budget back.</p>
 }

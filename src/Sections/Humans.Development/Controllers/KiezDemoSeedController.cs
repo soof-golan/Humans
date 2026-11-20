@@ -53,6 +53,9 @@ internal sealed class KiezDemoSeedController(
         return RedirectToAction(nameof(Index));
     }
 
+    /// <summary>Well inside what a browser and the proxy in front of the app will wait for one response.</summary>
+    private static readonly TimeSpan UndoTimeBudget = TimeSpan.FromSeconds(25);
+
     [HttpPost("undo")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Undo(CancellationToken cancellationToken)
@@ -70,11 +73,13 @@ internal sealed class KiezDemoSeedController(
             return RedirectToAction(nameof(Index));
         }
 
-        // In the request, unlike the seed: the deletes check the signed-in user is an Admin.
+        // In the request, unlike the seed: the deletes check the signed-in user is an Admin. Not on the request's own
+        // token: a browser that gives up waiting must not stop a human half-removed.
         try
         {
             var seeder = HttpContext.RequestServices.GetRequiredService<KiezDemoSeeder>();
-            KiezDemoSeedRun.Finish(await seeder.UnseedAsync(user.Id, cancellationToken));
+            var result = await seeder.UnseedAsync(user.Id, UndoTimeBudget, lifetime.ApplicationStopping);
+            KiezDemoSeedRun.Finish(result.Message, result.MoreToDo);
         }
         catch (Exception ex)
         {
@@ -105,7 +110,8 @@ internal sealed class KiezDemoSeedController(
     private bool IsEnabled() => configuration.GetValue("DemoSeed:Enabled", false);
 }
 
-internal sealed record KiezDemoSeedState(bool Running, string? Message);
+/// <summary><paramref name="UndoMoreToDo"/>: the last undo pass ran out of time, and the page should ask again.</summary>
+internal sealed record KiezDemoSeedState(bool Running, string? Message, bool UndoMoreToDo = false);
 
 /// <summary>One run per process: this app is a single machine.</summary>
 internal static class KiezDemoSeedRun
@@ -140,9 +146,9 @@ internal static class KiezDemoSeedRun
             _current = new KiezDemoSeedState(Running: true, message);
     }
 
-    public static void Finish(string message)
+    public static void Finish(string message, bool undoMoreToDo = false)
     {
         lock (Gate)
-            _current = new KiezDemoSeedState(Running: false, message);
+            _current = new KiezDemoSeedState(Running: false, message, undoMoreToDo);
     }
 }

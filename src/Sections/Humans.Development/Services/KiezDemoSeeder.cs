@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Humans.Base.Enums;
 using Humans.Budget.Contracts;
 using Humans.Camps.Contracts;
@@ -164,7 +165,8 @@ internal sealed class KiezDemoSeeder(
     /// require the current user to hold the full Admin role, so this runs inside the request. Audit entries,
     /// notifications and queued emails the seed caused are history and stay.
     /// </summary>
-    public async Task<string> UnseedAsync(Guid actorUserId, CancellationToken cancellationToken)
+    public async Task<UnseedResult> UnseedAsync(
+        Guid actorUserId, TimeSpan timeBudget, CancellationToken cancellationToken)
     {
         var summary = new List<string>();
 
@@ -188,26 +190,40 @@ internal sealed class KiezDemoSeeder(
 
         var humanIds = await userEmailService.GetUserIdsByEmailPrefixAndSuffixAsync(
             EmailPrefix, EmailSuffix, cancellationToken);
+        var humans = 0;
         if (humanIds.Count > 0)
         {
             var signups = await shiftSignups.DeleteAllForUsersAsync(humanIds, cancellationToken);
-            foreach (var humanId in humanIds)
-                await accountDeletion.AnonymizeExpiredAccountAsync(humanId, cancellationToken);
-            var humans = await userWrite.DeleteUsersAsync(humanIds, cancellationToken);
-            summary.Add($"{humans} humans");
             summary.Add($"{signups} shift signups");
+
+            // One at a time: erasure removes the address this method finds its humans by, so a human erased but not
+            // yet deleted when a later one fails would be out of reach of the next run.
+            var started = Stopwatch.GetTimestamp();
+            foreach (var humanId in humanIds)
+            {
+                // An erasure can take many seconds on a small machine and all of this runs inside one request, so it
+                // stops while the browser is still waiting and the page asks again.
+                if (Stopwatch.GetElapsedTime(started) > timeBudget)
+                {
+                    var left = humanIds.Count - humans;
+                    logger.LogInformation("Kiez demo unseed paused: {Removed} humans removed, {Left} left", humans, left);
+                    return new($"Removing demo data… {left} demo humans left.", MoreToDo: true);
+                }
+
+                await accountDeletion.AnonymizeExpiredAccountAsync(humanId, cancellationToken);
+                humans += await userWrite.DeleteUsersAsync([humanId], cancellationToken);
+            }
         }
-        else
-        {
-            summary.Add("0 humans");
-        }
+        summary.Add($"{humans} humans in this pass");
 
         var budget = await budgetSeeder.UnseedAsync(actorUserId, cancellationToken);
 
         var message = $"Demo data removed: {string.Join(", ", summary)}. {budget}";
         logger.LogInformation("Kiez demo unseed finished: {Summary}", message);
-        return message;
+        return new(message, MoreToDo: false);
     }
+
+    internal sealed record UnseedResult(string Message, bool MoreToDo);
 
     private async Task RunPhaseAsync(
         string name, List<string> summary, Action<string> progress, Func<Task<string>> phase)
