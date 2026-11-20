@@ -15,6 +15,12 @@ public static class SettingKeys
     public const string MapEmbedUrl = "Links:MapEmbedUrl";
 
     /// <summary>
+    /// Absolute https address on the embedded map's own server that signs the visitor in there and returns; absent
+    /// or empty skips the step. <c>/Map</c> sends the tab through it once per browser session.
+    /// </summary>
+    public const string MapSignInUrl = "Links:MapSignInUrl";
+
+    /// <summary>
     /// The terminology edits made at <c>/Settings#terminology</c>, as the JSON a terminology file holds. A value is
     /// capped at 1000 characters, so this key holds the number of parts and <c>Branding:Terminology:0</c>,
     /// <c>:1</c>, … hold the JSON in order.

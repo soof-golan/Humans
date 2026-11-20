@@ -55,6 +55,25 @@ public sealed class ServiceTests
     }
 
     [HumansFact]
+    public async Task SaveMapSignInUrlAsync_StoresAnHttpsAddress_AndRefusesAnythingElse()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var sut = BuildSut();
+
+        (await sut.SaveMapSignInUrlAsync("http://api.map.example.org/auth/ensure", Actor, ct)).Succeeded.Should().BeFalse();
+        _links.MapSignInUrl.Should().BeNull();
+
+        (await sut.SaveMapSignInUrlAsync("https://api.map.example.org/auth/ensure", Actor, ct)).Succeeded.Should().BeTrue();
+        _links.MapSignInUrl.Should().Be("https://api.map.example.org/auth/ensure");
+        _links.MapEmbedUrl.Should().BeNull("the sign-in address is not the framed address");
+        await _repository.Received(1).SetValueAsync(
+            SettingKeys.MapSignInUrl, "https://api.map.example.org/auth/ensure", ct);
+
+        (await sut.SaveMapSignInUrlAsync("", Actor, ct)).Succeeded.Should().BeTrue();
+        _links.MapSignInUrl.Should().BeNull();
+    }
+
+    [HumansFact]
     public async Task SaveMapEmbedUrlAsync_StoresTheAddress_AllowsItsFrame_AndAudits()
     {
         var ct = TestContext.Current.CancellationToken;

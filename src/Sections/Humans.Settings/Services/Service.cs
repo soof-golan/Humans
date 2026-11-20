@@ -73,6 +73,11 @@ internal sealed class Service(
         string? url, Guid actorUserId, CancellationToken cancellationToken = default) =>
         SaveLinkAsync(SettingKeys.MapEmbedUrl, AuditEntityTypes.MapEmbed, "map address", url, actorUserId, cancellationToken);
 
+    public Task<EventSettingsSaveResult> SaveMapSignInUrlAsync(
+        string? url, Guid actorUserId, CancellationToken cancellationToken = default) =>
+        SaveLinkAsync(
+            SettingKeys.MapSignInUrl, AuditEntityTypes.MapSignIn, "map sign-in address", url, actorUserId, cancellationToken);
+
     private async Task<EventSettingsSaveResult> SaveLinkAsync(
         string key, string auditEntityType, string name, string? url, Guid actorUserId, CancellationToken cancellationToken)
     {

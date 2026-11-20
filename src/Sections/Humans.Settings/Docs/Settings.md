@@ -156,6 +156,16 @@ named by `SectionMigrationsHistory.TableFor`.
   the standard layout with the address in an iframe under the nav
   (`allow="geolocation"`, no sandbox) and an "Open in a new tab" link. Empty hides
   the entry and `/Map` answers 404.
+- **The embedded map may have a sign-in step.** Key `Links:MapSignInUrl`
+  (absolute https or empty; `SaveMapSignInUrlAsync`, audited as entity
+  `MapSignIn`) is an address on the map's own server. A frame cannot take a
+  visitor through the identity provider the two sites share, so while the key is
+  set, `/Map` first redirects the whole tab to it with
+  `?return_to=<this site>/Map?sso=1`, once per browser session, and renders the
+  frame when the tab comes back, signed in there or not. The session cookie
+  `map-sso` is set before leaving and is the loop guard: with it, or with the
+  `sso` marker in the query, `/Map` never redirects. The other server decides
+  which return addresses it accepts.
 - **Only the map's origin is allowed to be framed.** `Section` contributes the
   address through `ISectionFrameSources`; the Shell (`FrameOrigins`) reduces it to
   `https://host[:port]` and, only while one is set, adds

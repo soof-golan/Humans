@@ -90,6 +90,21 @@ internal sealed class SettingsAdminController(
         return Redirect("/Settings#event");
     }
 
+    [HttpPost("MapSignIn")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> MapSignIn(string? mapSignInUrl, CancellationToken ct = default)
+    {
+        var actor = await GetCurrentUserInfoAsync(ct);
+        if (actor is null) return Challenge();
+
+        var result = await settingsService.SaveMapSignInUrlAsync(mapSignInUrl, actor.Id, ct);
+        if (!result.Succeeded)
+            return BackToTab(null, result.ErrorMessage!);
+
+        SetSuccess("Map sign-in address saved.");
+        return Redirect("/Settings#event");
+    }
+
     [HttpPost("Activate/{id:guid}")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Activate(Guid id, CancellationToken ct = default)

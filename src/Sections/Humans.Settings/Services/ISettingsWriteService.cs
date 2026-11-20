@@ -37,6 +37,15 @@ internal interface ISettingsWriteService : ISettingsService
         string? url, Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Sets the address <c>/Map</c> sends a visitor through, once per browser session, so the embedded map can sign
+    /// them in with the identity provider both sites share; audited, naming <paramref name="actorUserId"/>. Blank
+    /// clears it, which skips the step.
+    /// </summary>
+    /// <returns>An expected refusal when <paramref name="url"/> is not an absolute https address.</returns>
+    Task<EventSettingsSaveResult> SaveMapSignInUrlAsync(
+        string? url, Guid actorUserId, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Makes <paramref name="eventSettingsId"/> the active event and the previously active one Inactive, in one
     /// audited step naming <paramref name="actorUserId"/>.
     /// </summary>

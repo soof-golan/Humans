@@ -12,7 +12,10 @@ namespace Humans.Settings.Services;
 /// </summary>
 internal sealed class ExternalLinks(IServiceScopeFactory scopeFactory, ILogger<ExternalLinks> logger) : IHostedService
 {
-    private static readonly string[] Keys = [SettingKeys.WikiUrl, SettingKeys.MapEmbedUrl];
+    private static readonly string[] Keys = [SettingKeys.WikiUrl, SettingKeys.MapEmbedUrl, SettingKeys.MapSignInUrl];
+
+    /// <summary>Null when the embedded map has no sign-in step.</summary>
+    public string? MapSignInUrl => Get(SettingKeys.MapSignInUrl);
 
     private readonly ConcurrentDictionary<string, string> _urls = new(StringComparer.Ordinal);
 
