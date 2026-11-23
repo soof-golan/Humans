@@ -63,6 +63,15 @@ internal partial interface IUserRepository
     /// </summary>
     Task<int> EraseProfileExtrasForUserAsync(Guid userId, CancellationToken ct = default);
 
+    /// <summary>Contact-field, language and volunteer-history rows that carry no <c>UserId</c>. Read-only.</summary>
+    Task<IReadOnlyList<ProfileChildRowWithoutUser>> GetProfileChildRowsWithoutUserAsync(CancellationToken ct = default);
+
+    /// <summary>
+    /// Sets the owner on each row in <paramref name="ownerByRowId"/> that still carries no <c>UserId</c>.
+    /// Returns the rows written.
+    /// </summary>
+    Task<int> AssignProfileChildOwnersAsync(IReadOnlyDictionary<Guid, Guid> ownerByRowId, CancellationToken ct = default);
+
     /// <summary>
     /// Suspends each listed user who has a profile and is not already suspended; returns the ids
     /// actually changed. The caller audits.
@@ -85,6 +94,9 @@ internal partial interface IUserRepository
         Guid sourceUserId, Guid targetUserId, Instant updatedAt, Profile? keptProfile, UserNames? keptNames,
         CancellationToken ct = default);
 }
+
+/// <summary>A profile child row with no owner: <paramref name="Table"/> is the table name.</summary>
+internal sealed record ProfileChildRowWithoutUser(string Table, Guid Id);
 
 /// <summary>The names a profile save writes to the users row.</summary>
 internal sealed record UserNames(string BurnerName, string FirstName, string LastName);

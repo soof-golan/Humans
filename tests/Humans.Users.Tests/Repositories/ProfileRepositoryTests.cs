@@ -325,6 +325,32 @@ public sealed class UserRepositoryProfileTests : IDisposable
         (await _dbContext.VolunteerHistoryEntries.AsNoTracking().SingleAsync(ct)).UserId.Should().Be(user.Id);
     }
 
+    [HumansFact]
+    public async Task AssignProfileChildOwnersAsync_WritesOnlyListedRowsWithoutAUser()
+    {
+        var ct = Xunit.TestContext.Current.CancellationToken;
+        var owner = await SeedUserAsync(UserState.Active);
+        var other = await SeedUserAsync(UserState.Active);
+        var orphan = new ProfileLanguage { Id = Guid.NewGuid(), LanguageCode = "es" };
+        var unlisted = new ProfileLanguage { Id = Guid.NewGuid(), LanguageCode = "fr" };
+        var owned = new ProfileLanguage { Id = Guid.NewGuid(), UserId = other.Id, LanguageCode = "en" };
+        _dbContext.ProfileLanguages.AddRange(orphan, unlisted, owned);
+        await _dbContext.SaveChangesAsync(ct);
+        _dbContext.ChangeTracker.Clear();
+
+        (await _repo.GetProfileChildRowsWithoutUserAsync(ct)).Select(r => r.Id)
+            .Should().BeEquivalentTo([orphan.Id, unlisted.Id]);
+
+        var written = await _repo.AssignProfileChildOwnersAsync(
+            new Dictionary<Guid, Guid> { [orphan.Id] = owner.Id, [owned.Id] = owner.Id }, ct);
+
+        written.Should().Be(1);
+        var rows = await _dbContext.ProfileLanguages.AsNoTracking().ToDictionaryAsync(r => r.Id, r => r.UserId, ct);
+        rows[orphan.Id].Should().Be(owner.Id);
+        rows[unlisted.Id].Should().BeNull();
+        rows[owned.Id].Should().Be(other.Id);
+    }
+
     private async Task<User> SeedUserAsync(UserState state = UserState.Bare)
     {
         var user = new User

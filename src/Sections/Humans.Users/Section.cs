@@ -257,7 +257,37 @@ public sealed class Section :
             "Dismiss merge requests left from before merges were self-service: removes each pending email, the accounts are untouched",
             "The leftover-request listing and dismiss code in AccountMergeService",
             LeftoverMergeRequestsStatusAsync, ApplyLeftoverMergeRequestsAsync),
+        new(ProfileChildOwnersKey, SectionName,
+            "Give the profile child rows that lost their ProfileId before the user-id fill ran their owner back, as read from the pre-deploy snapshot",
+            "This entry, then re-apply upstream's RequireProfileChildTablesUserId migration",
+            ProfileChildOwnersStatusAsync, ApplyProfileChildOwnersAsync),
     ];
+
+    internal const string ProfileChildOwnersKey = "users.profile-child-owners";
+
+    // Kiez Burn production only: the 2026-11-23 upgrade dropped ProfileId before these rows got their UserId.
+    // Owners read from the kiezql18 volume snapshot taken before that deploy.
+    private static readonly Guid SnapshotOwner = new("33f2ebd9-9100-4a82-9303-cc8d36257137");
+
+    private static readonly Dictionary<Guid, Guid> SnapshotOwnerByRowId = new()
+    {
+        [new("10fc8b6d-647e-4bb2-a5ea-eb0e6c0f8e46")] = SnapshotOwner,
+        [new("62165ec6-f167-4495-b380-ef6651b7b37e")] = SnapshotOwner,
+        [new("840cc67a-33fb-4ad2-801f-9448395d2de7")] = SnapshotOwner,
+        [new("e0a9498c-72de-4e8b-9bf9-656a5bd3b053")] = SnapshotOwner,
+    };
+
+    private static async Task<DataMigrationStatus> ProfileChildOwnersStatusAsync(IServiceProvider sp, CancellationToken ct) =>
+        new(["Table", "Row", "Owner from snapshot"],
+            [.. (await sp.GetRequiredService<ProfileService>().GetProfileChildRowsWithoutUserAsync(ct))
+                .Select(r => (IReadOnlyList<string>)
+                [
+                    r.Table, r.Id.ToString(),
+                    SnapshotOwnerByRowId.TryGetValue(r.Id, out var owner) ? owner.ToString() : "unknown",
+                ])]);
+
+    private static Task<int> ApplyProfileChildOwnersAsync(IServiceProvider sp, Guid actorUserId, CancellationToken ct) =>
+        sp.GetRequiredService<ProfileService>().AssignProfileChildOwnersAsync(SnapshotOwnerByRowId, ct);
 
     private static async Task<DataMigrationStatus> LeftoverMergeRequestsStatusAsync(IServiceProvider sp, CancellationToken ct) =>
         new(["Address", "Asked by", "Already on", "Asked"],
