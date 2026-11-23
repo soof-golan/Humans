@@ -977,7 +977,8 @@ internal sealed class UserService(
 
         var allContactFields = await repo.GetAllContactFieldsAsync(ct);
         var contactFieldsByUser = allContactFields
-            .GroupBy(c => c.UserId)
+            .Where(c => c.UserId is not null)
+            .GroupBy(c => c.UserId!.Value)
             .ToDictionary(g => g.Key, g => (IReadOnlyList<ContactField>)g.ToList());
 
         var result = new List<UserInfo>(users.Count);
