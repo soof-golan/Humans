@@ -147,6 +147,36 @@ internal sealed partial class UserRepository
             SetNames(user, names);
     }
 
+    public async Task<IReadOnlyList<ProfileChildRowWithoutUser>> GetProfileChildRowsWithoutUserAsync(
+        CancellationToken ct = default)
+    {
+        await using var ctx = await _factory.CreateDbContextAsync(ct);
+        var contactFields = await ctx.ContactFields.Where(r => r.UserId == null).Select(r => r.Id).ToListAsync(ct);
+        var languages = await ctx.ProfileLanguages.Where(r => r.UserId == null).Select(r => r.Id).ToListAsync(ct);
+        var history = await ctx.VolunteerHistoryEntries.Where(r => r.UserId == null).Select(r => r.Id).ToListAsync(ct);
+        return
+        [
+            .. contactFields.Select(id => new ProfileChildRowWithoutUser("user_contact_fields", id)),
+            .. languages.Select(id => new ProfileChildRowWithoutUser("user_profile_languages", id)),
+            .. history.Select(id => new ProfileChildRowWithoutUser("user_volunteer_history_entries", id)),
+        ];
+    }
+
+    public async Task<int> AssignProfileChildOwnersAsync(
+        IReadOnlyDictionary<Guid, Guid> ownerByRowId, CancellationToken ct = default)
+    {
+        await using var ctx = await _factory.CreateDbContextAsync(ct);
+        var ids = ownerByRowId.Keys.ToList();
+        var contactFields = await ctx.ContactFields.Where(r => r.UserId == null && ids.Contains(r.Id)).ToListAsync(ct);
+        var languages = await ctx.ProfileLanguages.Where(r => r.UserId == null && ids.Contains(r.Id)).ToListAsync(ct);
+        var history = await ctx.VolunteerHistoryEntries.Where(r => r.UserId == null && ids.Contains(r.Id)).ToListAsync(ct);
+        foreach (var row in contactFields) row.UserId = ownerByRowId[row.Id];
+        foreach (var row in languages) row.UserId = ownerByRowId[row.Id];
+        foreach (var row in history) row.UserId = ownerByRowId[row.Id];
+        await ctx.SaveChangesAsync(ct);
+        return contactFields.Count + languages.Count + history.Count;
+    }
+
     public async Task<int> EraseProfileExtrasForUserAsync(Guid userId, CancellationToken ct = default)
     {
         await using var ctx = await _factory.CreateDbContextAsync(ct);

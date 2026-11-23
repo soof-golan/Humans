@@ -419,6 +419,8 @@ A contact is identified by `ContactSource != null && LastLoginAt == null`. When 
 
 **Table:** `user_contact_fields`
 
+> **Kiez Burn fork:** `UserId` stays nullable on the three profile child tables (contact fields, languages, volunteer history) until the `users.profile-child-owners` data migration reports done in production. That migration gives back the owners of rows that lost their `ProfileId` before the user-id fill ran, as read from the pre-upgrade snapshot. After that, its retirement PR re-applies upstream's `RequireProfileChildTablesUserId`.
+
 Contact fields allow humans to share different types of contact information with per-field visibility controls. Default labels use the viewer's current culture, including legacy email fields; custom Other labels are preserved verbatim. Profile cards and contact lookup details receive the same localized labels.
 
 Contact-field saves apply the same editable-field mapping to new and existing rows. New rows receive a generated ID and creation time; updates preserve both. Historical email rows bypass this mapping and remain read-only. If the post-save UserInfo refresh fails unexpectedly, the save remains successful and the error log retains the exception and owner ID for diagnosis.
