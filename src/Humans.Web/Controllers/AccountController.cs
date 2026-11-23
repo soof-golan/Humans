@@ -8,6 +8,7 @@ using NodaTime;
 using Humans.Base.Extensions;
 using Humans.Base.Constants;
 using Humans.Base;
+using Humans.Web.Filters;
 using Humans.Web.Services;
 using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Authorization;
@@ -156,6 +157,7 @@ public class AccountController(
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [MagicLinkSignIn]
     public async Task<IActionResult> MagicLinkRequest(string email, string? returnUrl = null)
     {
         if (string.IsNullOrWhiteSpace(email))
@@ -181,6 +183,7 @@ public class AccountController(
     }
 
     [HttpGet]
+    [MagicLinkSignIn]
     public IActionResult MagicLinkConfirm(Guid userId, string token, string? returnUrl = null)
     {
         // Landing page prevents email scanners from consuming the token; sign-in is POST.
@@ -192,6 +195,7 @@ public class AccountController(
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [MagicLinkSignIn]
     public async Task<IActionResult> MagicLink(Guid userId, string token, string? returnUrl = null)
     {
         returnUrl ??= Url.Content("~/");
@@ -215,6 +219,7 @@ public class AccountController(
     }
 
     [HttpGet]
+    [MagicLinkSignIn]
     public IActionResult MagicLinkSignup(string token, string? email = null, string? returnUrl = null)
     {
         if (string.IsNullOrEmpty(token))
@@ -234,6 +239,7 @@ public class AccountController(
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [MagicLinkSignIn]
     public async Task<IActionResult> CompleteSignup(
         string token, string burnerName, string firstName, string lastName,
         string? email = null, string? returnUrl = null)

@@ -30,6 +30,10 @@ public static class PretixSignInExtensions
     public static bool IsGoogleSignInEnabled(this IConfiguration configuration) =>
         !configuration.IsPretixSignInEnabled() || !string.IsNullOrEmpty(configuration[GoogleClientIdKey]);
 
+    /// <summary>Email magic links are offered only without pretix: with it, the ticket shop account is the one way in.</summary>
+    public static bool IsMagicLinkSignInEnabled(this IConfiguration configuration) =>
+        !configuration.IsPretixSignInEnabled();
+
     internal static AuthenticationBuilder AddPretixSignIn(
         this AuthenticationBuilder authentication,
         IConfiguration configuration,

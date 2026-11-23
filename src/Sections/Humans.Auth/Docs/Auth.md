@@ -57,6 +57,8 @@ All under `/Account`. Anti-forgery on every POST.
 | POST | `Logout` | (any) | Sign-out and redirect to `Home/Index` |
 | GET | `AccessDenied` | (any) | Renders the access-denied page |
 
+Kiez Burn fork: while pretix sign-in is configured (`Authentication:Pretix:Authority`), magic-link sign-in is off — the login page hides the email form and the five magic-link actions (`MagicLinkRequest` through `CompleteSignup`) answer 404 via `[MagicLinkSignIn]`.
+
 Successful Google and magic-link sign-ins (including magic-link signup) bump Shell's in-memory `LoginMethodCounter`, shown as the "Sign-in method" dial on `/Admin`. Nothing is stored — a restart zeroes it. Linking a Google account while signed in, the gate terminal, and dev logins are not counted.
 
 ### Role-assignment admin routes
