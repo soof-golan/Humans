@@ -16,9 +16,9 @@ primary_region = "fra"
 [env]
   ASPNETCORE_ENVIRONMENT = "Production"
   ASPNETCORE_FORWARDEDHEADERS_ENABLED = "true"
-  # humans.soofgolan.com is the interim address until kiezburn.org DNS is available.
-  AllowedHosts = "humans.soofgolan.com;humans.kiezburn.org;kiez-humans.fly.dev"
-  Email__BaseUrl = "https://humans.soofgolan.com"
+  # humans.soofgolan.com was the interim address; still accepted so links already sent keep working.
+  AllowedHosts = "humans.kiezburn.org;humans.soofgolan.com;kiez-humans.fly.dev"
+  Email__BaseUrl = "https://humans.kiezburn.org"
   Authentication__Pretix__Authority = "https://tickets.kiezburn.org"
   Authentication__Pretix__DisplayName = "Kiez Burn Tickets"
 
@@ -38,7 +38,7 @@ primary_region = "fra"
     grace_period = "60s"
     # The check calls the machine by IP: name a host AllowedHosts accepts, as the proxy would.
     [http_service.checks.headers]
-      Host = "humans.soofgolan.com"
+      Host = "humans.kiezburn.org"
       X-Forwarded-Proto = "https"
 
 [mounts]
