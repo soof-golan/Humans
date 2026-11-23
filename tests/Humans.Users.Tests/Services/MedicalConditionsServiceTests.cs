@@ -70,7 +70,7 @@ public class MedicalConditionsServiceTests
         var survivorId = StubMember("Asthma");
         var mergedId = Guid.NewGuid();
         _userService.GetUserInfoAsync(mergedId, Arg.Any<CancellationToken>())
-            .Returns(new User { Id = survivorId, PreferredLanguage = "en" }.ToUserInfo());
+            .Returns(UserInfoFixtures.FromUser(new User { Id = survivorId, PreferredLanguage = "en" }));
 
         (await _sut.RevealAsync(mergedId, _actorId)).Should().Be("Asthma");
 
@@ -95,7 +95,7 @@ public class MedicalConditionsServiceTests
         var survivorActor = Guid.NewGuid();
         var controller = Controller(_actorId);
         _userService.GetUserInfoAsync(_actorId, Arg.Any<CancellationToken>())
-            .Returns(new User { Id = survivorActor, PreferredLanguage = "en" }.ToUserInfo());
+            .Returns(UserInfoFixtures.FromUser(new User { Id = survivorActor, PreferredLanguage = "en" }));
 
         await controller.RevealMedical(subjectId, CancellationToken.None);
 
@@ -135,9 +135,10 @@ public class MedicalConditionsServiceTests
         users.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(ci => _userService.GetUserInfoAsync(ci.ArgAt<Guid>(0), ci.ArgAt<CancellationToken>(1)));
         var controller = new ProfileViewController(users, Substitute.For<IProfilePictureService>(),
-            Substitute.For<IShiftSignups>(), Substitute.For<IShiftService>(),
+            Substitute.For<IShiftService>(),
             Substitute.For<IStringLocalizer<SharedResource>>(), Substitute.For<ITeamService>(),
             Substitute.For<ICampService>(), Substitute.For<IGovernanceService>(),
+            Substitute.For<Humans.Auth.Contracts.IRoleAssignmentService>(),
             Substitute.For<IAuthorizationService>(), _sut);
         controller.ControllerContext = new ControllerContext
         {
@@ -154,9 +155,9 @@ public class MedicalConditionsServiceTests
     {
         var id = Guid.NewGuid();
         _userService.GetUserInfoAsync(id, Arg.Any<CancellationToken>())
-            .Returns(new User { Id = id, PreferredLanguage = "en" }.ToUserInfo());
+            .Returns(UserInfoFixtures.FromUser(new User { Id = id, PreferredLanguage = "en" }));
         _repo.GetByUserIdReadOnlyAsync(id, Arg.Any<CancellationToken>())
-            .Returns(new Profile { UserId = id, BurnerName = "B", MedicalConditions = medical });
+            .Returns(new Profile { UserId = id, MedicalConditions = medical });
         return id;
     }
 }

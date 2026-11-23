@@ -1,3 +1,5 @@
+using Humans.Base;
+using Humans.Base.Extensions;
 using Humans.Base.Interfaces;
 using Humans.Finance.Contracts;
 using System.Security.Claims;
@@ -34,6 +36,38 @@ namespace Humans.Preapprovals.Tests.Controllers;
 /// </summary>
 public sealed class ControllerTests : PreapprovalsTestHarness
 {
+    [HumansFact]
+    public void MemberApplication_LocalizesValidationInEverySupportedCulture()
+    {
+        var registrations = new ServiceCollection().AddLogging().AddLocalization();
+        registrations.AddControllers().AddDataAnnotationsLocalization(options =>
+            options.DataAnnotationLocalizerProvider = (_, factory) => factory.Create(typeof(SharedResource)));
+        using var services = registrations.BuildServiceProvider();
+        var validator = services.GetRequiredService<IObjectModelValidator>();
+        var localizer = services.GetRequiredService<IStringLocalizer<SharedResource>>();
+
+        foreach (var culture in CultureCatalog.SupportedCultureCodes)
+        {
+            using var cultureScope = new CultureScope(culture);
+            var model = new ApplyFormViewModel { Note = new string('x', 2001), RequestedAmount = 0m };
+            var context = new ActionContext
+            {
+                HttpContext = new DefaultHttpContext { RequestServices = services },
+            };
+            validator.Validate(context, null, string.Empty, model);
+
+            var noteError = localizer["Validation_MaxLength", string.Empty, 2000];
+            var amountError = localizer["Validation_Range", string.Empty, 0.01d, 1_000_000d];
+            noteError.ResourceNotFound.Should().BeFalse();
+            amountError.ResourceNotFound.Should().BeFalse();
+            context.ModelState.ErrorCount.Should().Be(2);
+            context.ModelState[nameof(model.Note)]!.Errors.Should().ContainSingle().Which.ErrorMessage
+                .Should().Be(noteError.Value, $"the note error must use {culture}");
+            context.ModelState[nameof(model.RequestedAmount)]!.Errors.Should().ContainSingle().Which.ErrorMessage
+                .Should().Be(amountError.Value, $"the amount error must use {culture}");
+        }
+    }
+
     private readonly IStringLocalizer<PreapprovalsResource> _localizer = Substitute.For<IStringLocalizer<PreapprovalsResource>>();
 
     [HumansFact]
@@ -111,7 +145,7 @@ public sealed class ControllerTests : PreapprovalsTestHarness
         management.ChangeAmountAsync(program.Id, grant.Id, 1m, manager, Ct).Returns(missing);
         var (provider, http) = Host(manager, []);
         await using var services = provider;
-        var controller = new PreapprovalsAdminController(management, Users, Finance, _localizer,
+        var controller = new PreapprovalsAdminController(FixedOrgTimeZone.Madrid, management, Users, Finance, _localizer,
             services.GetRequiredService<IAuthorizationService>(), Clock, Substitute.For<ILogger<PreapprovalsAdminController>>());
         Wire(controller, http);
 
@@ -386,7 +420,7 @@ public sealed class ControllerTests : PreapprovalsTestHarness
     private PreapprovalsAdminController BuildAdmin(Guid actorId, params string[] roles)
     {
         var (provider, http) = Host(actorId, roles);
-        var controller = new PreapprovalsAdminController(NewService(), Users, Finance, _localizer,
+        var controller = new PreapprovalsAdminController(FixedOrgTimeZone.Madrid, NewService(), Users, Finance, _localizer,
             provider.GetRequiredService<IAuthorizationService>(), Clock, Substitute.For<ILogger<PreapprovalsAdminController>>());
         Wire(controller, http);
         return controller;
@@ -395,7 +429,7 @@ public sealed class ControllerTests : PreapprovalsTestHarness
     private PreapprovalsController BuildMember(Guid actorId, params string[] roles)
     {
         var (provider, http) = Host(actorId, roles);
-        var controller = new PreapprovalsController(NewService(), Users, _localizer,
+        var controller = new PreapprovalsController(FixedOrgTimeZone.Madrid, NewService(), Users, _localizer,
             provider.GetRequiredService<IAuthorizationService>(), Clock, Substitute.For<ILogger<PreapprovalsController>>());
         Wire(controller, http);
         return controller;

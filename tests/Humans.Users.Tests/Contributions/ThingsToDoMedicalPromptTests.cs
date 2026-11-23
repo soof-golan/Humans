@@ -6,7 +6,6 @@ using System.Security.Claims;
 using AwesomeAssertions;
 using Humans.Base;
 using Humans.Cantina.Contracts;
-using Humans.Governance.Contracts;
 using Humans.Shifts.Contracts;
 using Humans.Users.Contracts;
 using Microsoft.Extensions.DependencyInjection;
@@ -23,7 +22,6 @@ public class ThingsToDoMedicalPromptTests
     private readonly IUserRepository _repo = Substitute.For<IUserRepository>();
     private readonly ICantinaService _cantina = Substitute.For<ICantinaService>();
     private readonly IShiftView _shiftView = Substitute.For<IShiftView>();
-    private readonly IMembershipCalculator _membershipCalculator = Substitute.For<IMembershipCalculator>();
     private readonly IStringLocalizer<SharedResource> _localizer = Substitute.For<IStringLocalizer<SharedResource>>();
     private readonly IServiceProvider _services;
     private readonly ISectionThingsToDo _sut = new Section();
@@ -33,21 +31,11 @@ public class ThingsToDoMedicalPromptTests
         // Each [key] returns a LocalizedString whose Value == key.
         _localizer[Arg.Any<string>()].Returns(ci => new LocalizedString(ci.Arg<string>(), ci.Arg<string>()));
 
-        // A volunteer member, so the consent-check entry is skipped.
-        _membershipCalculator.GetMembershipSnapshotAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(new MembershipSnapshot(
-                Status: MembershipStatus.Active,
-                IsVolunteerMember: true,
-                RequiredConsentCount: 0,
-                PendingConsentCount: 0,
-                MissingConsentVersionIds: []));
-
         _services = new ServiceCollection()
             .AddSingleton(_userService)
             .AddSingleton(new MedicalConditionsService(_repo, _userService, Substitute.For<IAuditLogService>()))
             .AddSingleton(_cantina)
             .AddSingleton(_shiftView)
-            .AddSingleton(_membershipCalculator)
             .AddSingleton(_localizer)
             .AddSingleton<ILogger<Section>>(NullLogger<Section>.Instance)
             .BuildServiceProvider();
@@ -98,6 +86,16 @@ public class ThingsToDoMedicalPromptTests
     }
 
     [HumansFact]
+    public async Task NoConsentReviewEntry_TheReviewGatesNothingForTheMember()
+    {
+        var userId = StubUser(dietary: null, medical: null);
+
+        var entries = await _sut.EntriesAsync(_services, Principal(userId));
+
+        entries.Should().NotContain(e => e.Key == "consent-check");
+    }
+
+    [HumansFact]
     public async Task UsersNoLongerContributesTheDietaryNudge()
     {
         var userId = StubUser(dietary: null, medical: null);
@@ -132,7 +130,7 @@ public class ThingsToDoMedicalPromptTests
         var userId = Guid.NewGuid();
         _userService.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(UserInfoWith(userId));
         _repo.GetByUserIdReadOnlyAsync(userId, Arg.Any<CancellationToken>())
-            .Returns(new Profile { UserId = userId, BurnerName = "Test", MedicalConditions = medical });
+            .Returns(new Profile { UserId = userId, MedicalConditions = medical });
         _cantina.GetDietaryProfileAsync(userId, Arg.Any<CancellationToken>())
             .Returns(dietary is null && !declined
                 ? null
@@ -149,7 +147,7 @@ public class ThingsToDoMedicalPromptTests
         user: new User { Id = userId, DisplayName = "Test", PreferredLanguage = "en" },
         userEmails: [],
         externalLogins: [],
-        profile: new Profile { UserId = userId, BurnerName = "Test" },
+        profile: new Profile { UserId = userId },
         contactFields: [],
         profileLanguages: [],
         volunteerHistory: []);

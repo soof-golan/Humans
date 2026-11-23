@@ -52,10 +52,10 @@ whole reporter list, gated by its one caller: `Index` asks for it only inside
   (`CanHandle`).
 - **`Data/`** — `IssuesDbContext` + the one repository. Repository projections are repo-local
   tuples/records; no service-layer DTO travels down into `Data/`.
-- **`Services/`** — `IssuesService` coordinates submission and field mutations. `IssueReader`
+- **`Services/`** — `IssuesService` coordinates submission and field mutations. `IssuesService`
   owns viewer-scoped reads, thread assembly and badge counts; its shared visibility and
-  identity helpers also gate comments and mutations. `IssueDataLifecycle` owns retention
-  and GDPR, and `IssueNotices` owns delivery. Both doors use the same visibility rules:
+  identity helpers also gate comments and mutations. `IssuesService` owns retention
+  and GDPR, and `IssuesService` owns delivery. Both doors use the same visibility rules:
   out-of-reach answers exactly what gone answers.
 - **`Controllers/` + `Models/` + `Views/`** — one controller, one page (list + inline detail),
   one submit form, one widget modal. View models carry only what a `.cshtml` renders. Every
@@ -66,7 +66,7 @@ whole reporter list, gated by its one caller: `Index` asks for it only inside
   `IssueSectionRouting.CanHandle` the same question the service asks, to shape the page and to
   answer 403 where the service would answer 404.
 - **Contracts** — `IIssueTriage` (machine door), `IssueViewer` (who is asking),
-  `IIssueQueueOwner` (a section declaring a queue), `IIssuesRetention` (job), `IssueStatus`,
+  `IIssueQueueOwner` (a section declaring a queue), `IssueStatus`,
   `IssueCategory`, the read models the machine door serialises.
 
 ## 4. Invariants

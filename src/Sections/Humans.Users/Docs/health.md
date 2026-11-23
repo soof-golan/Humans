@@ -32,7 +32,7 @@ and the guest data pages (people with no session or no profile) are Email's and 
 | **Account life** | create (OAuth callback, magic link, import), suspend / unsuspend / reject / restore, request and cancel deletion, anonymize on expiry, purge (non-prod), merge two accounts | `IExternalLoginService`, `IAccountProvisioningService`, `IHumanLifecycleService`, `IAccountDeletionService`, `IAccountMergeService` + `IDuplicateAccountService`, `INonCompliantMemberSuspension` |
 | **Cache signal** | "this person changed" from a write the service did not see | section-internal: `IUserInfoSliceRefresher` + `UserInfoSaveChangesInterceptor` |
 | **Repair** | email-invariant violations; the one remaining data migration (legacy Identity emails) | `IEmailProblemsService` behind `/Profile/Admin/EmailProblems`; `ISectionDataMigrations` on `Section.cs` |
-| **Admin views** | list / detail / audience; suspend, unsuspend, reject, purge; merge requests | `UsersAdminController`, `UsersAdminAccountMergesController` |
+| **Admin views** | list / detail / audience; suspend, unsuspend, reject, purge; account merges | `UsersAdminController`, `UsersAdminAccountMergesController` |
 | **Directory views** | whose birthday is this month; where everyone is | `UsersController` (`/Users/Birthdays`, `/Users/Map`) |
 
 Recurring jobs: nightly deletion expiry, nightly non-compliance suspension.
@@ -74,14 +74,14 @@ The shapes imply one register with one cache and one write funnel:
 - The full app is reachable only when `User.State == Active`; state is written at each
   transition and never derived on read — `src/Humans.Web/Authorization/MembershipRequiredFilter.cs:70`.
 - A verified account holds exactly one verified `IsPrimary` address — `EnsurePrimaryInvariantAsync`,
-  `src/Sections/Humans.Users/Services/UserEmailMutations.cs:209`. A verified address belongs to at
-  most one account: verifying an address another account holds verified opens a merge request
-  instead — `src/Sections/Humans.Users/Services/UserEmailService.cs:132`. `user_emails.IsGoogle`
-  is dropped; the Workspace identity is GoogleIntegration's.
+  `src/Sections/Humans.Users/Services/UserService.cs`. A verified address belongs to at
+  most one account: confirming an address another account holds verified merges the two accounts
+  instead — `src/Sections/Humans.Users/Services/EmailConfirmationService.cs`. `user_emails.IsGoogle`
+  is dropped; the Workspace identity is Google's.
 - An address is rewritten by exactly one path, the OAuth reconcile matched on
   `(Provider, ProviderKey)` — `src/Humans.Analyzers/EmailMutationPathsAnalyzer.cs`.
 - Birthday carries month and day only; the year is stored as 4 —
-  `src/Sections/Humans.Users/Services/UserProfileMutations.cs:130`.
+  `src/Sections/Humans.Users/Services/UserService.cs`.
 - `MedicalConditions` is Art. 9 data and is off the cached `UserInfo`; `MedicalConditionsService` is
   its only reader. The owner edits it on `/Profile/Me/Medical`; anyone else gets it only through the
   audited reveal behind `UsersPolicies.MedicalDataViewer` — `src/Sections/Humans.Users/Controllers/ProfileViewController.cs:209`.
@@ -106,8 +106,6 @@ The shapes imply one register with one cache and one write funnel:
 
 - Drop of the shadow `users.GoogleEmail` and `user_emails` `IsGoogle` / `GoogleEmailStatus`
   columns waits on prod verification (peterdrier/Humans#2156).
-- `Profile.BurnerName/FirstName/LastName` remain dual-written and read by current consumers;
-  retiring those columns requires migrating those readers first (nobodies-collective/Humans#1098).
 - Users' one remaining data migration, `users.legacy-identity-emails`, retires when production
   reports it done.
 - `AccountMergeRequest` still carries `User` navs; strip when the nav-strip pattern is

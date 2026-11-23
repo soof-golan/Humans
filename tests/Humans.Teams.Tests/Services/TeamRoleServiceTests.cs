@@ -1,3 +1,4 @@
+using Humans.Roles.Contracts;
 using Humans.Base.Interfaces;
 using AwesomeAssertions;
 using Humans.Base.Interfaces.Caching;
@@ -8,13 +9,10 @@ using Humans.Auth.Services;
 using Humans.Base.Constants;
 using Humans.Base.Enums;
 using Humans.Email.Contracts;
-using Humans.GoogleIntegration.Contracts;
-using Humans.GoogleIntegration.Data;
-using Humans.GoogleIntegration.Services;
+using Humans.Google.Contracts;
+using Humans.Google.Data;
+using Humans.Google.Services;
 using Humans.Settings.Contracts;
-using Humans.Shifts.Contracts;
-using Humans.Shifts.Data;
-using Humans.Shifts.Services;
 using Humans.Teams.Contracts;
 using Humans.Teams.Data;
 using Humans.Teams.Domain;
@@ -35,6 +33,7 @@ public sealed class TeamRoleServiceTests : TeamsTestHarness
 {
     private readonly TeamService _service;
     private readonly ISystemTeamSync _systemTeamSync = Substitute.For<ISystemTeamSync>();
+    private readonly IRoleWrite _roleWrite = Substitute.For<IRoleWrite>();
 
     public TeamRoleServiceTests() : base(Instant.FromUtc(2026, 3, 11, 12, 0))
     {
@@ -43,7 +42,6 @@ public sealed class TeamRoleServiceTests : TeamsTestHarness
             Substitute.For<IUserService>(),
             AuditLog,
             Notifier,
-            Substitute.For<ISystemTeamSync>(),
             new CachingRoleAssignmentService(
                 Substitute.For<IServiceScopeFactory>(), Clock,
                 NullLogger<CachingRoleAssignmentService>.Instance),
@@ -61,33 +59,23 @@ public sealed class TeamRoleServiceTests : TeamsTestHarness
             .Returns(new Dictionary<Guid, TeamResourceSummary>());
         var userService = NewDbBackedUserService();
         var googleOutboxService = new GoogleSyncOutboxService(
-            new GoogleSyncOutboxRepository(GoogleIntegrationDbFactory));
+            new GoogleSyncOutboxRepository(GoogleDbFactory));
         var serviceProvider = new ServiceLocatorBuilder()
             .With<ITeamManagement>()
             .With<IRoleAssignmentService>(roleAssignmentService)
             .With<IEmailService>()
             .With(_systemTeamSync)
+            .With(_roleWrite)
             .With<IGoogleSyncOutboxService>(googleOutboxService)
-            .With<IGoogleIntegrationService>()
+            .With<IGoogleService>()
             .With(teamResourceService)
             .With(userService)
             .With(userService)
             .Build();
-        var shiftManagementService = new ShiftManagementService(
-            new ShiftRepository(ShiftsDbFactory, ShiftsDb, Clock),
-            AuditLog,
-            AdminAuthorization,
-            serviceProvider,
-            Cache,
-            new CachingShiftViewService(Substitute.For<Microsoft.Extensions.DependencyInjection.IServiceScopeFactory>(), Microsoft.Extensions.Logging.Abstractions.NullLogger<CachingShiftViewService>.Instance),
-            new EventCalendarResolver(Substitute.For<ISettingsService>(), Substitute.For<Humans.Shifts.Data.IShiftManagementRepository>()),
-            Clock,
-            NullLogger<ShiftManagementService>.Instance);
         _service = new TeamService(
             new TeamRepository(TeamsDbFactory),
             AuditLog,
             Notifier,
-            shiftManagementService,
             AdminAuthorization,
             serviceProvider,
             Clock,
@@ -355,7 +343,7 @@ public sealed class TeamRoleServiceTests : TeamsTestHarness
     }
 
     [HumansFact]
-    public async Task UpdateRoleDefinitionAsync_WhenCallerCannotToggleManagement_PreservesExistingValue()
+    public async Task UpdateRoleDefinitionAsync_OmittedManagementChange_PreservesExistingValue()
     {
         var admin = SeedUser("Admin");
         SeedAdminRole(admin);
@@ -365,8 +353,8 @@ public sealed class TeamRoleServiceTests : TeamsTestHarness
 
         var result = await _service.UpdateRoleDefinitionAsync(
             role.Id, "Lead", null, 1,
-            [SlotPriority.Critical], 0, false, RolePeriod.YearRound, admin.Id,
-            canToggleManagement: false, cancellationToken: Xunit.TestContext.Current.CancellationToken);
+            [SlotPriority.Critical], 0, null, RolePeriod.YearRound, admin.Id,
+            cancellationToken: Xunit.TestContext.Current.CancellationToken);
 
         result.Definition!.IsManagement.Should().BeTrue();
     }
@@ -482,7 +470,7 @@ public sealed class TeamRoleServiceTests : TeamsTestHarness
         result.Refusal.Should().Contain(missingRole ? "not found" : "permission");
         (await TeamsDb.TeamRoleAssignments.CountAsync(Xunit.TestContext.Current.CancellationToken)).Should().Be(0);
         (await TeamsDb.TeamMembers.CountAsync(Xunit.TestContext.Current.CancellationToken)).Should().Be(1);
-        (await GoogleIntegrationDb.GoogleSyncOutboxEvents.CountAsync(Xunit.TestContext.Current.CancellationToken)).Should().Be(0);
+        (await GoogleDb.GoogleSyncOutboxEvents.CountAsync(Xunit.TestContext.Current.CancellationToken)).Should().Be(0);
         AuditLog.ReceivedCalls().Should().BeEmpty();
         _systemTeamSync.ReceivedCalls().Should().BeEmpty();
     }
@@ -635,7 +623,7 @@ public sealed class TeamRoleServiceTests : TeamsTestHarness
         if (!alreadyMember)
             (await TeamsDb.TeamJoinRequests.SingleAsync(Xunit.TestContext.Current.CancellationToken))
                 .Status.Should().Be(TeamJoinRequestStatus.Pending);
-        (await GoogleIntegrationDb.GoogleSyncOutboxEvents.CountAsync(Xunit.TestContext.Current.CancellationToken)).Should().Be(0);
+        (await GoogleDb.GoogleSyncOutboxEvents.CountAsync(Xunit.TestContext.Current.CancellationToken)).Should().Be(0);
         AuditLog.ReceivedCalls().Should().BeEmpty();
         _systemTeamSync.ReceivedCalls().Should().BeEmpty();
     }
@@ -754,6 +742,23 @@ public sealed class TeamRoleServiceTests : TeamsTestHarness
 
         var memberInDb = await TeamsDb.TeamMembers.AsNoTracking().FirstOrDefaultAsync(m => m.Id == member.Id, Xunit.TestContext.Current.CancellationToken);
         memberInDb!.LeftAt.Should().NotBeNull();
+        await _roleWrite.Received(1).RemoveAsync(TeamOwner.Of(team.Id), user.Id, user.Id, Arg.Any<CancellationToken>());
+    }
+
+    [HumansFact]
+    public async Task RevokeAllMembershipsAsync_RemovesTheirRolesOnEveryTeam()
+    {
+        var user = SeedUser("User");
+        var first = SeedTeam("First");
+        var second = SeedTeam("Second");
+        SeedMember(first, user);
+        SeedMember(second, user);
+        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+
+        await _service.RevokeAllMembershipsAsync(user.Id, Xunit.TestContext.Current.CancellationToken);
+
+        await _roleWrite.Received(1).RemoveAsync(TeamOwner.Of(first.Id), user.Id, user.Id, Arg.Any<CancellationToken>());
+        await _roleWrite.Received(1).RemoveAsync(TeamOwner.Of(second.Id), user.Id, user.Id, Arg.Any<CancellationToken>());
     }
 
     private TeamMember SeedMember(Team team, User user, TeamMemberRole role = TeamMemberRole.Member)

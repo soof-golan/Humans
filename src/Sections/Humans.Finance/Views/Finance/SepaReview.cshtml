@@ -33,12 +33,12 @@
             }
             else
             {
-                <span class="text-success" title="Expense docs and ledger purchases match."><i class="fa-solid fa-check"></i></span>
+                <span class="text-success" title="Expense lines and ledger purchases match."><i class="fa-solid fa-check"></i></span>
             }
 
         </text>;
         var linesTable = TableModel.For(Model.Lines)
-            .Human("Human", r => r.UserId, HumanLink.None)
+            .Human("Human", r => r.UserId)
             .Link("Account", r => r.SupplierAccountNum, r => Url.Action("CreditorStatement", new { accountNum = r.SupplierAccountNum }))
             .Column("Full name", r => r.CreditorName)
             .Column("IBAN", r => r.IbanMasked, o => o.Css("font-monospace text-nowrap"))

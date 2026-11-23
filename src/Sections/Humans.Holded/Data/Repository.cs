@@ -57,14 +57,10 @@ internal sealed class Repository(IDbContextFactory<HoldedDbContext> factory)
     }
 
     public async Task<IReadOnlyList<HoldedLedgerLine>> GetLedgerLinesByAccountNumAsync(
-        int accountNum, Instant? from = null, Instant? toExclusive = null, string? type = null,
-        CancellationToken ct = default)
+        int accountNum, CancellationToken ct = default)
     {
         await using var ctx = await factory.CreateDbContextAsync(ct);
         var q = ctx.HoldedLedgerLines.AsNoTracking().Where(l => l.AccountNum == accountNum);
-        if (from is { } f) q = q.Where(l => l.Date >= f);
-        if (toExclusive is { } t) q = q.Where(l => l.Date < t);
-        if (type is not null) q = q.Where(l => l.Type == type);
         return await q.ToListAsync(ct);
     }
 
@@ -86,31 +82,6 @@ internal sealed class Repository(IDbContextFactory<HoldedDbContext> factory)
             .GroupBy(l => l.AccountNum)
             .Select(g => new HoldedAccountTotals(g.Key, g.Sum(l => l.Debit), g.Sum(l => l.Credit), g.Count()))
             .ToListAsync(ct);
-    }
-
-    public async Task<IReadOnlyList<HoldedAccountTypeTotals>> GetAccountTypeTotalsAsync(
-        int fromAccount, int toAccount, CancellationToken ct = default)
-    {
-        await using var ctx = await factory.CreateDbContextAsync(ct);
-        return await ctx.HoldedLedgerLines.AsNoTracking()
-            .Where(l => l.AccountNum >= fromAccount && l.AccountNum <= toAccount)
-            .GroupBy(l => new { l.AccountNum, l.Type })
-            .Select(g => new HoldedAccountTypeTotals(
-                g.Key.AccountNum, g.Key.Type, g.Sum(l => l.Debit), g.Sum(l => l.Credit)))
-            .ToListAsync(ct);
-    }
-
-    public async Task<IReadOnlyDictionary<int, decimal>> GetSumsByAccountAsync(
-        IReadOnlyCollection<int> accounts, Instant from, Instant toExclusive, CancellationToken ct = default)
-    {
-        if (accounts.Count == 0) return new Dictionary<int, decimal>();
-        await using var ctx = await factory.CreateDbContextAsync(ct);
-        var numbers = accounts.Distinct().ToList();
-        return await ctx.HoldedLedgerLines.AsNoTracking()
-            .Where(l => numbers.Contains(l.AccountNum) && l.Date >= from && l.Date < toExclusive)
-            .GroupBy(l => l.AccountNum)
-            .Select(g => new { g.Key, Sum = g.Sum(l => l.Debit) - g.Sum(l => l.Credit) })
-            .ToDictionaryAsync(x => x.Key, x => x.Sum, ct);
     }
 
     public async Task<(int Lines, int Entries)> GetMirrorCountsAsync(CancellationToken ct = default)
@@ -279,6 +250,7 @@ internal sealed class Repository(IDbContextFactory<HoldedDbContext> factory)
             if (existing.TryGetValue(m.Id, out var cur))
             {
                 cur.Date = m.Date;
+                cur.BookedAt = m.BookedAt;
                 cur.Amount = m.Amount;
                 cur.Description = m.Description;
                 cur.Status = m.Status;
@@ -309,13 +281,14 @@ internal sealed class Repository(IDbContextFactory<HoldedDbContext> factory)
     }
 
     public async Task<HoldedSyncState> GetOrCreateSyncStateAsync(
-        HoldedSyncKind kind, CancellationToken ct = default)
+        HoldedSyncKind kind, string scope = "", CancellationToken ct = default)
     {
         await using var ctx = await factory.CreateDbContextAsync(ct);
-        var state = await ctx.HoldedSyncStates.AsNoTracking().FirstOrDefaultAsync(s => s.Kind == kind, ct);
+        var state = await ctx.HoldedSyncStates.AsNoTracking()
+            .FirstOrDefaultAsync(s => s.Kind == kind && s.Scope == scope, ct);
         if (state is not null) return state;
 
-        state = new HoldedSyncState { Kind = kind };
+        state = new HoldedSyncState { Kind = kind, Scope = scope };
         ctx.HoldedSyncStates.Add(state);
         await ctx.SaveChangesAsync(ct);
         return state;
@@ -324,7 +297,8 @@ internal sealed class Repository(IDbContextFactory<HoldedDbContext> factory)
     public async Task SaveSyncStateAsync(HoldedSyncState state, CancellationToken ct = default)
     {
         await using var ctx = await factory.CreateDbContextAsync(ct);
-        var existing = await ctx.HoldedSyncStates.FirstOrDefaultAsync(s => s.Kind == state.Kind, ct);
+        var existing = await ctx.HoldedSyncStates.FirstOrDefaultAsync(
+            s => s.Kind == state.Kind && s.Scope == state.Scope, ct);
         if (existing is null)
         {
             ctx.HoldedSyncStates.Add(state);

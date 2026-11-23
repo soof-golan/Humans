@@ -1,3 +1,4 @@
+using Humans.Users.Domain;
 using System.Globalization;
 using System.Resources;
 using System.Runtime.CompilerServices;
@@ -177,12 +178,12 @@ internal sealed class CachingUserService(
 
     /// <inheritdoc cref="IUserService.GetUserInfosAsync" />
     public async ValueTask<IReadOnlyDictionary<Guid, UserInfo>> GetUserInfosAsync(
-        IReadOnlyCollection<Guid> userIds, CancellationToken ct = default)
+        IEnumerable<Guid> userIds, CancellationToken ct = default)
     {
         // Warm first: a cold cache turns every requested id into a per-row load.
         await EnsureWarmedAsync(ct).ConfigureAwait(false);
 
-        var result = new Dictionary<Guid, UserInfo>(userIds.Count);
+        var result = new Dictionary<Guid, UserInfo>();
         foreach (var id in userIds.Distinct())
         {
             var info = await GetAsync(id, ct).ConfigureAwait(false);
@@ -211,9 +212,10 @@ internal sealed class CachingUserService(
         foreach (var id in ids)
         {
             if (cached.TryGetValue(id, out var info)
-                && !string.IsNullOrWhiteSpace(info.Profile?.BurnerName))
+                && info.Profile is not null && !info.IsGdprAnonymized
+                && !string.IsNullOrWhiteSpace(info.BurnerName))
             {
-                result[id] = new EntityName("User", info.Profile.BurnerName);
+                result[id] = new EntityName("User", info.BurnerName);
             }
         }
         return result;
@@ -242,7 +244,6 @@ internal sealed class CachingUserService(
                 return [
                     new HumanSearchResult(
                         UserId: byId.Id,
-                        ProfileId: byId.Profile.Id,
                         BurnerName: byId.BurnerName,
                         ProfilePictureUrl: byId.ProfilePictureUrl,
                         MatchField: SearchResources.GetString("Users_AdminHuman_UserId", CultureInfo.CurrentUICulture),
@@ -268,7 +269,6 @@ internal sealed class CachingUserService(
 
             results.Add(new HumanSearchResult(
                 UserId: u.Id,
-                ProfileId: u.Profile.Id,
                 BurnerName: u.BurnerName,
                 ProfilePictureUrl: u.ProfilePictureUrl,
                 MatchField: match.Field,
@@ -546,15 +546,14 @@ internal sealed class CachingUserService(
         });
 
     public Task<UserProfileLanguagesSaveResult> SaveProfileLanguagesAsync(
-        Guid profileId,
+        Guid userId,
         IReadOnlyList<ProfileLanguageInfo> languages,
         CancellationToken ct = default) =>
         MutateAsync(async () =>
         {
             var result = await WithInnerAsync(inner =>
-                inner.SaveProfileLanguagesAsync(profileId, languages, ct));
-            if (result.UserId is { } userId)
-                await RefreshEntryAsync(userId);
+                inner.SaveProfileLanguagesAsync(userId, languages, ct));
+            await RefreshEntryAsync(userId);
             return result;
         });
 
@@ -642,18 +641,6 @@ internal sealed class CachingUserService(
                 await RefreshEntryAsync(targetUserId);
             }
             return result;
-        });
-
-    public Task<int> DeleteUsersAsync(
-        IReadOnlyCollection<Guid> userIds, CancellationToken ct = default) =>
-        MutateAsync(async () =>
-        {
-            var deleted = await WithInnerAsync(inner => inner.DeleteUsersAsync(userIds, ct));
-            foreach (var userId in userIds)
-            {
-                DeleteKey(userId);
-            }
-            return deleted;
         });
 
     public Task ReassignAsync(

@@ -62,20 +62,24 @@ public class FinanceControllerTests
     {
         _users.GetUserInfoAsync(Ana, Arg.Any<CancellationToken>())
             .Returns(UserInfo.Create(new User { Id = Ana }, [], [], profile: null));
-        _expenses.GetReviewQueueAsync(Arg.Any<Guid>(), Arg.Any<bool>(), Arg.Any<CancellationToken>())
+        _expenses.GetReviewQueueAsync(Arg.Any<CancellationToken>())
             .Returns(Array.Empty<ExpenseReportDto>());
         _finance.GetExpenseReconAsync(Arg.Any<int?>(), Arg.Any<CancellationToken>())
             .Returns(ExpenseRecon.Unavailable(null, "never synced"));
         _finance.GetSepaTransfersAsync(Arg.Any<CancellationToken>())
             .Returns((Array.Empty<SepaPayoutTransferRow>(), (string?)null));
+        _connector.GetSepaPayoutsAsync(Arg.Any<int>(), Arg.Any<CancellationToken>())
+            .Returns((Array.Empty<SepaPayoutTransferRow>(), null, [], null, null));
     }
 
     private FinanceController MakeController() =>
-        new(_users, _finance, _connector, _holdedLedger, _expenses,
+        new(FixedOrgTimeZone.Madrid, _users, _finance, _connector, _holdedLedger, _expenses,
             new CashFlowService(_budget, Substitute.For<ITicketService>()),
-            new CreditorMatchService(_holdedLedger, _expenses),
-            new FinanceOverviewService(_holdedLedger, _finance, _expenses, _budget,
-                new CashFlowService(_budget, Substitute.For<ITicketService>()), Substitute.For<Humans.Pleo.Contracts.IPleoService>(), SystemClock.Instance),
+            new FinanceOverviewService(FixedOrgTimeZone.Madrid, _holdedLedger, _finance, _connector, _expenses, _budget,
+                new CashFlowService(_budget, Substitute.For<ITicketService>()), Substitute.For<Humans.Pleo.Contracts.IPleoService>(), Substitute.For<Humans.Stripe.Contracts.IStripeMirrorService>(),
+                Microsoft.Extensions.Options.Options.Create(new SepaOptions()),
+                Substitute.For<Humans.Finance.Data.IFinanceRepository>(), Substitute.For<Humans.AuditLog.Contracts.IAuditLogService>(),
+                SystemClock.Instance),
             TestPleo.Booking(), TestPleo.Runner(), SepaRunner,
             NullLogger<FinanceController>.Instance)
         {
@@ -498,7 +502,7 @@ public class FinanceControllerTests
         new(num, name, balance, balance is { } b ? Math.Max(0m, -b) : 0m, [], OpenDocumentCount: openDocs);
 
     private void NameThem(params (Guid Id, string Burner)[] people) =>
-        _users.GetUserInfosAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+        _users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(people.ToDictionary(p => p.Id, p => MakeUserInfo(p.Id, p.Burner))
                 as IReadOnlyDictionary<Guid, UserInfo>);
 
@@ -516,7 +520,7 @@ public class FinanceControllerTests
     public async Task Creditors_PropagatesBrowserCancellationDuringMemberNameLookup()
     {
         Accounts([Row(40000001, "Ana", 0m, Bound(Ana, 40000001))]);
-        _users.GetUserInfosAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+        _users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(call =>
             {
                 call.Arg<CancellationToken>().ThrowIfCancellationRequested();
@@ -672,7 +676,7 @@ public class FinanceControllerTests
     [HumansFact]
     public async Task Creditors_UnnamedMember_FallsBackToTheirId()
     {
-        _users.GetUserInfosAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+        _users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, UserInfo>() as IReadOnlyDictionary<Guid, UserInfo>);
         Accounts([Row(40000002, "x", -1m, Bound(Ana, 40000002))]);
 
@@ -850,6 +854,46 @@ public class FinanceControllerTests
     }
 
     [HumansFact]
+    public async Task CreditorStatement_ListsTheMembersUnbookedReportsTheMatchCardCounts()
+    {
+        _finance.GetCreditorLedgerAsync(40000002, Arg.Any<CancellationToken>())
+            .Returns(new CreditorLedger(40000002, 0m, 0m, []));
+        ExpenseReportDto Report(int? bookedTo, int days) => new()
+        {
+            Id = Guid.NewGuid(),
+            SubmitterUserId = Ana,
+            HoldedAccountNumber = 0,
+            BudgetCategoryId = null,
+            BudgetYearId = null,
+            Status = ExpenseReportStatus.Approved,
+            PayeeName = "Ana",
+            PayeeIban = "",
+            Total = 10m,
+            HoldedSupplierAccountNum = bookedTo,
+            CreatedAt = Instant.FromUtc(2026, 3, days, 0, 0),
+            UpdatedAt = Instant.FromUtc(2026, 3, days, 0, 0),
+            Lines = [],
+        };
+        var booked = Report(40000002, 1);
+        var unbooked = Report(null, 2);
+        var elsewhere = Report(40000009, 3);
+        _expenses.GetReviewQueueAsync(Arg.Any<CancellationToken>()).Returns([booked, unbooked, elsewhere]);
+        var member = new ExpenseReconMember(Ana, "Ana", 40000002, 0m, 0m, 0m, 0m, MissingLines: 1,
+            UnclaimedPurchaseCount: 0, [], [], ExpenseReconMemberStatus.Off, []);
+        var missing = new ExpenseReconLine(unbooked.Id, null, Ana, "Ana", "d", 10m, new LocalDate(2026, 3, 2), "",
+            ExpenseReconLineStatus.Missing, null, null, null, null, [], 0m);
+        _finance.GetExpenseReconAsync(null, Arg.Any<CancellationToken>()).Returns(new ExpenseReconReport(null,
+            Instant.FromUtc(2026, 3, 4, 0, 0), null, [], [missing], [], [member], new ExpenseReconTotals(0, 0, 0, 0, 0, 0m, 0, 0)));
+
+        var model = (await MakeControllerWithHttpContext(Ana).CreditorStatement(40000002))
+            .Should().BeOfType<ViewResult>().Subject.Model.Should().BeOfType<CreditorStatementVm>().Subject;
+
+        model.Match!.MissingLines.Should().Be(1);
+        model.ExpenseReports.Should().Equal(unbooked, booked);
+        await _expenses.Received(1).GetReviewQueueAsync(Arg.Any<CancellationToken>());
+    }
+
+    [HumansFact]
     public async Task CreditorStatement_MemberOwingTheOrganisation_ShowsNegativeBalance()
     {
         _finance.GetCreditorLedgerAsync(40000002, Arg.Any<CancellationToken>())
@@ -926,7 +970,7 @@ public class FinanceControllerTests
     {
         _finance.GetCreditorLedgerAsync(40000002, Arg.Any<CancellationToken>())
             .Returns(new CreditorLedger(40000002, 0m, 0m, []));
-        _expenses.GetReviewQueueAsync(Ana, true, Arg.Any<CancellationToken>()).Returns(
+        _expenses.GetReviewQueueAsync(Arg.Any<CancellationToken>()).Returns(
         [
             Report(40000002, Instant.FromUtc(2026, 3, 1, 0, 0)),
             Report(40000009, Instant.FromUtc(2026, 3, 5, 0, 0)),
@@ -990,7 +1034,7 @@ public class FinanceControllerTests
         _connector.GetSepaPayoutsAsync(Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns((
             new List<SepaPayoutTransferRow> { Transfer(Guid.NewGuid(), "f.xml", Stamp(1), Ana, Ana, 40000002) },
             null, [], null, null));
-        _users.GetUserInfosAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+        _users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(call =>
             {
                 call.Arg<CancellationToken>().ThrowIfCancellationRequested();
@@ -1354,6 +1398,7 @@ public class FinanceControllerTests
         var urls = Substitute.For<IUrlHelperFactory>();
         urls.GetUrlHelper(Arg.Any<ActionContext>()).Returns(url);
         builder.Services.AddSingleton(urls);
+        builder.Services.AddSingleton<Humans.Base.Interfaces.IOrgTimeZone>(FixedOrgTimeZone.Madrid);
         await using var app = builder.Build();
         using var scope = app.Services.CreateScope();
         var services = scope.ServiceProvider;

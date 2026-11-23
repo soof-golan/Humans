@@ -1,5 +1,5 @@
 using Humans.Governance.Contracts;
-using Humans.GoogleIntegration.Contracts;
+using Humans.Google.Contracts;
 using AwesomeAssertions;
 using Humans.AuditLog.Contracts;
 using Humans.Email.Contracts;
@@ -68,6 +68,23 @@ public class SurveyServiceTests
         var audience = CreateAudience(ownerLogger);
         return new SurveyService(ownerRepo, _audit, _clock, ownerLogger, _userService, audience,
             CreateInvitationDelivery(ownerRepo, audience), _tokenProvider, _translation, _fileStorage);
+    }
+
+    private SurveyResponseService CreateResponses(
+        ILogger<SurveyResponseService>? logger = null, ISurveyRepository? repository = null)
+    {
+        var ownerRepo = repository ?? _repo;
+        return new SurveyResponseService(ownerRepo, CreateService(repository: ownerRepo), CreateAudience(), _tokenProvider,
+            _userService, _clock, logger ?? NullLogger<SurveyResponseService>.Instance);
+    }
+
+    private SurveyInvitationDelivery CreateInvitations(ILogger? audienceLogger = null, ISurveyRepository? repository = null) =>
+        CreateInvitationDelivery(repository ?? _repo, CreateAudience(audienceLogger));
+
+    private SurveyResultsService CreateResults(ISurveyRepository? repository = null)
+    {
+        var ownerRepo = repository ?? _repo;
+        return new SurveyResultsService(ownerRepo, CreateService(repository: ownerRepo), _audit, _userService);
     }
 
     private SurveyAudience CreateAudience(ILogger? logger = null) =>
@@ -237,7 +254,7 @@ public class SurveyServiceTests
         _repo.GetByIdAsync(survey.Id, Arg.Any<CancellationToken>()).Returns(survey);
         _repo.GetInvitationsAsync(survey.Id, Arg.Any<CancellationToken>()).Returns([invitation]);
         _teamService.GetTeamAsync(teamId, Arg.Any<CancellationToken>()).Returns(TeamWith(teamId, userId));
-        _userService.GetUserInfosAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+        _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(new Dictionary<Guid, UserInfo>
             {
                 [userId] = UserInfoWithName(userId, string.Empty, string.Empty) with { IdentityEmailColumn = "human@example.org" }
@@ -273,10 +290,11 @@ public class SurveyServiceTests
                 return Task.CompletedTask;
             });
         var service = CreateService();
+        var invitations = CreateInvitations();
 
-        (await service.SendInvitesAsync(survey.Id, Guid.NewGuid(), ct)).Failed.Should().Be(1);
+        (await invitations.SendInvitesAsync(survey.Id, Guid.NewGuid(), ct)).Failed.Should().Be(1);
         invitation.SentAt.Should().BeNull();
-        (await service.SendInvitesAsync(survey.Id, Guid.NewGuid(), ct)).EmailsQueued.Should().Be(1);
+        (await invitations.SendInvitesAsync(survey.Id, Guid.NewGuid(), ct)).EmailsQueued.Should().Be(1);
 
         attempts.Should().HaveCount(2);
         attempts[0].DeliveryId.Should().NotBeNull();
@@ -284,7 +302,7 @@ public class SurveyServiceTests
         attempts[0].DeliveryId.Should().NotBe(invitation.Id);
         deliveries.Should().ContainSingle();
         invitation.SentAt.Should().NotBeNull();
-        (await service.SendInvitesAsync(survey.Id, Guid.NewGuid(), ct)).InvitationsCreated.Should().Be(0);
+        (await invitations.SendInvitesAsync(survey.Id, Guid.NewGuid(), ct)).InvitationsProcessed.Should().Be(0);
         attempts.Should().HaveCount(2);
 
         invitation.SentAt = _clock.GetCurrentInstant() - Duration.FromDays(8);
@@ -436,6 +454,67 @@ public class SurveyServiceTests
         image.Label.Resolve("en", "en").Should().Be("Fire risk");
         await _fileStorage.Received(1).SaveAsync(
             image.StoragePath, content, Arg.Any<CancellationToken>());
+    }
+
+    [HumansTheory]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    public async Task Authoring_rejects_duplicate_question_or_option_identities(bool questions, bool update)
+    {
+        var repeatedId = Guid.NewGuid();
+        var first = questions
+            ? Q("First", SurveyQuestionType.ShortText, 1, 0) with { Id = repeatedId }
+            : Q("First", SurveyQuestionType.SingleChoice, 1, 0, Opt("a", "A", 0) with { Id = repeatedId });
+        var second = questions
+            ? Q("Second", SurveyQuestionType.ShortText, 1, 1) with { Id = repeatedId }
+            : Q("Second", SurveyQuestionType.SingleChoice, 1, 1, Opt("b", "B", 0) with { Id = repeatedId });
+        var input = Input(first, second);
+        var existing = SurveyWith(SurveyStatus.Draft, null, null);
+        _repo.GetByIdAsync(existing.Id, Arg.Any<CancellationToken>()).Returns(existing);
+        var service = CreateService();
+
+        var result = update
+            ? await service.UpdateAsync(existing.Id, input, SurveysAdmin(Guid.NewGuid()), TestContext.Current.CancellationToken)
+            : await service.CreateAsync(input, Guid.NewGuid(), TestContext.Current.CancellationToken);
+
+        result.Succeeded.Should().BeFalse();
+        result.Error!.Key.Should().Be("Surveys_Validation_DuplicateItem");
+        await _repo.DidNotReceive().AddAsync(Arg.Any<Survey>(), Arg.Any<CancellationToken>());
+        await _repo.DidNotReceive().UpdateAsync(Arg.Any<Survey>(), Arg.Any<CancellationToken>());
+    }
+
+    [HumansTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task UpdateAsync_rejects_repeated_information_image_identities(bool acrossQuestions)
+    {
+        var existing = SurveyWith(SurveyStatus.Draft, null, null);
+        var questionId = Guid.NewGuid();
+        var image = new SurveyInformationImage(Guid.NewGuid(), "uploads/surveys/image.png", "image/png", "image.png", L("Image"), L("Description"));
+        existing.Questions = [new SurveyQuestion
+        {
+            Id = questionId, SurveyId = existing.Id, Type = SurveyQuestionType.Information,
+            HelpText = L("Context"), InformationImages = [image],
+        }];
+        _repo.GetByIdAsync(existing.Id, Arg.Any<CancellationToken>()).Returns(existing);
+        var retained = new InformationImageInput(image.Id, image.Label, image.AltText);
+        var first = Q("Context", SurveyQuestionType.Information, 1, 0) with
+        {
+            Id = questionId,
+            InformationImages = acrossQuestions ? [retained] : [retained, retained],
+        };
+        var input = acrossQuestions
+            ? Input(first, Q("More context", SurveyQuestionType.Information, 1, 1) with { InformationImages = [retained] })
+            : Input(first);
+
+        var result = await CreateService().UpdateAsync(existing.Id, input, SurveysAdmin(Guid.NewGuid()), TestContext.Current.CancellationToken);
+
+        result.Succeeded.Should().BeFalse();
+        result.Error!.Key.Should().Be("Surveys_Validation_DuplicateItem");
+        await _repo.DidNotReceive().UpdateAsync(Arg.Any<Survey>(), Arg.Any<CancellationToken>());
+        await _fileStorage.DidNotReceive().DeleteAsync(image.StoragePath, Arg.Any<CancellationToken>());
     }
 
     [HumansTheory]
@@ -1244,14 +1323,17 @@ public class SurveyServiceTests
             .Returns(ci => Task.FromResult<IReadOnlyList<string>>(
                 ci.Arg<IReadOnlyList<string>>().Select(t => ci.ArgAt<string>(2) + ":" + t).ToList()));
 
-    [HumansFact]
-    public async Task PreFillTranslationsAsync_fills_only_blank_cultures_and_never_overwrites()
+    [HumansTheory]
+    [InlineData("en", "es")]
+    [InlineData("EN", "es")]
+    [InlineData("en", "ES")]
+    public async Task PreFillTranslationsAsync_fills_only_blank_cultures_and_never_overwrites(string sourceKey, string targetKey)
     {
         var survey = SurveyWith(SurveyStatus.Draft, null, null);
         survey.Title = new LocalizedText(new Dictionary<string, string>(StringComparer.Ordinal)
         {
-            ["en"] = "Hello",
-            ["es"] = "Hola", // authored — must survive untouched
+            [sourceKey] = "Hello",
+            [targetKey] = "Hola", // authored — must survive untouched
         });
         var questionId = Guid.NewGuid();
         survey.Questions = new List<SurveyQuestion>
@@ -1411,7 +1493,7 @@ public class SurveyServiceTests
             shiftParticipants ? SurveyAudienceType.ShiftParticipants : SurveyAudienceType.AllActiveMembers, null);
         _repo.GetByIdAsync(survey.Id, Arg.Any<CancellationToken>()).Returns(survey);
 
-        var count = await CreateService().PreviewAudienceCountAsync(survey.Id, TestContext.Current.CancellationToken);
+        var count = await CreateInvitations().PreviewAudienceCountAsync(survey.Id, TestContext.Current.CancellationToken);
 
         count.Should().Be(1);
         if (shiftParticipants) requestedShiftIds.Should().Equal(active.Id);
@@ -1425,13 +1507,10 @@ public class SurveyServiceTests
     private UserInfo Asociado(Guid id, MembershipTier tier = MembershipTier.Asociado)
     {
         _tiers[id] = tier;
-        var profile = UserFixtures.Profile(
-            burnerName: "Voter",
-            firstName: "Eligible",
-            lastName: "Human");
+        var profile = UserFixtures.Profile();
         return new UserInfo(
             Id: id,
-            BurnerName: profile.BurnerName,
+            BurnerName: "Voter",
             IsGdprAnonymized: false,
             PreferredLanguage: "en",
             FallbackPictureUrl: null,
@@ -1473,10 +1552,10 @@ public class SurveyServiceTests
         _repo.GetInvitationsAsync(survey.Id, Arg.Any<CancellationToken>())
             .Returns([new SurveyInvitation { Id = Guid.NewGuid(), SurveyId = survey.Id,
                 UserId = alreadyInvited, SentAt = _clock.GetCurrentInstant() }]);
-        _userService.GetUserInfosAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+        _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, UserInfo>());
 
-        var count = await CreateService().PreviewAudienceCountAsync(survey.Id, TestContext.Current.CancellationToken);
+        var count = await CreateInvitations().PreviewAudienceCountAsync(survey.Id, TestContext.Current.CancellationToken);
 
         count.Should().Be(2);
     }
@@ -1495,10 +1574,10 @@ public class SurveyServiceTests
         _repo.GetInvitationsAsync(survey.Id, Arg.Any<CancellationToken>())
             .Returns([new SurveyInvitation { Id = Guid.NewGuid(), SurveyId = survey.Id,
                 UserId = archived, SentAt = _clock.GetCurrentInstant() }]);
-        _userService.GetUserInfosAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+        _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, UserInfo> { [archived] = Asociado(survivor) });
 
-        var count = await CreateService().PreviewAudienceCountAsync(survey.Id, TestContext.Current.CancellationToken);
+        var count = await CreateInvitations().PreviewAudienceCountAsync(survey.Id, TestContext.Current.CancellationToken);
 
         count.Should().Be(1);
     }
@@ -1510,7 +1589,7 @@ public class SurveyServiceTests
         _repo.GetByIdAsync(survey.Id, Arg.Any<CancellationToken>()).Returns(survey);
         var logger = new CapturingLogger<SurveyService>();
 
-        var count = await CreateService(logger).PreviewAudienceCountAsync(survey.Id, TestContext.Current.CancellationToken);
+        var count = await CreateInvitations(logger).PreviewAudienceCountAsync(survey.Id, TestContext.Current.CancellationToken);
 
         count.Should().Be(0);
         var entry = logger.Entries.Should().ContainSingle().Subject;
@@ -1532,7 +1611,7 @@ public class SurveyServiceTests
             UserWithLastLogin(Guid.NewGuid(), null),                           // never logged in → excluded
         });
 
-        var count = await CreateService().PreviewAudienceCountAsync(survey.Id, TestContext.Current.CancellationToken);
+        var count = await CreateInvitations().PreviewAudienceCountAsync(survey.Id, TestContext.Current.CancellationToken);
 
         count.Should().Be(2);
     }
@@ -1554,7 +1633,7 @@ public class SurveyServiceTests
             UserWithLastLogin(Guid.NewGuid(), recentLogin, UserState.AdminSuspended), // status wall → excluded
         });
 
-        var count = await CreateService().PreviewAudienceCountAsync(survey.Id, TestContext.Current.CancellationToken);
+        var count = await CreateInvitations().PreviewAudienceCountAsync(survey.Id, TestContext.Current.CancellationToken);
 
         count.Should().Be(3);
     }
@@ -1567,7 +1646,7 @@ public class SurveyServiceTests
         _userService.GetAllUserInfosAsync(Arg.Any<CancellationToken>())
             .Returns(new List<UserInfo> { UserWithLastLogin(Guid.NewGuid(), Instant.FromUtc(2026, 6, 1, 0, 0)) });
 
-        var count = await CreateService().PreviewAudienceCountAsync(survey.Id, TestContext.Current.CancellationToken);
+        var count = await CreateInvitations().PreviewAudienceCountAsync(survey.Id, TestContext.Current.CancellationToken);
 
         count.Should().Be(0);
     }
@@ -1586,13 +1665,13 @@ public class SurveyServiceTests
             UserWithLastLogin(never, null),
         });
 
-        _userService.GetUserInfosAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+        _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(
                 new Dictionary<Guid, UserInfo> { [recent] = UserInfoWithName(recent, string.Empty, string.Empty) with { IdentityEmailColumn = "recent@example.org" }, [stale] = UserInfoWithName(stale, string.Empty, string.Empty) with { IdentityEmailColumn = "stale@example.org" }, [never] = UserInfoWithName(never, string.Empty, string.Empty) with { IdentityEmailColumn = "never@example.org" } }));
 
-        var result = await CreateService().SendInvitesAsync(survey.Id, Guid.NewGuid(), TestContext.Current.CancellationToken);
+        var result = await CreateInvitations().SendInvitesAsync(survey.Id, Guid.NewGuid(), TestContext.Current.CancellationToken);
 
-        result.InvitationsCreated.Should().Be(1);
+        result.InvitationsProcessed.Should().Be(1);
         result.EmailsQueued.Should().Be(1);
         await _repo.Received(1).AddInvitationAndSaveAsync(Arg.Is<SurveyInvitation>(i => i.UserId == recent), Arg.Any<CancellationToken>());
         await _repo.DidNotReceive().AddInvitationAndSaveAsync(Arg.Is<SurveyInvitation>(i => i.UserId == stale), Arg.Any<CancellationToken>());
@@ -1619,14 +1698,14 @@ public class SurveyServiceTests
             [c] = UserInfoWithName(c, string.Empty, string.Empty) with { IdentityEmailColumn = "c@example.org" },
             [blank] = UserInfoWithName(blank, string.Empty, string.Empty) with { IdentityEmailColumn = " \t " }
         };
-        _userService.GetUserInfosAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+        _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(call => new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(
-                users.Where(kv => call.Arg<IReadOnlyCollection<Guid>>().Contains(kv.Key))
+                users.Where(kv => call.Arg<IEnumerable<Guid>>().Contains(kv.Key))
                     .ToDictionary(kv => kv.Key, kv => kv.Value)));
 
-        var result = await CreateService().SendInvitesAsync(survey.Id, Guid.NewGuid(), TestContext.Current.CancellationToken);
+        var result = await CreateInvitations().SendInvitesAsync(survey.Id, Guid.NewGuid(), TestContext.Current.CancellationToken);
 
-        result.InvitationsCreated.Should().Be(2);
+        result.InvitationsProcessed.Should().Be(2);
         result.EmailsQueued.Should().Be(2);
         result.Failed.Should().Be(0);
         await _repo.Received(2).AddInvitationAndSaveAsync(Arg.Any<SurveyInvitation>(), Arg.Any<CancellationToken>());
@@ -1657,14 +1736,14 @@ public class SurveyServiceTests
             .Returns([participation]);
 
         _userService.GetUserInfosAsync(
-                Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+                Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(
                 new Dictionary<Guid, UserInfo> { [userId] = UserInfoWithName(userId, string.Empty, string.Empty) with { IdentityEmailColumn = "human@example.org" } }));
 
-        var result = await CreateService().SendInvitesAsync(
+        var result = await CreateInvitations().SendInvitesAsync(
             survey.Id, Guid.NewGuid(), TestContext.Current.CancellationToken);
 
-        result.InvitationsCreated.Should().Be(1);
+        result.InvitationsProcessed.Should().Be(1);
         await _repo.Received(1).UpdateInvitationStatusAsync(
             participation.Id, EmailOutboxStatus.Queued, _clock.GetCurrentInstant(),
             Arg.Any<CancellationToken>());
@@ -1701,17 +1780,18 @@ public class SurveyServiceTests
         var user = UserInfoWithName(userId, "Completed", "Human") with { IdentityEmailColumn = "completed@example.org" };
         var users = new Dictionary<Guid, UserInfo> { [userId] = user };
         users[storedUserId] = user;
-        _userService.GetUserInfosAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+        _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(call => new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(
-                users.Where(pair => call.Arg<IReadOnlyCollection<Guid>>().Contains(pair.Key))
+                users.Where(pair => call.Arg<IEnumerable<Guid>>().Contains(pair.Key))
                     .ToDictionary(pair => pair.Key, pair => pair.Value)));
         var service = CreateService();
-        (await service.PreviewAudienceCountAsync(survey.Id, TestContext.Current.CancellationToken)).Should().Be(0);
+        var invitations = CreateInvitations();
+        (await invitations.PreviewAudienceCountAsync(survey.Id, TestContext.Current.CancellationToken)).Should().Be(0);
 
-        var result = await service.SendInvitesAsync(
+        var result = await invitations.SendInvitesAsync(
             survey.Id, Guid.NewGuid(), TestContext.Current.CancellationToken);
 
-        result.InvitationsCreated.Should().Be(0);
+        result.InvitationsProcessed.Should().Be(0);
         result.EmailsQueued.Should().Be(0);
         await _repo.DidNotReceive().AddInvitationAndSaveAsync(Arg.Any<SurveyInvitation>(), Arg.Any<CancellationToken>());
         participation.SentAt.Should().BeNull();
@@ -1749,14 +1829,14 @@ public class SurveyServiceTests
             .Returns(TeamWith(teamId, userId));
 
         _userService.GetUserInfosAsync(
-                Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+                Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(
                 new Dictionary<Guid, UserInfo>
                 {
                     [userId] = UserInfoWithName(userId, "Étincelle", "fr") with { IdentityEmailColumn = "human@example.org" },
                 }));
 
-        await CreateService().SendInvitesAsync(
+        await CreateInvitations().SendInvitesAsync(
             survey.Id, Guid.NewGuid(), TestContext.Current.CancellationToken);
 
         await _emailService.Received(1).SendAsync(
@@ -1792,14 +1872,14 @@ public class SurveyServiceTests
             .Returns(TeamWith(teamId, userId));
 
         _userService.GetUserInfosAsync(
-                Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+                Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(
                 new Dictionary<Guid, UserInfo>
                 {
                     [userId] = UserInfoWithName(userId, "Étincelle", "fr") with { IdentityEmailColumn = "human@example.org" },
                 }));
 
-        await CreateService().SendInvitesAsync(
+        await CreateInvitations().SendInvitesAsync(
             survey.Id, Guid.NewGuid(), TestContext.Current.CancellationToken);
 
         await _emailService.Received(1).SendAsync(
@@ -1840,7 +1920,7 @@ public class SurveyServiceTests
         await db.SaveChangesAsync(ct);
         _teamService.GetTeamAsync(teamId, Arg.Any<CancellationToken>()).Returns(TeamWith(teamId, userId));
 
-        _userService.GetUserInfosAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+        _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(new Dictionary<Guid, UserInfo> { [userId] = UserInfoWithName(userId, string.Empty, string.Empty) with { IdentityEmailColumn = "human@example.org" } }));
         var fail = true;
         _tokenProvider.Create(Arg.Any<Guid>()).Returns(_ => preparationFails && fail
@@ -1854,8 +1934,9 @@ public class SurveyServiceTests
                 if (fail) throw new InvalidOperationException("outbox unavailable");
             });
         var service = CreateService(repository: repo);
+        var invitations = CreateInvitations(repository: repo);
 
-        var first = await service.SendInvitesAsync(survey.Id, Guid.NewGuid(), ct);
+        var first = await invitations.SendInvitesAsync(survey.Id, Guid.NewGuid(), ct);
         first.Failed.Should().Be(1);
         var unsent = (await repo.GetInvitationsAsync(survey.Id, ct)).Should().ContainSingle().Subject;
         unsent.SentAt.Should().BeNull();
@@ -1863,14 +1944,14 @@ public class SurveyServiceTests
         if (existingParticipation) unsent.Id.Should().Be(participationId);
 
         fail = false;
-        var retry = await service.SendInvitesAsync(survey.Id, Guid.NewGuid(), ct);
+        var retry = await invitations.SendInvitesAsync(survey.Id, Guid.NewGuid(), ct);
         retry.EmailsQueued.Should().Be(1);
         retry.Failed.Should().Be(0);
         var sent = (await repo.GetInvitationsAsync(survey.Id, ct)).Should().ContainSingle().Subject;
         sent.Id.Should().Be(unsent.Id);
         sent.SentAt.Should().Be(_clock.GetCurrentInstant());
         sent.LatestEmailStatus.Should().Be(EmailOutboxStatus.Queued);
-        (await service.SendInvitesAsync(survey.Id, Guid.NewGuid(), ct)).InvitationsCreated.Should().Be(0);
+        (await invitations.SendInvitesAsync(survey.Id, Guid.NewGuid(), ct)).InvitationsProcessed.Should().Be(0);
     }
 
     [HumansTheory]
@@ -1884,7 +1965,7 @@ public class SurveyServiceTests
         _repo.GetByIdAsync(survey.Id, Arg.Any<CancellationToken>()).Returns(survey);
         _teamService.GetTeamAsync(teamId, Arg.Any<CancellationToken>()).Returns(TeamWith(teamId, b, c));
 
-        _userService.GetUserInfosAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+        _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(
                 new Dictionary<Guid, UserInfo> { [b] = UserInfoWithName(b, string.Empty, string.Empty) with { IdentityEmailColumn = "b@example.org" }, [c] = UserInfoWithName(c, string.Empty, string.Empty) with { IdentityEmailColumn = "c@example.org" } }));
         var calls = 0;
@@ -1895,15 +1976,16 @@ public class SurveyServiceTests
             _emailService.SendAsync(Arg.Any<EmailMessage>(), Arg.Any<CancellationToken>())
                 .Returns(_ => calls++ == 0 ? throw new InvalidOperationException("boom") : Task.CompletedTask);
 
-        var result = await CreateService().SendInvitesAsync(survey.Id, Guid.NewGuid(), TestContext.Current.CancellationToken);
+        var result = await CreateInvitations().SendInvitesAsync(survey.Id, Guid.NewGuid(), TestContext.Current.CancellationToken);
 
-        result.InvitationsCreated.Should().Be(2);
+        result.InvitationsProcessed.Should().Be(2);
         result.EmailsQueued.Should().Be(1);
         result.Failed.Should().Be(1);
         await _repo.Received(1).UpdateInvitationStatusAsync(
             Arg.Any<Guid>(), EmailOutboxStatus.Failed, Arg.Any<Instant>(), Arg.Any<CancellationToken>());
         await _audit.Received(1).LogAsync(
-            SurveysAuditActions.SurveyInvitesSent, "Survey", survey.Id, Arg.Any<string>(), Arg.Any<Guid>());
+            SurveysAuditActions.SurveyInvitesSent, "Survey", survey.Id,
+            "Processed 2 invitation(s); 1 email(s) queued, 1 failed.", Arg.Any<Guid>());
     }
 
     [HumansTheory]
@@ -1917,7 +1999,7 @@ public class SurveyServiceTests
         _repo.GetByIdAsync(survey.Id, Arg.Any<CancellationToken>()).Returns(survey);
         _teamService.GetTeamAsync(teamId, Arg.Any<CancellationToken>()).Returns(TeamWith(teamId, first, second));
 
-        _userService.GetUserInfosAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+        _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(new Dictionary<Guid, UserInfo> { [first] = UserInfoWithName(first, string.Empty, string.Empty) with { IdentityEmailColumn = "first@example.org" }, [second] = UserInfoWithName(second, string.Empty, string.Empty) with { IdentityEmailColumn = "second@example.org" } }));
         using var request = new CancellationTokenSource();
         _repo.AddInvitationAndSaveAsync(Arg.Any<SurveyInvitation>(), Arg.Any<CancellationToken>())
@@ -1943,9 +2025,9 @@ public class SurveyServiceTests
             return Task.CompletedTask;
         });
 
-        var result = await CreateService().SendInvitesAsync(survey.Id, Guid.NewGuid(), request.Token);
+        var result = await CreateInvitations().SendInvitesAsync(survey.Id, Guid.NewGuid(), request.Token);
 
-        result.InvitationsCreated.Should().Be(2);
+        result.InvitationsProcessed.Should().Be(2);
         result.EmailsQueued.Should().Be(2);
         result.Failed.Should().Be(0);
         await _emailService.Received(1).SendAsync(Arg.Is<EmailMessage>(m => m.RecipientEmail == "first@example.org"), CancellationToken.None);
@@ -1962,12 +2044,12 @@ public class SurveyServiceTests
         _repo.GetByIdAsync(survey.Id, Arg.Any<CancellationToken>()).Returns(survey);
         _teamService.GetTeamAsync(teamId, Arg.Any<CancellationToken>()).Returns(TeamWith(teamId, userId));
 
-        _userService.GetUserInfosAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+        _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(new Dictionary<Guid, UserInfo> { [userId] = UserInfoWithName(userId, string.Empty, string.Empty) with { IdentityEmailColumn = "u@example.org" } }));
         using var aborted = new CancellationTokenSource();
         await aborted.CancelAsync();
 
-        var act = () => CreateService().SendInvitesAsync(survey.Id, Guid.NewGuid(), aborted.Token);
+        var act = () => CreateInvitations().SendInvitesAsync(survey.Id, Guid.NewGuid(), aborted.Token);
 
         await act.Should().ThrowAsync<OperationCanceledException>();
         await _repo.DidNotReceive().AddInvitationAndSaveAsync(Arg.Any<SurveyInvitation>(), Arg.Any<CancellationToken>());
@@ -1982,7 +2064,7 @@ public class SurveyServiceTests
         var survey = SurveyWith(SurveyStatus.Draft, SurveyAudienceType.Team, Guid.NewGuid());
         _repo.GetByIdAsync(survey.Id, Arg.Any<CancellationToken>()).Returns(survey);
 
-        var result = await CreateService().SendInvitesAsync(survey.Id, Guid.NewGuid(), TestContext.Current.CancellationToken);
+        var result = await CreateInvitations().SendInvitesAsync(survey.Id, Guid.NewGuid(), TestContext.Current.CancellationToken);
 
         result.Succeeded.Should().BeFalse();
         result.Refusal.Should().Be("Invitations can only be sent for an Open survey.");
@@ -1994,7 +2076,7 @@ public class SurveyServiceTests
         var survey = SurveyWith(SurveyStatus.Open, null, null);
         _repo.GetByIdAsync(survey.Id, Arg.Any<CancellationToken>()).Returns(survey);
 
-        var result = await CreateService().SendInvitesAsync(survey.Id, Guid.NewGuid(), TestContext.Current.CancellationToken);
+        var result = await CreateInvitations().SendInvitesAsync(survey.Id, Guid.NewGuid(), TestContext.Current.CancellationToken);
 
         result.Succeeded.Should().BeFalse();
         result.Refusal.Should().Be("Survey has no audience to invite.");
@@ -2006,7 +2088,7 @@ public class SurveyServiceTests
         var survey = SurveyWith(SurveyStatus.Open, SurveyAudienceType.Team, null);
         _repo.GetByIdAsync(survey.Id, Arg.Any<CancellationToken>()).Returns(survey);
 
-        var result = await CreateService().SendInvitesAsync(
+        var result = await CreateInvitations().SendInvitesAsync(
             survey.Id, Guid.NewGuid(), TestContext.Current.CancellationToken);
 
         result.Succeeded.Should().BeFalse();
@@ -2033,7 +2115,7 @@ public class SurveyServiceTests
             .Returns(new List<SurveyInvitation> { inv });
         _repo.GetByIdAsync(survey.Id, Arg.Any<CancellationToken>()).Returns(survey);
 
-        _userService.GetUserInfosAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+        _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(
                 new Dictionary<Guid, UserInfo> { [userId] = UserInfoWithName(userId, "Sparkle") with { IdentityEmailColumn = "u@example.org" } }));
 
@@ -2082,7 +2164,7 @@ public class SurveyServiceTests
             .Returns(invitations);
         _repo.GetByIdAsync(survey.Id, Arg.Any<CancellationToken>()).Returns(survey);
 
-        _userService.GetUserInfosAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+        _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(new Dictionary<Guid, UserInfo>
             {
                 [firstUser] = UserInfoWithName(firstUser, "First") with { PreferredLanguage = preferredCulture!, IdentityEmailColumn = "first@example.org" },
@@ -2124,7 +2206,7 @@ public class SurveyServiceTests
             .Returns(new List<SurveyInvitation> { inv });
         _repo.GetByIdAsync(survey.Id, Arg.Any<CancellationToken>()).Returns(survey);
 
-        _userService.GetUserInfosAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+        _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(
                 new Dictionary<Guid, UserInfo> { [userId] = UserInfoWithName(userId, "Sparkle") with { IdentityEmailColumn = "u@example.org" } }));
 
@@ -2155,7 +2237,7 @@ public class SurveyServiceTests
             .Returns(new List<SurveyInvitation> { inv });
         _repo.GetByIdAsync(survey.Id, Arg.Any<CancellationToken>()).Returns(survey);
 
-        _userService.GetUserInfosAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+        _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(
                 new Dictionary<Guid, UserInfo> { [userId] = UserInfoWithName(userId, "Sparkle") with { IdentityEmailColumn = "u@example.org" } }));
 
@@ -2199,7 +2281,7 @@ public class SurveyServiceTests
             .Returns(new List<SurveyInvitation> { inv });
         _repo.GetByIdAsync(survey.Id, Arg.Any<CancellationToken>()).Returns(survey);
 
-        _userService.GetUserInfosAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+        _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(userExists
                 ? new Dictionary<Guid, UserInfo> { [userId] = UserInfoWithName(userId, "Tester") with { IdentityEmailColumn = email } }
                 : new Dictionary<Guid, UserInfo>()));
@@ -2209,6 +2291,75 @@ public class SurveyServiceTests
         count.Should().Be(0);
         await _emailService.DidNotReceive().SendAsync(Arg.Any<EmailMessage>(), Arg.Any<CancellationToken>());
         await _repo.DidNotReceive().SetReminderSentAsync(Arg.Any<Guid>(), Arg.Any<Instant>(), Arg.Any<CancellationToken>());
+    }
+
+    public enum ReminderShutdownStage { Metadata, AfterMetadata, AfterEnqueue, EnqueueFailure, StampFailure, EarlierFailure }
+
+    [HumansTheory]
+    [InlineData(ReminderShutdownStage.Metadata)]
+    [InlineData(ReminderShutdownStage.AfterMetadata)]
+    [InlineData(ReminderShutdownStage.AfterEnqueue)]
+    [InlineData(ReminderShutdownStage.EnqueueFailure)]
+    [InlineData(ReminderShutdownStage.StampFailure)]
+    [InlineData(ReminderShutdownStage.EarlierFailure)]
+    public async Task ReminderShutdown_FinishesStartedDeliveryAndAuditsPartialResults(ReminderShutdownStage stage)
+    {
+        using var shutdown = new CancellationTokenSource();
+        var now = _clock.GetCurrentInstant();
+        var survey = SurveyWith(SurveyStatus.Open, SurveyAudienceType.Team, Guid.NewGuid());
+        var first = new SurveyInvitation { Id = Guid.NewGuid(), SurveyId = survey.Id, UserId = Guid.NewGuid() };
+        var second = new SurveyInvitation { Id = Guid.NewGuid(), SurveyId = survey.Id, UserId = Guid.NewGuid() };
+        _repo.GetInvitationsDueForReminderAsync(Arg.Any<Instant>(), shutdown.Token).Returns([first, second]);
+        _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), shutdown.Token)
+            .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(new Dictionary<Guid, UserInfo>
+            {
+                [first.UserId] = UserInfoWithName(first.UserId, "First") with { IdentityEmailColumn = "first@example.org" },
+                [second.UserId] = UserInfoWithName(second.UserId, "Second") with { IdentityEmailColumn = "second@example.org" }
+            }));
+        var canceled = new OperationCanceledException("Dependency canceled");
+        var failure = new InvalidOperationException("Earlier delivery failed");
+        _repo.GetByIdAsync(survey.Id, shutdown.Token).Returns(async _ =>
+        {
+            if (stage is not (ReminderShutdownStage.Metadata or ReminderShutdownStage.AfterMetadata)) return (Survey?)survey;
+            await shutdown.CancelAsync();
+            if (stage == ReminderShutdownStage.Metadata) throw canceled;
+            return (Survey?)survey;
+        });
+        _emailService.SendAsync(Arg.Any<EmailMessage>(), Arg.Any<CancellationToken>()).Returns(async _ =>
+        {
+            if (stage == ReminderShutdownStage.StampFailure) return;
+            await shutdown.CancelAsync();
+            if (stage == ReminderShutdownStage.EnqueueFailure) throw canceled;
+            if (stage == ReminderShutdownStage.EarlierFailure) throw failure;
+        });
+        _repo.SetReminderSentAsync(first.Id, now, Arg.Any<CancellationToken>()).Returns(async _ =>
+        {
+            if (stage != ReminderShutdownStage.StampFailure) return;
+            await shutdown.CancelAsync();
+            throw canceled;
+        });
+
+        var action = () => CreateReminderSender().SendDueRemindersAsync(shutdown.Token);
+        var failed = stage is ReminderShutdownStage.EnqueueFailure or ReminderShutdownStage.StampFailure or ReminderShutdownStage.EarlierFailure;
+        if (failed)
+        {
+            var error = await action.Should().ThrowAsync<AggregateException>();
+            var inner = error.Which.InnerExceptions.Should().ContainSingle().Subject;
+            if (stage == ReminderShutdownStage.EarlierFailure) inner.Should().BeSameAs(failure);
+            else inner.Should().BeOfType<InvalidOperationException>().Which.InnerException.Should().BeSameAs(canceled);
+        }
+        else
+            await action.Should().ThrowAsync<OperationCanceledException>();
+
+        await _emailService.DidNotReceive().SendAsync(
+            Arg.Is<EmailMessage>(m => m.DeliveryId == second.Id), Arg.Any<CancellationToken>());
+        if (stage is not (ReminderShutdownStage.Metadata or ReminderShutdownStage.AfterMetadata))
+            await _emailService.Received(1).SendAsync(Arg.Any<EmailMessage>(), CancellationToken.None);
+        if (stage == ReminderShutdownStage.AfterEnqueue)
+            await _repo.Received(1).SetReminderSentAsync(first.Id, now, CancellationToken.None);
+        await _audit.Received(1).LogAsync(SurveysAuditActions.SurveyReminderSent, "Survey", Guid.Empty,
+            Arg.Is<string>(s => s.Contains(stage == ReminderShutdownStage.AfterEnqueue ? "Sent 1" : "Sent 0")
+                && (!failed || s.Contains("1 failed"))), "SurveyService");
     }
 
     public enum ReminderFailureStage { Metadata, Preparation, Enqueue, Stamp }
@@ -2243,7 +2394,7 @@ public class SurveyServiceTests
             .Returns(new List<SurveyInvitation> { invA, invB });
         _repo.GetByIdAsync(survey.Id, Arg.Any<CancellationToken>()).Returns(survey);
 
-        _userService.GetUserInfosAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+        _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(new Dictionary<Guid, UserInfo> { [userA] = UserInfoWithName(userA, string.Empty, string.Empty) with { IdentityEmailColumn = "a@example.org" }, [userB] = UserInfoWithName(userB, string.Empty, string.Empty) with { IdentityEmailColumn = "b@example.org" } }));
         var failure = new InvalidOperationException("Reminder handoff failed");
         var recovered = false;
@@ -2311,11 +2462,11 @@ public class SurveyServiceTests
         };
         _repo.GetInvitationsAsync(surveyId, Arg.Any<CancellationToken>())
             .Returns(new List<SurveyInvitation> { knownInvite, unknownInvite });
-        _userService.GetUserInfosAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+        _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(
                 new Dictionary<Guid, UserInfo> { [known] = UserInfoWithName(known, "Sparkle") }));
 
-        var rows = await CreateService().GetInviteStatusesAsync(surveyId, TestContext.Current.CancellationToken);
+        var rows = await CreateInvitations().GetInviteStatusesAsync(surveyId, TestContext.Current.CancellationToken);
 
         rows.Should().HaveCount(2);
         var knownRow = rows.Single(r => r.UserId == known);
@@ -2376,7 +2527,7 @@ public class SurveyServiceTests
     {
         _tokenProvider.Resolve("bad").Returns((Guid?)null);
 
-        var ctx = await CreateService().ResolveAnswerContextAsync("bad", TestContext.Current.CancellationToken);
+        var ctx = await CreateResponses().ResolveAnswerContextAsync("bad", TestContext.Current.CancellationToken);
 
         ctx.Should().BeNull();
         await _repo.DidNotReceive().GetInvitationByIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
@@ -2416,7 +2567,7 @@ public class SurveyServiceTests
         _repo.GetByIdAsync(survey.Id, Arg.Any<CancellationToken>()).Returns(survey);
         _repo.GetDraftResponseAsync(survey.Id, userId, Arg.Any<CancellationToken>()).Returns(draft);
 
-        var ctx = await CreateService().ResolveAnswerContextAsync("good", TestContext.Current.CancellationToken);
+        var ctx = await CreateResponses().ResolveAnswerContextAsync("good", TestContext.Current.CancellationToken);
 
         ctx.Should().NotBeNull();
         ctx.SurveyId.Should().Be(survey.Id);
@@ -2441,7 +2592,7 @@ public class SurveyServiceTests
         _tokenProvider.Resolve("orphan").Returns(invitationId);
         _repo.GetInvitationByIdAsync(invitationId, Arg.Any<CancellationToken>()).Returns((SurveyInvitation?)null);
 
-        var ctx = await CreateService().ResolveAnswerContextAsync("orphan", TestContext.Current.CancellationToken);
+        var ctx = await CreateResponses().ResolveAnswerContextAsync("orphan", TestContext.Current.CancellationToken);
 
         ctx.Should().BeNull();
     }
@@ -2455,7 +2606,7 @@ public class SurveyServiceTests
         _tokenProvider.Resolve("spent").Returns(invitation.Id);
         _repo.GetInvitationByIdAsync(invitation.Id, Arg.Any<CancellationToken>()).Returns(invitation);
 
-        var ctx = await CreateService().ResolveAnswerContextAsync("spent", TestContext.Current.CancellationToken);
+        var ctx = await CreateResponses().ResolveAnswerContextAsync("spent", TestContext.Current.CancellationToken);
 
         ctx.Should().BeNull();
         await _repo.DidNotReceive().GetByIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
@@ -2474,7 +2625,7 @@ public class SurveyServiceTests
         _userService.GetUserInfoAsync(userId, Arg.Any<CancellationToken>())
             .Returns(Asociado(userId, MembershipTier.Colaborador));
 
-        var ctx = await CreateService().ResolveAnswerContextAsync(
+        var ctx = await CreateResponses().ResolveAnswerContextAsync(
             "vote", TestContext.Current.CancellationToken);
 
         ctx.Should().NotBeNull();
@@ -2494,7 +2645,7 @@ public class SurveyServiceTests
         var normalized = slug.ToLowerInvariant();
         _repo.GetIdByPublicSlugAsync(normalized, Arg.Any<CancellationToken>()).Returns((Guid?)null);
 
-        var ctx = await CreateService().ResolvePublicContextAsync(
+        var ctx = await CreateResponses().ResolvePublicContextAsync(
             slug, null, TestContext.Current.CancellationToken);
 
         ctx.Should().BeNull();
@@ -2512,7 +2663,7 @@ public class SurveyServiceTests
     public async Task ResolvePublicContextAsync_returns_null_for_invalid_slug(string text, int repeat)
     {
         var slug = repeat == 0 ? text : string.Concat(Enumerable.Repeat(text, repeat));
-        var ctx = await CreateService().ResolvePublicContextAsync(
+        var ctx = await CreateResponses().ResolvePublicContextAsync(
             slug, null, TestContext.Current.CancellationToken);
 
         ctx.Should().BeNull();
@@ -2528,7 +2679,7 @@ public class SurveyServiceTests
         _repo.GetIdByPublicSlugAsync("feedback", Arg.Any<CancellationToken>()).Returns(survey.Id);
         _repo.GetByIdAsync(survey.Id, Arg.Any<CancellationToken>()).Returns(survey);
 
-        var ctx = await CreateService().ResolvePublicContextAsync(
+        var ctx = await CreateResponses().ResolvePublicContextAsync(
             " Feedback ", null, TestContext.Current.CancellationToken);
 
         ctx.Should().NotBeNull();
@@ -2547,7 +2698,7 @@ public class SurveyServiceTests
         _repo.GetIdByPublicSlugAsync("feedback", Arg.Any<CancellationToken>()).Returns(survey.Id);
         _repo.GetByIdAsync(survey.Id, Arg.Any<CancellationToken>()).Returns(survey);
 
-        var ctx = await CreateService().ResolvePublicContextAsync(
+        var ctx = await CreateResponses().ResolvePublicContextAsync(
             "feedback", null, TestContext.Current.CancellationToken);
 
         ctx.Should().NotBeNull();
@@ -2564,7 +2715,7 @@ public class SurveyServiceTests
         _repo.GetIdByPublicSlugAsync("feedback", Arg.Any<CancellationToken>()).Returns(survey.Id);
         _repo.GetByIdAsync(survey.Id, Arg.Any<CancellationToken>()).Returns(survey);
 
-        var ctx = await CreateService().ResolvePublicContextAsync(
+        var ctx = await CreateResponses().ResolvePublicContextAsync(
             "feedback", userId, TestContext.Current.CancellationToken);
 
         ctx.Should().NotBeNull();
@@ -2587,9 +2738,9 @@ public class SurveyServiceTests
         _teamService.GetTeamAsync(teamId, Arg.Any<CancellationToken>())
             .Returns(TeamWith(teamId, eligibleUserId));
 
-        var eligible = await CreateService().ResolvePublicContextAsync(
+        var eligible = await CreateResponses().ResolvePublicContextAsync(
             "board-vote", eligibleUserId, TestContext.Current.CancellationToken);
-        var ineligible = await CreateService().ResolvePublicContextAsync(
+        var ineligible = await CreateResponses().ResolvePublicContextAsync(
             "board-vote", ineligibleUserId, TestContext.Current.CancellationToken);
 
         eligible.Should().NotBeNull();
@@ -2603,7 +2754,7 @@ public class SurveyServiceTests
     {
         var surveyId = Guid.NewGuid();
 
-        await CreateService().IncrementPublicStartedAsync(surveyId, TestContext.Current.CancellationToken);
+        await CreateResponses().IncrementPublicStartedAsync(surveyId, TestContext.Current.CancellationToken);
 
         await _repo.Received(1).IncrementPublicStartedAsync(surveyId, Arg.Any<CancellationToken>());
     }
@@ -2622,12 +2773,72 @@ public class SurveyServiceTests
         };
         _repo.GetDraftResponseAsync(surveyId, userId, Arg.Any<CancellationToken>()).Returns(existing);
 
-        var id = await CreateService().StartIdentifiedDraftAsync(
+        var id = await CreateResponses().StartIdentifiedDraftAsync(
             surveyId, Guid.NewGuid(), userId, SurveyInputMethod.UserSpecificLink,
             "en", TestContext.Current.CancellationToken);
 
         id.Should().Be(existing.Id);
         await _repo.DidNotReceive().AddResponseAsync(Arg.Any<SurveyResponse>(), Arg.Any<CancellationToken>());
+    }
+
+    [HumansTheory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task IdentifiedStarts_share_one_draft_when_their_initial_lookups_overlap(
+        bool firstPublic, bool secondPublic)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var surveyId = Guid.NewGuid();
+        var userId = Guid.NewGuid();
+        var participation = InvitationFor(surveyId, userId);
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var resume = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        SurveyResponse? stored = null;
+        var lookups = 0;
+        _repo.GetOrCreateParticipationAsync(surveyId, userId, Arg.Any<Instant>(), Arg.Any<CancellationToken>())
+            .Returns(participation);
+        _repo.GetDraftResponseAsync(surveyId, userId, Arg.Any<CancellationToken>()).Returns(async _ =>
+        {
+            var found = stored;
+            if (Interlocked.Increment(ref lookups) == 1)
+            {
+                entered.TrySetResult();
+                await resume.Task.WaitAsync(ct);
+            }
+            return found;
+        });
+        _repo.When(r => r.AddResponseAsync(Arg.Any<SurveyResponse>(), Arg.Any<CancellationToken>()))
+            .Do(call => stored = call.Arg<SurveyResponse>());
+
+        async Task<Guid?> StartAsync(bool publicStart)
+        {
+            var service = CreateResponses();
+            return publicStart
+                ? (await service.StartPublicTrackedResponseAsync(
+                    surveyId, userId, ResponseAnonymity.Identified, "en", ct))?.DraftResponseId
+                : await service.StartIdentifiedDraftAsync(
+                    surveyId, participation.Id, userId, SurveyInputMethod.UserSpecificLink, "en", ct);
+        }
+
+        var first = StartAsync(firstPublic);
+        Task<Guid?> second;
+        try
+        {
+            await Task.WhenAny(first, entered.Task).WaitAsync(TimeSpan.FromSeconds(10), ct);
+            if (first.IsCompleted) await first;
+            entered.Task.IsCompleted.Should().BeTrue();
+            second = StartAsync(secondPublic);
+        }
+        finally
+        {
+            resume.TrySetResult();
+        }
+        var ids = await Task.WhenAll(first, second);
+
+        ids.Should().OnlyContain(id => id == stored!.Id);
+        await _repo.Received(1).AddResponseAsync(Arg.Any<SurveyResponse>(), Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
@@ -2641,7 +2852,7 @@ public class SurveyServiceTests
         _repo.When(r => r.AddResponseAsync(Arg.Any<SurveyResponse>(), Arg.Any<CancellationToken>()))
              .Do(ci => captured = ci.Arg<SurveyResponse>());
 
-        var id = await CreateService().StartIdentifiedDraftAsync(
+        var id = await CreateResponses().StartIdentifiedDraftAsync(
             surveyId, invitationId, userId, SurveyInputMethod.UserSpecificLink,
             "es", TestContext.Current.CancellationToken);
 
@@ -2678,7 +2889,7 @@ public class SurveyServiceTests
                 Arg.Any<SurveyResponse>(), Arg.Any<CancellationToken>()))
             .Do(call => capturedDraft = call.Arg<SurveyResponse>());
 
-        var result = await CreateService().StartPublicTrackedResponseAsync(
+        var result = await CreateResponses().StartPublicTrackedResponseAsync(
             surveyId, userId, ResponseAnonymity.Identified, "en",
             TestContext.Current.CancellationToken);
 
@@ -2722,7 +2933,7 @@ public class SurveyServiceTests
                 Answers = [ChoiceAnswer(questionId, "yes")],
             });
 
-        var result = await CreateService().StartPublicTrackedResponseAsync(
+        var result = await CreateResponses().StartPublicTrackedResponseAsync(
             surveyId, userId, ResponseAnonymity.CompletionTracked, "en",
             TestContext.Current.CancellationToken);
 
@@ -2751,7 +2962,7 @@ public class SurveyServiceTests
                 surveyId, userId, _clock.GetCurrentInstant(), Arg.Any<CancellationToken>())
             .Returns(participation);
 
-        var result = await CreateService().StartPublicTrackedResponseAsync(
+        var result = await CreateResponses().StartPublicTrackedResponseAsync(
             surveyId, userId, ResponseAnonymity.Identified, "en",
             TestContext.Current.CancellationToken);
 
@@ -2778,7 +2989,7 @@ public class SurveyServiceTests
         _repo.GetOrCreateParticipationAsync(surveyId, survivor, Arg.Any<Instant>(), Arg.Any<CancellationToken>())
             .Returns(new SurveyInvitation { Id = Guid.NewGuid(), SurveyId = surveyId, UserId = survivor });
 
-        var started = await CreateService().StartPublicTrackedResponseAsync(
+        var started = await CreateResponses().StartPublicTrackedResponseAsync(
             surveyId, survivor, anonymity, "en", TestContext.Current.CancellationToken);
 
         if (completed)
@@ -2823,7 +3034,7 @@ public class SurveyServiceTests
             anonymity == ResponseAnonymity.Identified ? Guid.NewGuid() : null,
             anonymity, SurveyInputMethod.UserSpecificLink, "en", [Ans(questionId, "yes")]);
 
-        var outcome = await CreateService().AdvanceWizardAsync(
+        var outcome = await CreateResponses().AdvanceWizardAsync(
             WizardState(survey, submission), 1, back: false, submission.Answers, ct);
 
         outcome.Outcome.Should().Be(SurveyWizardOutcome.Submitted);
@@ -2875,7 +3086,7 @@ public class SurveyServiceTests
         _repo.GetDraftResponseAsync(surveyId, userId, Arg.Any<CancellationToken>())
             .Returns(draft);
 
-        var result = await CreateService().StartPublicTrackedResponseAsync(
+        var result = await CreateResponses().StartPublicTrackedResponseAsync(
             surveyId, userId, ResponseAnonymity.Identified, "en",
             TestContext.Current.CancellationToken);
 
@@ -2934,7 +3145,7 @@ public class SurveyServiceTests
             ResponseAnonymity.Anonymous, SurveyInputMethod.Slug, "en",
             [new SurveyAnswerInput(questionId, [], null, null, null, ranked)]);
 
-        var result = await CreateService().AdvanceWizardAsync(
+        var result = await CreateResponses().AdvanceWizardAsync(
             WizardState(survey, submission), 1, back: false, submission.Answers, ct: TestContext.Current.CancellationToken);
 
         result.Outcome.Should().Be(SurveyWizardOutcome.ValidationFailed);
@@ -2960,7 +3171,7 @@ public class SurveyServiceTests
             [new SurveyAnswerInput(questionId, [], null, null, null,
                 new RankedAnswer([["b", "unknown", "a"]], ["c"]))]);
 
-        var result = await CreateService().AdvanceWizardAsync(
+        var result = await CreateResponses().AdvanceWizardAsync(
             WizardState(survey, submission), 1, back: false, submission.Answers, ct: TestContext.Current.CancellationToken);
 
         result.Outcome.Should().Be(SurveyWizardOutcome.Submitted);
@@ -2981,7 +3192,7 @@ public class SurveyServiceTests
             ResponseAnonymity.Identified, SurveyInputMethod.UserSpecificLink, "en",
             new List<SurveyAnswerInput> { Ans(q1Id, "yes"), TextAns(q2Id, "note") });
 
-        var result = await CreateService().AdvanceWizardAsync(
+        var result = await CreateResponses().AdvanceWizardAsync(
             WizardState(survey, submission), 1, back: false, submission.Answers, ct: TestContext.Current.CancellationToken);
 
         result.Outcome.Should().Be(SurveyWizardOutcome.Submitted);
@@ -3010,7 +3221,7 @@ public class SurveyServiceTests
             ResponseAnonymity.CompletionTracked, SurveyInputMethod.UserSpecificLink, "en",
             [Ans(questionId, "yes")]);
 
-        var result = await CreateService().AdvanceWizardAsync(
+        var result = await CreateResponses().AdvanceWizardAsync(
             WizardState(survey, submission), 1, back: false, submission.Answers, ct: TestContext.Current.CancellationToken);
 
         result.Outcome.Should().Be(SurveyWizardOutcome.Ineligible);
@@ -3034,7 +3245,7 @@ public class SurveyServiceTests
             ResponseAnonymity.Identified, SurveyInputMethod.UserSpecificLink, "en",
             [Ans(questionId, "yes")]);
 
-        var result = await CreateService().AdvanceWizardAsync(
+        var result = await CreateResponses().AdvanceWizardAsync(
             WizardState(survey, submission), 1, back: false, submission.Answers, ct: TestContext.Current.CancellationToken);
 
         result.Outcome.Should().Be(SurveyWizardOutcome.Ineligible);
@@ -3063,7 +3274,7 @@ public class SurveyServiceTests
             ResponseAnonymity.CompletionTracked, SurveyInputMethod.UserSpecificLink, "en",
             new List<SurveyAnswerInput> { Ans(q1Id, "yes") });
 
-        var result = await CreateService().AdvanceWizardAsync(
+        var result = await CreateResponses().AdvanceWizardAsync(
             WizardState(survey, submission), 1, back: false, submission.Answers, ct: TestContext.Current.CancellationToken);
 
         result.Outcome.Should().Be(SurveyWizardOutcome.Submitted);
@@ -3112,14 +3323,14 @@ public class SurveyServiceTests
             anonymity, SurveyInputMethod.UserSpecificLink, "en",
             [TextAns(questionId, "My answer")]);
 
-        var first = CreateService(repository: repository).AdvanceWizardAsync(WizardState(survey, submission), 1, back: false, submission.Answers, ct: ct);
+        var first = CreateResponses(repository: repository).AdvanceWizardAsync(WizardState(survey, submission), 1, back: false, submission.Answers, ct: ct);
         Task second;
         try
         {
             await Task.WhenAny(first, pause.Entered.Task).WaitAsync(TimeSpan.FromSeconds(10), ct);
             if (first.IsCompleted) await first;
             pause.Entered.Task.IsCompleted.Should().BeTrue("the first ballot save must be paused");
-            var otherService = CreateService(repository: repository);
+            var otherService = CreateResponses(repository: repository);
             second = identified
                 ? otherService.SaveDraftAnswersAsync(draftId!.Value,
                     [TextAns(questionId, "Later draft")], SurveyInputMethod.Slug, "es", ct)
@@ -3176,7 +3387,7 @@ public class SurveyServiceTests
             ResponseAnonymity.Anonymous, SurveyInputMethod.Slug, "en",
             new List<SurveyAnswerInput> { Ans(q1Id, "yes") });
 
-        var result = await CreateService().AdvanceWizardAsync(
+        var result = await CreateResponses().AdvanceWizardAsync(
             WizardState(survey, submission), 1, back: false, submission.Answers, ct: TestContext.Current.CancellationToken);
 
         result.Outcome.Should().Be(SurveyWizardOutcome.Submitted);
@@ -3217,7 +3428,7 @@ public class SurveyServiceTests
                 grid.Id, [], null, null,
                 new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal))]);
 
-        var result = await CreateService().AdvanceWizardAsync(
+        var result = await CreateResponses().AdvanceWizardAsync(
             WizardState(survey, submission), 1, back: false, submission.Answers, ct: TestContext.Current.CancellationToken);
 
         result.Outcome.Should().Be(SurveyWizardOutcome.Submitted);
@@ -3243,7 +3454,7 @@ public class SurveyServiceTests
                     ["monday"] = ["morning"],
                 })]);
 
-        var result = await CreateService().AdvanceWizardAsync(
+        var result = await CreateResponses().AdvanceWizardAsync(
             WizardState(survey, submission), 1, back: false, submission.Answers, ct: TestContext.Current.CancellationToken);
 
         result.Outcome.Should().Be(SurveyWizardOutcome.ValidationFailed);
@@ -3283,7 +3494,7 @@ public class SurveyServiceTests
             ResponseAnonymity.Anonymous, SurveyInputMethod.UserSpecificLink, "en",
             new List<SurveyAnswerInput> { Ans(gate, "no"), TextAns(hidden, "leaked") });
 
-        var result = await CreateService().AdvanceWizardAsync(
+        var result = await CreateResponses().AdvanceWizardAsync(
             WizardState(survey, submission), 1, back: false, submission.Answers, ct: TestContext.Current.CancellationToken);
 
         result.Outcome.Should().Be(SurveyWizardOutcome.Submitted);
@@ -3334,7 +3545,7 @@ public class SurveyServiceTests
             ResponseAnonymity.Anonymous, SurveyInputMethod.UserSpecificLink, "en",
             new List<SurveyAnswerInput> { Ans(q1, "no"), Ans(q2, "vegetarian"), TextAns(q3, "leaked") });
 
-        var result = await CreateService().AdvanceWizardAsync(
+        var result = await CreateResponses().AdvanceWizardAsync(
             WizardState(survey, submission), 1, back: false, submission.Answers, ct: TestContext.Current.CancellationToken);
 
         result.Outcome.Should().Be(SurveyWizardOutcome.Submitted);
@@ -3355,7 +3566,7 @@ public class SurveyServiceTests
             ResponseAnonymity.CompletionTracked, SurveyInputMethod.UserSpecificLink, "en",
             new List<SurveyAnswerInput> { Ans(q1Id, "yes") });
 
-        var result = await CreateService().AdvanceWizardAsync(
+        var result = await CreateResponses().AdvanceWizardAsync(
             WizardState(survey, submission), 1, back: false, submission.Answers, ct: TestContext.Current.CancellationToken);
 
         result.Outcome.Should().Be(SurveyWizardOutcome.Submitted);
@@ -3377,7 +3588,7 @@ public class SurveyServiceTests
             ResponseAnonymity.Anonymous, SurveyInputMethod.Slug, "en",
             new List<SurveyAnswerInput> { Ans(q1Id, "yes") });
 
-        var result = await CreateService().AdvanceWizardAsync(
+        var result = await CreateResponses().AdvanceWizardAsync(
             WizardState(survey, submission), 1, back: false, submission.Answers, ct: TestContext.Current.CancellationToken);
 
         result.Outcome.Should().Be(SurveyWizardOutcome.Closed);
@@ -3394,7 +3605,7 @@ public class SurveyServiceTests
             ResponseAnonymity.Anonymous, SurveyInputMethod.Slug, "en",
             new List<SurveyAnswerInput> { Ans(q1Id, "yes") });
 
-        var result = await CreateService().AdvanceWizardAsync(
+        var result = await CreateResponses().AdvanceWizardAsync(
             WizardState(survey, submission), 1, back: false, submission.Answers, ct: TestContext.Current.CancellationToken);
 
         result.Outcome.Should().Be(SurveyWizardOutcome.Closed);
@@ -3470,7 +3681,7 @@ public class SurveyServiceTests
         var invitationId = Guid.NewGuid();
         var state = WizardState(survey.Id, invitationId);
 
-        var result = await CreateService().AdvanceWizardAsync(
+        var result = await CreateResponses().AdvanceWizardAsync(
             state, 1, back: false, [Ans(q1Id, "yes")], ct: TestContext.Current.CancellationToken);
 
         result.Outcome.Should().Be(SurveyWizardOutcome.Navigated);
@@ -3486,7 +3697,7 @@ public class SurveyServiceTests
         var survey = SurveyForWizard(out var q1Id, out _);
         var state = WizardState(survey.Id);
 
-        var result = await CreateService().AdvanceWizardAsync(state, 1, back: false, [], ct: TestContext.Current.CancellationToken);
+        var result = await CreateResponses().AdvanceWizardAsync(state, 1, back: false, [], ct: TestContext.Current.CancellationToken);
 
         result.Outcome.Should().Be(SurveyWizardOutcome.ValidationFailed);
         result.MissingRequired.Should().BeEquivalentTo(new[] { q1Id });
@@ -3500,7 +3711,7 @@ public class SurveyServiceTests
         var state = WizardState(survey.Id, Guid.NewGuid());
         state.Answers[questionId.ToString()] = new SurveyWizardAnswer { SelectedOptionValues = ["yes"] };
 
-        var result = await CreateService().AdvanceWizardAsync(state, 1, back: false,
+        var result = await CreateResponses().AdvanceWizardAsync(state, 1, back: false,
             [Ans(questionId, "yes"), Ans(questionId, "no")], ct: TestContext.Current.CancellationToken);
 
         result.Outcome.Should().Be(SurveyWizardOutcome.ValidationFailed);
@@ -3519,7 +3730,7 @@ public class SurveyServiceTests
         var unknownId = Guid.NewGuid();
         var state = WizardState(survey.Id);
 
-        var result = await CreateService().AdvanceWizardAsync(state, 1, back: false,
+        var result = await CreateResponses().AdvanceWizardAsync(state, 1, back: false,
             [Ans(questionId, "yes"), TextAns(laterQuestionId, "first"), TextAns(laterQuestionId, "second"),
              TextAns(unknownId, "first"), TextAns(unknownId, "second")], ct: TestContext.Current.CancellationToken);
 
@@ -3535,7 +3746,7 @@ public class SurveyServiceTests
         var state = WizardState(survey.Id);
         var answer = new SurveyAnswerInput(id, ["yes", "yes", "removed"], "irrelevant", 99);
 
-        var result = await CreateService().AdvanceWizardAsync(
+        var result = await CreateResponses().AdvanceWizardAsync(
             state, 1, back: false, [answer], ct: TestContext.Current.CancellationToken);
 
         result.Outcome.Should().Be(SurveyWizardOutcome.Navigated);
@@ -3572,7 +3783,7 @@ public class SurveyServiceTests
             ResponseAnonymity.Anonymous, SurveyInputMethod.Slug, "en",
             [Ans(gateId, "removed"), new SurveyAnswerInput(ratingId, [], null, 99)]);
 
-        var result = await CreateService().AdvanceWizardAsync(
+        var result = await CreateResponses().AdvanceWizardAsync(
             WizardState(survey, submission), 1, back: false, submission.Answers, ct: TestContext.Current.CancellationToken);
 
         result.Outcome.Should().Be(SurveyWizardOutcome.Submitted);
@@ -3609,7 +3820,7 @@ public class SurveyServiceTests
         };
         var state = WizardState(survey.Id);
 
-        var result = await CreateService().AdvanceWizardAsync(
+        var result = await CreateResponses().AdvanceWizardAsync(
             state, 1, back: false, [answer], ct: TestContext.Current.CancellationToken);
 
         result.Outcome.Should().Be(SurveyWizardOutcome.ValidationFailed);
@@ -3637,7 +3848,7 @@ public class SurveyServiceTests
         state.DraftResponseId = Guid.NewGuid();
         var text = string.Concat(Enumerable.Repeat(supplementaryCharacters ? "😀" : "x", characterCount));
 
-        var result = await CreateService().AdvanceWizardAsync(
+        var result = await CreateResponses().AdvanceWizardAsync(
             state, 1, back: false, [TextAns(questionId, text)], ct: TestContext.Current.CancellationToken);
 
         state.Answers[questionId.ToString()].TextValue.Should().Be(text);
@@ -3672,7 +3883,7 @@ public class SurveyServiceTests
             ResponseAnonymity.Anonymous, SurveyInputMethod.Slug, "en",
             [TextAns(questionId, new string('x', 4001))]);
 
-        var result = await CreateService().AdvanceWizardAsync(
+        var result = await CreateResponses().AdvanceWizardAsync(
             WizardState(survey, submission), 1, back: false, submission.Answers, ct: TestContext.Current.CancellationToken);
 
         result.Outcome.Should().Be(SurveyWizardOutcome.ValidationFailed);
@@ -3694,7 +3905,7 @@ public class SurveyServiceTests
         var ranked = new RankedAnswer([["a", "b"]], []);
         var posted = new SurveyAnswerInput(questionId, [], null, null, null, ranked);
 
-        var result = await CreateService().AdvanceWizardAsync(
+        var result = await CreateResponses().AdvanceWizardAsync(
             state,
             page: 1,
             back: false,
@@ -3739,7 +3950,7 @@ public class SurveyServiceTests
         var state = WizardState(initial.Id);
         var answer = rating ? new SurveyAnswerInput(id, [], null, 4) : Ans(id, "yes");
 
-        var result = await CreateService().AdvanceWizardAsync(
+        var result = await CreateResponses().AdvanceWizardAsync(
             state, 1, back: false, [answer], ct: TestContext.Current.CancellationToken);
 
         result.Outcome.Should().Be(SurveyWizardOutcome.ValidationFailed);
@@ -3761,7 +3972,7 @@ public class SurveyServiceTests
         _repo.When(r => r.AddResponseWithAnswersAndSaveAsync(Arg.Any<SurveyResponse>(), Arg.Any<CancellationToken>()))
              .Do(ci => captured = ci.Arg<SurveyResponse>());
 
-        var result = await CreateService().AdvanceWizardAsync(
+        var result = await CreateResponses().AdvanceWizardAsync(
             state, 2, back: false, [TextAns(q2Id, "done")], ct: TestContext.Current.CancellationToken);
 
         result.Outcome.Should().Be(SurveyWizardOutcome.Submitted);
@@ -3783,7 +3994,7 @@ public class SurveyServiceTests
         state.CurrentPage = 2;
         state.Started = true;
 
-        var result = await CreateService().AdvanceWizardAsync(
+        var result = await CreateResponses().AdvanceWizardAsync(
             state, 2, back: false, [TextAns(q2Id, "done")], ct: TestContext.Current.CancellationToken);
 
         result.Outcome.Should().Be(SurveyWizardOutcome.Submitted);
@@ -3805,7 +4016,7 @@ public class SurveyServiceTests
         state.Started = true;
         _repo.GetInvitationByIdAsync(invitation.Id, Arg.Any<CancellationToken>()).Returns(invitation);
 
-        var result = await CreateService().AdvanceWizardAsync(
+        var result = await CreateResponses().AdvanceWizardAsync(
             state, 2, back: false, [TextAns(q2Id, "done")], ct: TestContext.Current.CancellationToken);
 
         result.Outcome.Should().Be(SurveyWizardOutcome.Submitted);
@@ -3821,7 +4032,7 @@ public class SurveyServiceTests
         survey.Status = SurveyStatus.Closed;
         var state = WizardState(survey.Id);
 
-        var result = await CreateService().AdvanceWizardAsync(state, 1, back: false, [Ans(q1Id, "yes")], ct: TestContext.Current.CancellationToken);
+        var result = await CreateResponses().AdvanceWizardAsync(state, 1, back: false, [Ans(q1Id, "yes")], ct: TestContext.Current.CancellationToken);
 
         result.Outcome.Should().Be(SurveyWizardOutcome.Closed);
         state.Started.Should().BeFalse();
@@ -3838,7 +4049,7 @@ public class SurveyServiceTests
         state.Started = true;
 
         // Back from page 2 with the required q2 (page 2 text) unanswered must not validate.
-        var result = await CreateService().AdvanceWizardAsync(state, 2, back: true, [], ct: TestContext.Current.CancellationToken);
+        var result = await CreateResponses().AdvanceWizardAsync(state, 2, back: true, [], ct: TestContext.Current.CancellationToken);
 
         result.Outcome.Should().Be(SurveyWizardOutcome.Navigated);
         state.CurrentPage.Should().Be(1);
@@ -3891,7 +4102,7 @@ public class SurveyServiceTests
                 ["unknown-row"] = ["morning"],
             });
 
-        await CreateService().AdvanceWizardAsync(
+        await CreateResponses().AdvanceWizardAsync(
             state, 1, back: true, [posted], ct: TestContext.Current.CancellationToken);
 
         var captured = state.Answers[gridId.ToString()].GridSelections;
@@ -3935,7 +4146,7 @@ public class SurveyServiceTests
             },
         };
 
-        var result = await CreateService().AdvanceWizardAsync(
+        var result = await CreateResponses().AdvanceWizardAsync(
             state,
             page: 2,
             back: false,
@@ -3982,7 +4193,7 @@ public class SurveyServiceTests
                 ["monday"] = ["morning"],
             });
 
-        var result = await CreateService().AdvanceWizardAsync(
+        var result = await CreateResponses().AdvanceWizardAsync(
             state,
             page: 1,
             back: false,
@@ -4040,8 +4251,8 @@ public class SurveyServiceTests
             return survey;
         });
 
-        var logger = Substitute.For<ILogger<SurveyService>>();
-        var result = await CreateService(logger).AdvanceWizardAsync(state, 1, false, [], ct: TestContext.Current.CancellationToken);
+        var logger = Substitute.For<ILogger<SurveyResponseService>>();
+        var result = await CreateResponses(logger).AdvanceWizardAsync(state, 1, false, [], ct: TestContext.Current.CancellationToken);
 
         result.Outcome.Should().Be(expected);
         var log = logger.ReceivedCalls().Should().ContainSingle().Subject.GetArguments();
@@ -4075,7 +4286,7 @@ public class SurveyServiceTests
         var ranked = new RankedAnswer([["a", "b"]], []);
         var posted = new SurveyAnswerInput(questionId, [], null, null, null, ranked);
 
-        var result = await CreateService().AdvanceWizardAsync(
+        var result = await CreateResponses().AdvanceWizardAsync(
             state,
             page: 1,
             back: false,
@@ -4242,7 +4453,7 @@ public class SurveyServiceTests
     {
         _repo.GetByIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns((Survey?)null);
 
-        var result = await CreateService().GetResultsAsync(Guid.NewGuid(), TestContext.Current.CancellationToken);
+        var result = await CreateResults().GetResultsAsync(Guid.NewGuid(), TestContext.Current.CancellationToken);
 
         result.Should().BeNull();
     }
@@ -4273,9 +4484,9 @@ public class SurveyServiceTests
         _repo.GetResponsesForResultsAsync(surveyId, Arg.Any<CancellationToken>())
             .Returns(Array.Empty<SurveyResponse>());
 
-        var results = await CreateService().GetResultsAsync(
+        var results = await CreateResults().GetResultsAsync(
             surveyId, TestContext.Current.CancellationToken);
-        var export = await CreateService().GetResponseExportAsync(
+        var export = await CreateResults().GetResponseExportAsync(
             surveyId, Guid.NewGuid(), TestContext.Current.CancellationToken);
 
         results!.Questions.Should().ContainSingle().Which.QuestionId.Should().Be(answerId);
@@ -4326,10 +4537,10 @@ public class SurveyServiceTests
                 // ever joining the invited pool.
                 SentInvitation(surveyId, completed: true, sent: false),
             });
-        _userService.GetUserInfosAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+        _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(new Dictionary<Guid, UserInfo>()));
 
-        var result = await CreateService().GetResultsAsync(surveyId, TestContext.Current.CancellationToken);
+        var result = await CreateResults().GetResultsAsync(surveyId, TestContext.Current.CancellationToken);
 
         result.Should().NotBeNull();
         result.ResponseCount.Should().Be(3);
@@ -4387,7 +4598,7 @@ public class SurveyServiceTests
                 }
                 : new List<SurveyResponse>());
 
-        var result = await CreateService().GetResultsAsync(survey.Id, TestContext.Current.CancellationToken);
+        var result = await CreateResults().GetResultsAsync(survey.Id, TestContext.Current.CancellationToken);
 
         var rating = result!.Questions.Should().ContainSingle().Which;
         rating.RatingDistribution.Select(bucket => bucket.Value)
@@ -4414,7 +4625,7 @@ public class SurveyServiceTests
                     _clock.GetCurrentInstant(), null, RatingAnswer(questionId, max))
             });
 
-        var result = await CreateService().GetResultsAsync(survey.Id, TestContext.Current.CancellationToken);
+        var result = await CreateResults().GetResultsAsync(survey.Id, TestContext.Current.CancellationToken);
 
         var rating = result!.Questions.Should().ContainSingle().Which;
         rating.RatingDistribution.Select(bucket => bucket.Value).Should().Equal(min, max);
@@ -4442,10 +4653,10 @@ public class SurveyServiceTests
                     surveyId, ResponseAnonymity.Anonymous, SurveyInputMethod.Slug, now, null,
                     GridAnswer(gridId, ("monday", ["morning"]))),
             ]);
-        _userService.GetUserInfosAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+        _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(new Dictionary<Guid, UserInfo>()));
 
-        var result = await CreateService().GetResultsAsync(surveyId, TestContext.Current.CancellationToken);
+        var result = await CreateResults().GetResultsAsync(surveyId, TestContext.Current.CancellationToken);
 
         var grid = result!.Questions.Should().ContainSingle().Subject.Grid!;
         grid.Mode.Should().Be(GridSelectionMode.Multiple);
@@ -4484,10 +4695,10 @@ public class SurveyServiceTests
         };
         _repo.GetResponsesForResultsAsync(surveyId, Arg.Any<CancellationToken>())
             .Returns(responses);
-        _userService.GetUserInfosAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+        _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(new Dictionary<Guid, UserInfo>()));
 
-        var result = await CreateService().GetResultsAsync(surveyId, TestContext.Current.CancellationToken);
+        var result = await CreateResults().GetResultsAsync(surveyId, TestContext.Current.CancellationToken);
 
         var choice = result!.Questions.Single(q => q.QuestionId == choiceId);
         // 2 answered → "yes" is 1 of 2 = 50%, not 1 of 3 ≈ 33%.
@@ -4521,11 +4732,11 @@ public class SurveyServiceTests
         };
         _repo.GetResponsesForResultsAsync(surveyId, Arg.Any<CancellationToken>())
             .Returns(responses);
-        _userService.GetUserInfosAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+        _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(
                 new Dictionary<Guid, UserInfo> { [identifiedUser] = UserInfoWithName(identifiedUser, "Sparkle") }));
 
-        var service = CreateService();
+        var service = CreateResults();
         var combined = await service.GetScopedResultsAsync(
             surveyId, SurveyResultsScope.Combined, TestContext.Current.CancellationToken);
         var unique = await service.GetScopedResultsAsync(
@@ -4579,7 +4790,7 @@ public class SurveyServiceTests
         _repo.GetResponsesForResultsAsync(surveyId, Arg.Any<CancellationToken>())
             .Returns(new List<SurveyResponse> { laterResponse, earlierResponse });
 
-        var result = await CreateService().GetResultsAsync(surveyId, TestContext.Current.CancellationToken);
+        var result = await CreateResults().GetResultsAsync(surveyId, TestContext.Current.CancellationToken);
 
         result!.IdentifiedRespondents.Select(respondent =>
                 (respondent.ResponseId, respondent.UserId, respondent.SubmittedAt))
@@ -4618,10 +4829,10 @@ public class SurveyServiceTests
                 SentAt = _clock.GetCurrentInstant(),
                 Started = index < 7,
             }).ToList());
-        _userService.GetUserInfosAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+        _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(new Dictionary<Guid, UserInfo>()));
 
-        var result = await CreateService().GetResultsAsync(surveyId, TestContext.Current.CancellationToken);
+        var result = await CreateResults().GetResultsAsync(surveyId, TestContext.Current.CancellationToken);
 
         result.Should().NotBeNull();
         result.Funnel.LinkStarted.Should().Be(7);
@@ -4635,7 +4846,7 @@ public class SurveyServiceTests
     {
         _repo.GetByIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns((Survey?)null);
 
-        var export = await CreateService().GetResponseExportAsync(Guid.NewGuid(), Guid.NewGuid(), TestContext.Current.CancellationToken);
+        var export = await CreateResults().GetResponseExportAsync(Guid.NewGuid(), Guid.NewGuid(), TestContext.Current.CancellationToken);
 
         export.Should().BeNull();
         _audit.ReceivedCalls().Should().BeEmpty();
@@ -4667,12 +4878,12 @@ public class SurveyServiceTests
         };
         _repo.GetResponsesForResultsAsync(surveyId, Arg.Any<CancellationToken>())
             .Returns(responses);
-        _userService.GetUserInfosAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+        _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(
                 new Dictionary<Guid, UserInfo> { [identifiedUser] = UserInfoWithName(identifiedUser, "Sparkle") }));
 
         var actor = Guid.NewGuid();
-        var export = await CreateService().GetResponseExportAsync(surveyId, actor, TestContext.Current.CancellationToken);
+        var export = await CreateResults().GetResponseExportAsync(surveyId, actor, TestContext.Current.CancellationToken);
 
         await _audit.Received(1).LogAsync(SurveysAuditActions.SurveyResponsesExported, "Survey", surveyId,
             "Survey responses exported: 3 rows", actor);
@@ -4709,10 +4920,10 @@ public class SurveyServiceTests
                 SubmittedResponse(surveyId, ResponseAnonymity.Anonymous, SurveyInputMethod.Slug, now, null,
                     ChoiceAnswer(multiId, "a", "b"), TextAnswer(textId, "free")),
             });
-        _userService.GetUserInfosAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+        _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(new Dictionary<Guid, UserInfo>()));
 
-        var export = await CreateService().GetResponseExportAsync(surveyId, Guid.NewGuid(), TestContext.Current.CancellationToken);
+        var export = await CreateResults().GetResponseExportAsync(surveyId, Guid.NewGuid(), TestContext.Current.CancellationToken);
 
         export.Should().NotBeNull();
         export.Questions.Select(q => q.QuestionId).Should().ContainInOrder(multiId, textId);
@@ -4743,10 +4954,10 @@ public class SurveyServiceTests
                     _clock.GetCurrentInstant(), null,
                     GridAnswer(gridId, ("monday", ["morning", "afternoon"]))),
             ]);
-        _userService.GetUserInfosAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+        _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(new Dictionary<Guid, UserInfo>()));
 
-        var export = await CreateService().GetResponseExportAsync(surveyId, Guid.NewGuid(), TestContext.Current.CancellationToken);
+        var export = await CreateResults().GetResponseExportAsync(surveyId, Guid.NewGuid(), TestContext.Current.CancellationToken);
 
         var schema = export!.Questions.Should().ContainSingle().Subject;
         schema.GridSelectionMode.Should().Be(GridSelectionMode.Multiple);
@@ -4783,10 +4994,10 @@ public class SurveyServiceTests
                     Guid.NewGuid(),
                     RankedAnswerFor(questionId, [["a", "b"]], "c")),
             ]);
-        _userService.GetUserInfosAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+        _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(new Dictionary<Guid, UserInfo>()));
 
-        var export = await CreateService().GetResponseExportAsync(surveyId, Guid.NewGuid(), TestContext.Current.CancellationToken);
+        var export = await CreateResults().GetResponseExportAsync(surveyId, Guid.NewGuid(), TestContext.Current.CancellationToken);
 
         var schema = export!.Questions.Should().ContainSingle().Subject;
         schema.RankedSettings.Should().Be(new SurveyRankedSettings(true, true, "RankedPairs"));
@@ -4799,7 +5010,7 @@ public class SurveyServiceTests
             .Which.Should().ContainInOrder("a", "b");
         ballot.Rejected.Should().ContainSingle().Which.Should().Be("c");
         await _userService.DidNotReceive().GetUserInfosAsync(
-            Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>());
+            Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
@@ -4819,10 +5030,10 @@ public class SurveyServiceTests
                     _clock.GetCurrentInstant(), null,
                     GridAnswer(gridId, ("removed-row", ["removed-column"]))),
             ]);
-        _userService.GetUserInfosAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+        _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(new Dictionary<Guid, UserInfo>()));
 
-        var export = await CreateService().GetResponseExportAsync(surveyId, Guid.NewGuid(), TestContext.Current.CancellationToken);
+        var export = await CreateResults().GetResponseExportAsync(surveyId, Guid.NewGuid(), TestContext.Current.CancellationToken);
 
         var answer = export!.Rows.Single().Answers.Single();
         answer.GridSelections!["removed-row"].Should().ContainSingle().Which.Should().Be("removed-column");
@@ -4846,10 +5057,10 @@ public class SurveyServiceTests
         // Provide them out of chronological order.
         _repo.GetResponsesForResultsAsync(surveyId, Arg.Any<CancellationToken>())
             .Returns(new List<SurveyResponse> { late, early });
-        _userService.GetUserInfosAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+        _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(new Dictionary<Guid, UserInfo>()));
 
-        var export = await CreateService().GetResponseExportAsync(surveyId, Guid.NewGuid(), TestContext.Current.CancellationToken);
+        var export = await CreateResults().GetResponseExportAsync(surveyId, Guid.NewGuid(), TestContext.Current.CancellationToken);
 
         export!.Rows.Select(r => r.ResponseId).Should().ContainInOrder(early.Id, late.Id);
     }
@@ -4949,6 +5160,58 @@ public class SurveyServiceTests
         json.Should().Contain("4");          // rating value
         json.Should().Contain("removed-row");
         json.Should().Contain("removed-column");
+    }
+
+    [HumansTheory]
+    [InlineData("de", "ES")]
+    [InlineData("ca", "CA")]
+    public async Task ContributeForUserAsync_resolves_titles_and_answer_labels_with_the_survey_default(
+        string requestedCulture, string expectedLanguage)
+    {
+        static LocalizedText Translations(string text) => new(new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["ca"] = "CA " + text,
+            ["es"] = "ES " + text,
+        });
+        var userId = Guid.NewGuid();
+        var survey = SurveyWith(SurveyStatus.Closed, null, null);
+        survey.DefaultCulture = "es";
+        survey.Title = Translations("survey");
+        var choice = ChoiceQuestion(Guid.NewGuid(), survey.Id, SurveyQuestionType.SingleChoice, 1, ("yes", "Yes", 1));
+        var grid = GridQuestion(Guid.NewGuid(), survey.Id);
+        var ranked = RankedQuestion(Guid.NewGuid(), survey.Id);
+        survey.Questions = [choice, grid, ranked];
+        foreach (var question in survey.Questions)
+        {
+            question.Prompt = Translations("question");
+            foreach (var option in question.Options) option.Label = Translations(option.Value);
+        }
+        grid.GridRows = [new SurveyGridRow("monday", Translations("monday"))];
+        var response = SubmittedResponse(survey.Id, ResponseAnonymity.Identified, SurveyInputMethod.UserSpecificLink,
+            _clock.GetCurrentInstant(), userId,
+            ChoiceAnswer(choice.Id, "yes"), GridAnswer(grid.Id, ("monday", ["morning"])),
+            RankedAnswerFor(ranked.Id, [["a"]], "b"));
+        response.Culture = requestedCulture;
+        _repo.GetByIdAsync(survey.Id, Arg.Any<CancellationToken>()).Returns(survey);
+        _repo.GetIdentifiedResponsesForUserAsync(userId, Arg.Any<CancellationToken>()).Returns(new List<SurveyResponse> { response });
+        NoAuthoredSurveys(userId);
+
+        var slices = await CreateService().ContributeForUserAsync(userId, TestContext.Current.CancellationToken);
+
+        var data = slices.Single(slice => string.Equals(slice.SectionName, SurveyService.SurveyResponses, StringComparison.Ordinal)).Data;
+        var row = System.Text.Json.JsonSerializer.SerializeToElement(data)[0];
+        var answers = row.GetProperty("Answers");
+        using var assertions = new AwesomeAssertions.Execution.AssertionScope();
+        row.GetProperty("Culture").GetString().Should().Be(requestedCulture);
+        row.GetProperty("Survey").GetString().Should().Be(expectedLanguage + " survey");
+        answers[0].GetProperty("Question").GetString().Should().Be(expectedLanguage + " question");
+        answers[0].GetProperty("SelectedLabels")[0].GetString().Should().Be(expectedLanguage + " yes");
+        var matrix = answers[1].GetProperty("GridSelectionLabels")[0];
+        matrix.GetProperty("RowLabel").GetString().Should().Be(expectedLanguage + " monday");
+        matrix.GetProperty("ColumnLabels")[0].GetString().Should().Be(expectedLanguage + " morning");
+        var ballot = answers[2].GetProperty("RankedBallotLabels");
+        ballot.GetProperty("RankGroups")[0][0].GetString().Should().Be(expectedLanguage + " a");
+        ballot.GetProperty("Rejected")[0].GetString().Should().Be(expectedLanguage + " b");
     }
 
     [HumansFact]
@@ -5241,7 +5504,7 @@ public class SurveyServiceTests
                 Started = index < 2,
             }).ToList());
 
-        var service = CreateService();
+        var service = CreateResults();
         var scoped = await service.GetScopedResultsAsync(
             survey.Id, SurveyResultsScope.Combined, TestContext.Current.CancellationToken);
         var publicResults = await service.GetResultsAsync(survey.Id, TestContext.Current.CancellationToken);
@@ -5290,9 +5553,9 @@ public class SurveyServiceTests
         _repo.GetByIdAsync(survey.Id, Arg.Any<CancellationToken>()).Returns(survey);
         _repo.GetResponsesForResultsAsync(survey.Id, Arg.Any<CancellationToken>()).Returns(responses);
 
-        var scoped = await CreateService().GetScopedResultsAsync(
+        var scoped = await CreateResults().GetScopedResultsAsync(
             survey.Id, SurveyResultsScope.Combined, TestContext.Current.CancellationToken);
-        var export = await CreateService().GetResponseExportAsync(survey.Id, Guid.NewGuid(), TestContext.Current.CancellationToken);
+        var export = await CreateResults().GetResponseExportAsync(survey.Id, Guid.NewGuid(), TestContext.Current.CancellationToken);
 
         scoped!.IsAsociadoVote.Should().BeTrue();
         scoped.Results.IdentifiedRespondents.Should().BeEmpty();
@@ -5305,7 +5568,7 @@ public class SurveyServiceTests
             row.UserId == null && row.UserName == null && row.SubmittedAt == null);
         export.Rows.Select(row => row.ResponseId).Should().Equal(responses[0].Id, responses[1].Id);
         await _userService.DidNotReceive().GetUserInfosAsync(
-            Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>());
+            Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
@@ -5426,10 +5689,10 @@ public class SurveyServiceTests
         _repo.GetByIdAsync(survey.Id, Arg.Any<CancellationToken>()).Returns(survey);
         _repo.GetResponsesForResultsAsync(survey.Id, Arg.Any<CancellationToken>())
             .Returns(responses);
-        _userService.GetUserInfosAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+        _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, UserInfo>());
 
-        var scoped = await CreateService().GetScopedResultsAsync(
+        var scoped = await CreateResults().GetScopedResultsAsync(
             survey.Id, SurveyResultsScope.Combined, TestContext.Current.CancellationToken);
 
         var ranked = scoped!.RankedQuestions![questionId];
@@ -5521,7 +5784,7 @@ public class SurveyServiceTests
             .Do(_ => survey.Status = SurveyStatus.Open); // mirrors the real repo persisting before the send re-reads
         _teamService.GetTeamAsync(teamId, Arg.Any<CancellationToken>()).Returns(TeamWith(teamId, recipient));
 
-        _userService.GetUserInfosAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+        _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(new Dictionary<Guid, UserInfo> { [recipient] = UserInfoWithName(recipient, string.Empty, string.Empty) with { IdentityEmailColumn = "recipient@example.org" } }));
 
         var boardUserId = Guid.NewGuid();
@@ -5529,7 +5792,7 @@ public class SurveyServiceTests
             survey.Id, new SurveyViewer(boardUserId, SeesEverySurvey: true, ManagesEverySurvey: true), TestContext.Current.CancellationToken);
 
         result.Succeeded.Should().BeTrue();
-        result.Send!.InvitationsCreated.Should().Be(1);
+        result.Send!.InvitationsProcessed.Should().Be(1);
         result.Send!.EmailsQueued.Should().Be(1);
         await _repo.Received(1).ApproveAsync(survey.Id, _clock.GetCurrentInstant(), Arg.Any<CancellationToken>());
         await _repo.Received(1).AddInvitationAndSaveAsync(
@@ -5770,7 +6033,7 @@ public class SurveyServiceTests
     }
 
     [HumansFact]
-    public async Task GetPendingApprovalQueueAsync_returns_only_pending_surveys_with_author_names_and_timestamps()
+    public async Task GetPendingApprovalQueueAsync_returns_only_pending_surveys_with_authors_and_timestamps()
     {
         var authorA = Guid.NewGuid();
         var authorB = Guid.NewGuid();
@@ -5780,16 +6043,11 @@ public class SurveyServiceTests
         newer.SubmittedAt = _clock.GetCurrentInstant() - Duration.FromDays(1);
         var draft = SurveyWith(SurveyStatus.Draft, null, null);
         _repo.GetAllSummariesAsync(Arg.Any<CancellationToken>()).Returns(new List<Survey> { newer, older, draft });
-        var authorAInfo = UserWithLastLogin(authorA, null);
-        _userService.GetUserInfosAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
-            .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(
-                new Dictionary<Guid, UserInfo> { [authorA] = authorAInfo }));
-
         var result = await CreateService().GetPendingApprovalQueueAsync(TestContext.Current.CancellationToken);
 
         result.Select(r => r.Id).Should().BeEquivalentTo([older.Id, newer.Id]);
         result.Should().NotContain(r => r.Id == draft.Id);
-        result.Single(r => r.Id == older.Id).CreatedByName.Should().Be(authorAInfo.BurnerName);
+        result.Single(r => r.Id == older.Id).CreatedByUserId.Should().Be(authorA);
         result.Single(r => r.Id == older.Id).SubmittedAt.Should().Be(older.SubmittedAt);
         result.Single(r => r.Id == newer.Id).SubmittedAt.Should().Be(newer.SubmittedAt);
     }
@@ -5804,10 +6062,11 @@ public class SurveyServiceTests
         var survey = SurveyWith(SurveyStatus.Draft, SurveyAudienceType.Asociados, null);
         _repo.GetByIdAsync(survey.Id, Arg.Any<CancellationToken>()).Returns(survey);
         var service = CreateService();
+        var invitations = CreateInvitations();
 
-        (await service.IsEligibleAsociadoAsync(userId, TestContext.Current.CancellationToken))
+        (await CreateAudience().IsEligibleAsociadoAsync(userId, TestContext.Current.CancellationToken))
             .Should().BeTrue();
-        (await service.PreviewAudienceCountAsync(survey.Id, TestContext.Current.CancellationToken))
+        (await invitations.PreviewAudienceCountAsync(survey.Id, TestContext.Current.CancellationToken))
             .Should().Be(1);
     }
 
@@ -5825,9 +6084,9 @@ public class SurveyServiceTests
             .Returns(Asociado(survivor));
         var service = CreateService();
 
-        (await service.IsEligibleAsociadoAsync(archived, TestContext.Current.CancellationToken))
+        (await CreateAudience().IsEligibleAsociadoAsync(archived, TestContext.Current.CancellationToken))
             .Should().BeFalse();
-        (await service.IsEligibleAsociadoAsync(survivor, TestContext.Current.CancellationToken))
+        (await CreateAudience().IsEligibleAsociadoAsync(survivor, TestContext.Current.CancellationToken))
             .Should().BeTrue();
     }
 }

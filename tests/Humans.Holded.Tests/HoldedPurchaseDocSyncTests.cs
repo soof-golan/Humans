@@ -9,10 +9,12 @@ using NodaTime;
 using NodaTime.Testing;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
+using Xunit;
 
 namespace Humans.Holded.Tests;
 
 /// <summary>The purchase-document mirror: what a sync stores, how notes are fetched, and what a failed run leaves.</summary>
+[Collection("HoldedMirrorSyncGates")]
 public sealed class HoldedPurchaseDocSyncTests
 {
     private static readonly Instant FixedNow = Instant.FromUtc(2026, 10, 30, 12, 0);
@@ -29,9 +31,9 @@ public sealed class HoldedPurchaseDocSyncTests
         var callLog = Substitute.For<IHoldedCallLog>();
         callLog.DrainAll().Returns([]);
         _service = new Service(new Repository(new TestDbContextFactory<HoldedDbContext>(options)), _client, callLog,
-            new FakeClock(FixedNow), Options.Create(new HoldedSectionOptions()), NullLogger<Service>.Instance);
+            new FakeClock(FixedNow), Options.Create(new HoldedSectionOptions()), NullLogger<Service>.Instance, FixedOrgTimeZone.Madrid);
         _client.GetPurchaseDocumentAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns(ci => Full(ci.Arg<string>(), $"notes {ci.Arg<string>()}"));
+            .Returns(ci => Full($"notes {ci.Arg<string>()}"));
     }
 
     private static CancellationToken Ct => Xunit.TestContext.Current.CancellationToken;
@@ -49,15 +51,8 @@ public sealed class HoldedPurchaseDocSyncTests
         IsDraft = draft,
     };
 
-    private static HoldedPurchaseDocumentDto Full(string id, string? notes) => new()
+    private static HoldedPurchaseDocumentDto Full(string? notes) => new()
     {
-        Id = id,
-        DocNumber = id,
-        Subtotal = 0m,
-        Tax = 0m,
-        Total = 0m,
-        PaymentsTotal = 0m,
-        PaymentsPending = 0m,
         Notes = notes,
     };
 
@@ -153,6 +148,28 @@ public sealed class HoldedPurchaseDocSyncTests
         mirror.LastError.Should().Contain("holded down");
         mirror.LastSyncAt.Should().Be(FixedNow);
         mirror.Docs.Should().ContainSingle();
+    }
+
+    [HumansFact]
+    public async Task ContactSync_ReadFailureKeepsThePreviousMirrorAndRecordsAnError()
+    {
+        _client.ListContactsAsync(Arg.Any<CancellationToken>()).Returns(
+            [new HoldedContactDto { Id = "retained", Name = "Ana", SupplierAccountNum = 40000004 }]);
+        await _service.SyncContactsAsync(Ct);
+        var failure = new HoldedPermanentException("Holded contacts contain an unreadable contact.");
+        _client.ListContactsAsync(Arg.Any<CancellationToken>()).ThrowsAsync(failure);
+
+        var action = () => _service.SyncContactsAsync(Ct);
+        (await action.Should().ThrowAsync<HoldedPermanentException>()).Which.Should().BeSameAs(failure);
+
+        var mirror = await _service.GetContactsAsync(Ct);
+        var state = (await _service.GetSummaryAsync(Ct)).SyncStates.Single(s =>
+            string.Equals(s.Kind, "Contacts", StringComparison.Ordinal));
+        state.Status.Should().Be("Error");
+        state.LastError.Should().Contain("unreadable contact");
+        mirror.LastSyncAt.Should().Be(FixedNow);
+        mirror.Contacts.Should().ContainSingle().Which.Should().BeEquivalentTo(
+            new { Id = "retained", Name = "Ana", SupplierAccountNum = 40000004 });
     }
 
     [HumansFact]

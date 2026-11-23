@@ -11,26 +11,32 @@
 
 # Settings — Section Invariants
 
-App-wide settings: the `system_settings` key/value store every section may read
-and write through `ISettingsService`, and `settings_event`, the register of event
+App-wide settings: the `settings_system_values` key/value store every section may read
+and write through `ISettingsService`, and `settings_events`, the register of event
 cycles and of which one is active.
 
 ## Concepts
 
-- A **Setting** is one key/value row in `system_settings`. Well-known keys live
+The event form renders its nullable early-entry close with `ToIso8601` and parses it
+with `DateFormattingExtensions.Iso8601InstantPattern`, using the shared seconds-precision UTC format.
+
+- A **Setting** is one key/value row in `settings_system_values`. Well-known keys live
   in `SettingKeys`; values are strings, parsed by the caller.
 - **EventSettings** is one event cycle's app-wide values: name, public year,
   gate-opening date, build/event/strike offsets, early-entry window and capacity,
   off-season flag. Crosses the boundary as `EventSettingsInfo`.
-- **The event timezone is global.** One `system_settings` key, `Event:TimeZoneId`
+- **The event timezone is global.** One `settings_system_values` key, `Event:TimeZoneId`
   (absent means Europe/Madrid), applies to every event. `EventSettingsInfo.TimeZoneId`
   is filled from it on every read.
+  The same zone is the organisation's zone for every org-local date (money, votes,
+  surveys, sign-in links, and the dates Humans reads from and writes to Holded): Base's
+  `IOrgTimeZone`, served from the settings cache.
+  Never hardcode a zone id.
 - **EventSettingsStatus** is `Active` (at most one row), `Inactive`, `Deleted`.
   Other sections store the id, so a cycle ends by going `Inactive`; nothing sets
-  `Deleted` today. The only row removal is `IEventSettingsSeeding.DeleteEventAsync`,
-  for fixture teardown.
+  `Deleted` today, and no path removes a row.
 - **Settings mints event ids.** A new cycle is created at `/Settings#event` by
-  saving the form with no id. Shifts' own `event_settings` row carries only its
+  saving the form with no id. Shifts' own `shift_event_settings` row carries only its
   section-local knobs and is created on demand the first time a rota or knob edit
   needs one.
 - **`/Settings`** is the member-facing settings page: it renders whatever tabs
@@ -57,7 +63,7 @@ cycles and of which one is active.
 
 ### Setting
 
-**Table:** `system_settings` (predates the `settings_*` naming convention)
+**Table:** `settings_system_values`
 
 | Property | Type | Notes |
 |----------|------|-------|
@@ -66,7 +72,7 @@ cycles and of which one is active.
 
 ### EventSettings
 
-**Table:** `settings_event`
+**Table:** `settings_events`
 
 | Property | Type | Notes |
 |----------|------|-------|
@@ -86,7 +92,7 @@ cycles and of which one is active.
 | CreatedAt / UpdatedAt | Instant | Stamped by the repository upsert |
 
 **Indexes / constraints:** PKs only — every row rule below is service-enforced
-(`memory/architecture/no-db-check-constraints.md`).
+(`memory/architecture/db-enforcement-minimal.md`).
 
 Own `SettingsDbContext`, migrations under `Data/Migrations/`, history table
 named by `SectionMigrationsHistory.TableFor`.
@@ -95,7 +101,7 @@ named by `SectionMigrationsHistory.TableFor`.
 
 | Actor | Capabilities |
 |-------|--------------|
-| Any section (code) | Read/write `system_settings` keys and read the timezone via `ISettingsService`; read `settings_event` via `GetActiveEventSettingsAsync` / `GetEventSettingsByIdAsync` / `GetAllEventSettingsAsync` |
+| Any section (code) | Read/write `settings_system_values` keys and read the timezone via `ISettingsService`; read `settings_events` via `GetActiveEventSettings` / `GetEventSettingsByIdAsync` / `GetAllEventSettingsAsync` |
 | Any authenticated member | Views the active event's values, read-only, on the `/Settings#event` tab |
 | Admin | Edits event rows, starts a new cycle, makes an event active and sets the timezone, from the `/Settings#event` tab (posts to `SettingsAdminController`) |
 
@@ -105,7 +111,7 @@ named by `SectionMigrationsHistory.TableFor`.
 
 ## Invariants
 
-- **At most one `Active` row in `settings_event`; zero is legal** (a cycle ends
+- **At most one `Active` row in `settings_events`; zero is legal** (a cycle ends
   by deactivation). An admin save is refused while another row is active
   (`AnyOtherActiveEventSettingsAsync(excludingId)`); this is the only home of the
   rule — Shifts' knobs row carries no active flag of its own.
@@ -139,7 +145,7 @@ named by `SectionMigrationsHistory.TableFor`.
   so a missing key cannot mint a cycle or reset values through defaults. An
   explicitly blank id still starts a new cycle; blank optional early-entry values
   clear them.
-- **Writes to `settings_event` stay inside the section.** The event writes live
+- **Writes to `settings_events` stay inside the section.** The event writes live
   on the internal `ISettingsWriteService`, not on the `ISettingsService` contract.
 - EF entities never leave the section; the cross-section surface is the
   `Contracts/` folder (namespace `Humans.Settings.Contracts`).
@@ -150,7 +156,7 @@ named by `SectionMigrationsHistory.TableFor`.
 - A non-admin **cannot** edit the Event tab: they get the read-only rendering
   (no `<form>`, no list, no inputs to POST), `?event=` is ignored for them, and a
   POST to `SettingsAdminController` still requires `PolicyNames.AdminOnly`.
-- Code outside the section **cannot** write `settings_event` —
+- Code outside the section **cannot** write `settings_events` —
   `ISettingsService` carries no event-settings write.
 
 ## Triggers
@@ -162,11 +168,9 @@ named by `SectionMigrationsHistory.TableFor`.
 - **Every write that may have changed a cycle notifies every
   `IEventSettingsChangeListener`, before the audit, even when persistence throws
   after committing**: a save notifies its id, make-active the target and the
-  former active row, a timezone change every event, seeding each row it changed,
-  and a seeded delete unless the row was confirmed missing. Refusals notify nobody.
-- `Humans.Development`'s dashboard seeder calls `IEventSettingsSeeding.CreateActiveEventAsync`
-  before seeding Shifts fixtures against the same id, and `DeleteEventAsync` on
-  reset. Seeding writes no audit entry — it has no real actor.
+  former active row, a timezone change every event, and seeding each row it changed. Refusals notify nobody.
+- The integration test host calls `IEventSettingsSeeding.CreateActiveEventAsync` before
+  seeding Shifts fixtures against the same id. Seeding writes no audit entry — it has no real actor.
 
 ## Cross-Section Dependencies
 
@@ -179,9 +183,9 @@ too wide to keep in step by hand. Derive it from the call sites.
 
 | Direction | Section | Through |
 |---|---|---|
-| in | every section that renders a date, a phase or an early-entry window | `ISettingsService.GetActiveEventSettingsAsync` / `GetEventSettingsByIdAsync` / `GetAllEventSettingsAsync`. Not enumerated — see above |
+| in | every section that renders a date, a phase or an early-entry window | `ISettingsService.GetActiveEventSettings` / `GetEventSettingsByIdAsync` / `GetAllEventSettingsAsync`. Not enumerated — see above |
 | in | Development | `IEventSettingsSeeding`, from the dashboard seeder |
-| in | Workgroups | `ISettingsService.GetValueAsync` — legacy root-folder fallback until its admin saves section-owned `workgroups_settings`; no new writes. `ISettingsService.GetTimeZoneIdAsync` — the default zone of the meeting form |
+| in | Workgroups | `ISettingsService.GetValueAsync` — legacy root-folder fallback until its admin saves section-owned `workgroup_settings`; no new writes. `ISettingsService.GetTimeZoneIdAsync` — the default zone of the meeting form |
 | in | Email | `ISettingsService` (`IsEmailSendingPaused`) |
 | in | Monitor | `ISettingsService` (`DriveActivityMonitor:LastRunAt`) |
 | in (seam) | Camps, Events, Rideshare, Shifts | implement `IEventSettingsChangeListener`: Shifts' `CachingShiftViewService` (flushes every `ShiftUserView` and forwards the id to its dashboard aggregates), Events' `CachingEventService` (its guide settings carry the timezone), Camps' `CachingCampService` (open seasons derive from events), Rideshare's `CachingRideshareService` (clears its cache). Settings names no consumer and references no consuming section |
@@ -191,12 +195,16 @@ too wide to keep in step by hand. Derive it from the call sites.
 
 ## Architecture
 
-**Owning services:** `Service` (registered as `ISettingsService`,
-`ISettingsWriteService` and `IEventSettingsSeeding` against one instance)
-**Owned tables:** `system_settings`, `settings_event`
-**Status:** (A) — own project, own context, repository-only data access; no
-caching decorator (small rows; consumers cache what they derive and flush through
-`IEventSettingsChangeListener`).
+**Owning services:** `Service`, behind `CachingSettingsService` (the Singleton
+registered as `ISettingsService`, `ISettingsWriteService` and `IEventSettingsSeeding`)
+**Owned tables:** `settings_system_values`, `settings_events`
+**Status:** (A) — own project, own context, repository-only data access.
+`CachingSettingsService` holds every event row, the timezone and every
+`settings_system_values` row in memory, so neither the event reads nor the key reads
+(`GetValueAsync`) reach the database. It loads at startup, and `Service` reloads it on
+every key, event or timezone write, before it tells the `IEventSettingsChangeListener`s.
+`GetActiveEventSettings()` is synchronous: it only reads that copy, and the database-backed
+`Service` throws `NotSupportedException` for it.
 **Contributes:** through `Section`: `ISectionSettings` — the `/Settings#event`
 tab, rendered by `EventSettingsTabViewComponent`; `ISectionChrome` — the
 `/Settings` link in the signed-in user menu (`user-menu` slot); `ISectionAdminNav`
