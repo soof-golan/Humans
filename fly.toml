@@ -16,7 +16,7 @@ primary_region = "fra"
 [env]
   ASPNETCORE_ENVIRONMENT = "Production"
   ASPNETCORE_FORWARDEDHEADERS_ENABLED = "true"
-  AllowedHosts = "humans.kiezburn.org;kiez-humans.fly.dev"
+  AllowedHosts = "humans.kiezburn.org"
   Email__BaseUrl = "https://humans.kiezburn.org"
   Authentication__Pretix__Authority = "https://tickets.kiezburn.org"
   Authentication__Pretix__DisplayName = "Kiez Burn Tickets"
