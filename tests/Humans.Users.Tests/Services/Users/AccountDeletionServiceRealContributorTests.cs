@@ -38,7 +38,6 @@ public sealed class AccountDeletionServiceRealContributorTests : ServiceTestHarn
     {
         _userService = new UserService(
             new UserRepository(DbFactory, Clock),
-            AdminAuthorization,
             Substitute.For<IFileStorage>(),
             Clock,
             NullLogger<UserService>.Instance, AuditLog);
@@ -88,8 +87,6 @@ public sealed class AccountDeletionServiceRealContributorTests : ServiceTestHarn
         {
             Id = Guid.NewGuid(),
             UserId = failedId,
-            FirstName = "Private",
-            LastName = "Name",
             EmergencyContactPhone = "Private emergency contact",
             CreatedAt = Clock.GetCurrentInstant(),
             UpdatedAt = Clock.GetCurrentInstant()

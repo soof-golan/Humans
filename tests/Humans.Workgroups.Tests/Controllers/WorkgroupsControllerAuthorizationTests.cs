@@ -562,6 +562,7 @@ public sealed class WorkgroupsControllerAuthorizationTests : WorkgroupsTestHarne
         (await controller.DeclineMember(workgroup.Slug, requester, Ct)).Should().BeOfType<ForbidResult>();
         (await controller.AddMember(workgroup.Slug, SeedUser(), Ct)).Should().BeOfType<ForbidResult>();
         (await OpenContext().Members.SingleAsync(m => m.UserId == requester, Ct)).IsPending.Should().BeTrue();
+        AuditLog.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansTheory]
@@ -723,7 +724,7 @@ public sealed class WorkgroupsControllerAuthorizationTests : WorkgroupsTestHarne
         _localizer[Arg.Any<string>(), Arg.Any<object[]>()]
             .Returns(call => new LocalizedString(call.ArgAt<string>(0), call.ArgAt<string>(0)));
         var controller = new WorkgroupsController(
-            service ?? NewService(), Users, Teams, Governance,
+            service ?? NewService(), Users, Roles, Governance,
             _localizer,
             CalendarLocalizer(),
             Settings,

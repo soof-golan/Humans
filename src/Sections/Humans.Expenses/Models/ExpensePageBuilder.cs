@@ -1,3 +1,4 @@
+using Humans.Base.Interfaces;
 using System.Globalization;
 using Humans.Base.Helpers;
 using Humans.Budget.Contracts;
@@ -5,25 +6,30 @@ using Humans.Expenses.Contracts;
 using Humans.Expenses.Services;
 using Humans.Finance.Contracts;
 using Humans.Preapprovals.Contracts;
+using Humans.Users.Contracts;
+using Humans.Teams.Contracts;
 using Microsoft.Extensions.Localization;
 using NodaTime;
 
 namespace Humans.Expenses.Models;
 
 internal sealed class ExpensePageBuilder(
+    ITeamService teams,
+    IOrgTimeZone orgTimeZone,
     IExpenseReportManagement service,
+    IExpenseReview review,
     IBudgetService budgetService,
     IFinanceService finance,
     IPreapprovalService preapprovals,
     IClock clock,
     IStringLocalizer<ExpensesResource> localizer)
 {
-    /// <summary>Claim deadlines are Europe/Madrid dates.</summary>
-    private static readonly DateTimeZone MadridZone = DateTimeZoneProviders.Tzdb["Europe/Madrid"];
-    internal LocalDate Today => clock.GetCurrentInstant().InZone(MadridZone).Date;
+    private DateTimeZone OrgZone => orgTimeZone.Zone;
+    internal LocalDate Today => clock.GetCurrentInstant().InZone(OrgZone).Date;
 
-    public async Task<ExpensesIndexViewModel> BuildIndexAsync(Guid userId, CancellationToken ct = default)
+    public async Task<ExpensesIndexViewModel> BuildIndexAsync(UserInfo viewer, CancellationToken ct = default)
     {
+        var userId = viewer.Id;
         // Newest first across every merged account id, not per id.
         var reports = (await service.GetForSubmitterAsync(userId, ct))
             .OrderByDescending(r => r.CreatedAt).ToList();
@@ -31,9 +37,9 @@ internal sealed class ExpensePageBuilder(
 
         var bookingLabels = await ResolveBookingLabelsAsync(reports, ct);
 
-        var coordinatorQueue = await service.GetCoordinatorQueueAsync(userId, ct);
-        var coordinatorTeamIds = await budgetService.GetEffectiveCoordinatorTeamIdsAsync(userId, ct);
-        var openGrants = (await preapprovals.ListClaimableForUserAsync(userId, ct))
+        var coordinatorQueue = await review.GetCoordinatorQueueAsync(userId, ct);
+        var coordinatorTeamIds = await teams.GetEffectiveBudgetCoordinatorTeamIdsAsync(userId, ct);
+        var openGrants = (await PreapprovalGrantQueries.ListClaimableAsync(preapprovals, viewer.AllUserIds, ct))
             .OrderBy(g => g.ClaimBy).ThenBy(g => g.ProgramName, StringComparer.OrdinalIgnoreCase).ToList();
 
         // Own account only. GetCreditorLedgerAsync returns null both for "not bound" and "bound, nothing cached
@@ -73,9 +79,9 @@ internal sealed class ExpensePageBuilder(
     }
 
     public async Task<ExpenseReviewViewModel> BuildReviewAsync(
-        Guid userId, bool isFinanceAdmin, CancellationToken ct = default)
+        IReadOnlyList<ExpenseReportDto> visibleReports, bool isFinanceAdmin, CancellationToken ct = default)
     {
-        var reports = (await service.GetReviewQueueAsync(userId, isFinanceAdmin, ct))
+        var reports = visibleReports
             .OrderByDescending(r => r.SubmittedAt ?? r.CreatedAt)
             .ToList();
         return new ExpenseReviewViewModel
@@ -83,8 +89,9 @@ internal sealed class ExpensePageBuilder(
             Reports = reports,
             BookingLabels = await ResolveBookingLabelsAsync(reports, ct),
             Grants = await ResolveGrantsAsync(reports, ct),
-            FailedHoldedPushReportIds = (await service.GetFailedHoldedPushReportIdsAsync(
-                isFinanceAdmin, ct)).ToHashSet(),
+            FailedHoldedPushReportIds = isFinanceAdmin
+                ? (await review.GetFailedHoldedPushReportIdsAsync(ct)).ToHashSet()
+                : [],
             IsFinanceAdmin = isFinanceAdmin,
         };
     }
@@ -140,9 +147,10 @@ internal sealed class ExpensePageBuilder(
     private async Task<IReadOnlyDictionary<Guid, GrantOption>> ResolveGrantsAsync(
         IReadOnlyList<ExpenseReportDto> reports, CancellationToken ct)
     {
+        var all = (await preapprovals.GetGrantsAsync(ct)).ToDictionary(g => g.Id);
         var grants = new Dictionary<Guid, GrantOption>();
         foreach (var report in reports)
-            if (report.PreapprovalGrantId is { } grantId && await preapprovals.GetGrantAsync(grantId, ct) is { } grant)
+            if (report.PreapprovalGrantId is { } grantId && all.TryGetValue(grantId, out var grant))
                 grants[report.Id] = grant;
         return grants;
     }

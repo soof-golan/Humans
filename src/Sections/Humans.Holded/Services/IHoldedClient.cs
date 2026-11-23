@@ -79,6 +79,22 @@ internal interface IHoldedClient
     Task<HoldedSalesDocumentDto> GetSalesDocumentAsync(
         HoldedSalesDocumentKind kind, string documentId, CancellationToken ct = default);
 
+    Task<byte[]> GetSalesDocumentPdfAsync(
+        HoldedSalesDocumentKind kind, string documentId, CancellationToken ct = default);
+
+    Task SendSalesDocumentAsync(
+        HoldedSalesDocumentKind kind, string documentId, IReadOnlyList<string>? emails, CancellationToken ct = default);
+
+    /// <summary>As <see cref="PayPurchaseDocumentAsync"/>, on a sales document.</summary>
+    Task<string> PaySalesDocumentAsync(
+        HoldedSalesDocumentKind kind, string documentId, decimal amount, string treasuryId, LocalDate date,
+        string? description, CancellationToken ct = default);
+
+    /// <summary>A payment on a contact outside any document; returns its id or <c>"unconfirmed:payment"</c>.</summary>
+    Task<string> CreateTreasuryPaymentAsync(
+        HoldedTreasuryPaymentKind kind, string contactId, string treasuryId, decimal amount, LocalDate date,
+        string? description, CancellationToken ct = default);
+
     Task<HoldedContactDto> GetContactAsync(string contactId, CancellationToken ct = default);
 
     /// <summary>A contact already gone (404) is success. Holded keeps a contact's documents, so deleting one that
@@ -92,8 +108,8 @@ internal interface IHoldedClient
 
     Task<HoldedUsageDto> GetUsageAsync(CancellationToken ct = default);
 
-    /// <summary>A page that can't be completed throws rather than returning the prefix. One contact with an
-    /// unreadable value is skipped and logged; an unreadable page envelope is not.</summary>
+    /// <summary>A page that can't be completed throws rather than returning the prefix, and so does one unreadable
+    /// contact: a shortened list would delete mirror rows and let a find-or-create mint a twin.</summary>
     Task<IReadOnlyList<HoldedContactDto>> ListContactsAsync(CancellationToken ct = default);
 
     /// <summary>Order not guaranteed. The window is also applied client-side, whether or not Holded honours the

@@ -146,12 +146,12 @@ public class AccountMergeServiceMergeTests
         var ct = TestContext.Current.CancellationToken;
         var source = new User { Id = Guid.NewGuid(), BurnerName = "Source" };
         var target = new User { Id = Guid.NewGuid(), BurnerName = "Target" };
-        var sourceProfile = new Profile { Id = Guid.NewGuid(), UserId = source.Id, FirstName = "Source", LastName = "Human" };
-        var targetProfile = new Profile { Id = Guid.NewGuid(), UserId = target.Id, FirstName = "Target", LastName = "Human" };
+        var sourceProfile = new Profile { Id = Guid.NewGuid(), UserId = source.Id };
+        var targetProfile = new Profile { Id = Guid.NewGuid(), UserId = target.Id };
         var field = new ContactField
         {
             Id = Guid.NewGuid(),
-            ProfileId = sourceProfile.Id,
+            UserId = sourceProfile.UserId,
             FieldType = ContactFieldType.Phone,
             Value = "contact-number",
             Visibility = ContactFieldVisibility.BoardOnly
@@ -171,7 +171,7 @@ public class AccountMergeServiceMergeTests
             var fields = await read.ContactFields.AsNoTracking().ToListAsync(token);
             return new[] { (source, sourceProfile), (target, targetProfile) }
                 .Select(pair => UserInfoFactory.Create(pair.Item1, [], [], pair.Item2,
-                    fields.Where(f => f.ProfileId == pair.Item2.Id).ToList(), [], [])).ToList();
+                    fields.Where(f => f.UserId == pair.Item1.Id).ToList(), [], [])).ToList();
         }
         _userService.GetAllUserInfosAsync(Arg.Any<CancellationToken>())
             .Returns(call => ReadUsersAsync(call.Arg<CancellationToken>()));
@@ -197,16 +197,20 @@ public class AccountMergeServiceMergeTests
         var service = new AccountMergeService(_mergeRepo, new UserRepository(new TestDbContextFactory(options), _clock),
             _audit, cache, NullLogger<AccountMergeService>.Instance, _clock, [contacts, later], cache);
 
-        var merge = () => service.MergeAsync(target.Id, source.Id, Guid.NewGuid(), ct: ct);
+        var actor = Guid.NewGuid();
+        var merge = () => service.MergeAsync(target.Id, source.Id, actor, ct: ct);
         (await merge.Should().ThrowAsync<IOException>()).Which.Should().BeSameAs(failure);
 
         await using var verify = new UsersDbContext(options);
-        (await verify.ContactFields.SingleAsync(ct)).ProfileId.Should().Be(targetProfile.Id);
+        (await verify.ContactFields.SingleAsync(ct)).UserId.Should().Be(target.Id);
         (await cache.GetRawUserInfoAsync(source.Id, ct))!.Profile!.ContactFields.Should().BeEmpty();
         (await cache.GetRawUserInfoAsync(target.Id, ct))!.Profile!.ContactFields.Should().ContainSingle(f => f.Id == field.Id);
         await _userService.DidNotReceive().AnonymizeForMergeAsync(
             source.Id, target.Id, Arg.Any<NodaTime.Instant>(), Arg.Any<CancellationToken>());
-        _audit.ReceivedCalls().Should().BeEmpty();
+        // Only the failure is audited, so the half-done merge shows on the admin page.
+        _audit.ReceivedCalls().Should().ContainSingle();
+        await _audit.Received(1).LogAsync(UsersAuditActions.AccountMergeFailed,
+            nameof(User), source.Id, Arg.Any<string>(), actor, target.Id, nameof(User));
     }
 
     private sealed class LostContactMergeAcknowledgement(IOException failure) : SaveChangesInterceptor
@@ -240,14 +244,14 @@ public class AccountMergeServiceMergeTests
     {
         // A real tombstone sets both MergedToUserId and MergedAt; IsMerged keys off MergedAt.
         _userService.GetRawUserInfoAsync(sourceId, Arg.Any<CancellationToken>())
-            .Returns(new User
+            .Returns(UserInfoFixtures.FromUser(new User
             {
                 Id = sourceId,
                 MergedToUserId = sourceTombstoned ? targetId : null,
                 MergedAt = sourceTombstoned ? _clock.GetCurrentInstant() : null,
-            }.ToUserInfo());
+            }));
         _userService.GetRawUserInfoAsync(targetId, Arg.Any<CancellationToken>())
-            .Returns(new User { Id = targetId }.ToUserInfo());
+            .Returns(UserInfoFixtures.FromUser(new User { Id = targetId }));
     }
 
     [HumansTheory]
@@ -324,50 +328,6 @@ public class AccountMergeServiceMergeTests
     }
 
     [HumansTheory]
-    [InlineData("alex_smith@example.com", null, "alexXsmith@example.com", false)]
-    [InlineData("alex_smith@example.com", null, "ALEX_SMITH@example.com", true)]
-    [InlineData("alex%smith@example.com", null, "alexXsmith@example.com", false)]
-    [InlineData("alex%smith@example.com", null, "ALEX%SMITH@example.com", true)]
-    [InlineData("alex_smith@gmail.com", "alex_smith@googlemail.com", "alexXsmith@googlemail.com", false)]
-    [InlineData("alex_smith@gmail.com", "alex_smith@googlemail.com", "ALEX_SMITH@GOOGLEMAIL.COM", true)]
-    public async Task HasPendingForUserAndEmailAsync_MatchesLiteralAddressesWithinPendingTargetRequests(
-        string email, string? alternate, string pendingEmail, bool expected)
-    {
-        var sourceId = Guid.NewGuid();
-        var targetId = Guid.NewGuid();
-        var otherTargetId = Guid.NewGuid();
-        var options = new DbContextOptionsBuilder<UsersDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options;
-        await using var db = new UsersDbContext(options);
-        db.Users.AddRange(new[] { sourceId, targetId, otherTargetId }.Select(id => new User { Id = id }));
-        foreach (var (target, address, status) in new[]
-                 {
-                     (targetId, pendingEmail, AccountMergeRequestStatus.Pending),
-                     (otherTargetId, email, AccountMergeRequestStatus.Pending),
-                     (targetId, email, AccountMergeRequestStatus.Accepted),
-                     (targetId, alternate ?? email, AccountMergeRequestStatus.Rejected)
-                 })
-        {
-            db.AccountMergeRequests.Add(new AccountMergeRequest
-            {
-                Id = Guid.NewGuid(),
-                SourceUserId = sourceId,
-                TargetUserId = target,
-                Email = address,
-                Status = status,
-                CreatedAt = _clock.GetCurrentInstant()
-            });
-        }
-        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
-        var repository = new AccountMergeRepository(new TestDbContextFactory(options));
-
-        var result = await BuildSut(repository).HasPendingForUserAndEmailAsync(
-            targetId, email, alternate, TestContext.Current.CancellationToken);
-
-        result.Should().Be(expected);
-    }
-
-    [HumansTheory]
     [InlineData(false)]
     [InlineData(true)]
     public async Task ContributeForUserAsync_IncludesEveryMergedAccountsRequestsOnce(bool requestArchivedId)
@@ -403,7 +363,7 @@ public class AccountMergeServiceMergeTests
         await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         var requestedId = requestArchivedId ? oldestId : survivorId;
         _userService.GetUserInfoAsync(requestedId, Arg.Any<CancellationToken>())
-            .Returns(new User { Id = survivorId }.ToUserInfo() with { MergedUserIds = [oldestId, archivedId] });
+            .Returns(UserInfoFixtures.FromUser(new User { Id = survivorId }) with { MergedUserIds = [oldestId, archivedId] });
         var repository = new AccountMergeRepository(new TestDbContextFactory(options));
 
         var slices = await BuildSut(repository).ContributeForUserAsync(
@@ -553,8 +513,54 @@ public class AccountMergeServiceMergeTests
         (await act()).Refusal.Should().Contain("tombstoned");
     }
 
+    // A GDPR-erased side must never fold: as survivor it would absorb the live human's logins onto
+    // a walled tombstone; as archived its Deleted state would be overwritten with Merged.
+    [HumansTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task MergeAsync_DeletedSide_RefusesWithoutTouchingEitherAccount(bool survivorDeleted)
+    {
+        var survivor = Guid.NewGuid(); var archived = Guid.NewGuid();
+        var merger = SetupDeletedPair(survivor, archived, survivorDeleted);
+
+        var result = await BuildSut().MergeAsync(
+            survivor, archived, Guid.NewGuid(), pendingEmailIdToVerify: Guid.NewGuid(),
+            ct: TestContext.Current.CancellationToken);
+
+        result.Refusal.Should().Contain("is deleted");
+        await AssertNothingMutatedAsync(merger);
+    }
+
+    private IUserMerge SetupDeletedPair(Guid survivorId, Guid archivedId, bool survivorDeleted)
+    {
+        _userService.GetRawUserInfoAsync(survivorId, Arg.Any<CancellationToken>())
+            .Returns(UserInfoFixtures.FromUser(new User
+            {
+                Id = survivorId,
+                State = survivorDeleted ? UserState.Deleted : UserState.Active,
+            }));
+        _userService.GetRawUserInfoAsync(archivedId, Arg.Any<CancellationToken>())
+            .Returns(UserInfoFixtures.FromUser(new User
+            {
+                Id = archivedId,
+                State = survivorDeleted ? UserState.Active : UserState.Deleted,
+            }));
+        var merger = Substitute.For<IUserMerge>();
+        _userMerges.Add(merger);
+        return merger;
+    }
+
+    private async Task AssertNothingMutatedAsync(IUserMerge merger)
+    {
+        merger.ReceivedCalls().Should().BeEmpty();
+        _userEmailRepo.ReceivedCalls().Should().BeEmpty();
+        _audit.ReceivedCalls().Should().BeEmpty();
+        await _userService.DidNotReceiveWithAnyArgs().AnonymizeForMergeAsync(default, default, default, default);
+        await _mergeRepo.DidNotReceiveWithAnyArgs().UpdateAsync(default!, default);
+    }
+
     [HumansFact]
-    public async Task MergeAsync_FanOutThrows_LeavesArchivedAccountUntombstoned()
+    public async Task MergeAsync_FanOutThrows_LeavesArchivedAccountUntombstonedAndAuditsTheFailure()
     {
         var src = Guid.NewGuid(); var tgt = Guid.NewGuid(); var admin = Guid.NewGuid();
         SetupUsers(src, tgt);
@@ -568,84 +574,8 @@ public class AccountMergeServiceMergeTests
         await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("boom");
         await _userService.DidNotReceive().AnonymizeForMergeAsync(
             src, tgt, Arg.Any<NodaTime.Instant>(), Arg.Any<CancellationToken>());
-    }
-
-    [HumansFact]
-    public async Task ReconcileMergedRequestAsync_SetsAccepted_WhenPairAlreadyMerged()
-    {
-        var src = Guid.NewGuid(); var tgt = Guid.NewGuid(); var admin = Guid.NewGuid();
-        var req = new AccountMergeRequest
-        {
-            Id = Guid.NewGuid(),
-            SourceUserId = src,
-            TargetUserId = tgt,
-            Email = "dupe@example.com",
-            Status = AccountMergeRequestStatus.Pending,
-        };
-        _mergeRepo.GetByIdPlainAsync(req.Id, Arg.Any<CancellationToken>()).Returns(req);
-        _mergeRepo.GetPendingAsync(Arg.Any<CancellationToken>())
-            .Returns(new List<AccountMergeRequest> { req });
-        // Source already tombstoned, target survives.
-        _userService.GetRawUserInfoAsync(src, Arg.Any<CancellationToken>())
-            .Returns(new User { Id = src, MergedToUserId = tgt, MergedAt = _clock.GetCurrentInstant() }.ToUserInfo());
-        _userService.GetRawUserInfoAsync(tgt, Arg.Any<CancellationToken>())
-            .Returns(new User { Id = tgt }.ToUserInfo());
-
-        await BuildSut().ReconcileMergedRequestAsync(req.Id, admin, TestContext.Current.CancellationToken);
-
-        req.Status.Should().Be(AccountMergeRequestStatus.Accepted);
-        req.ResolvedByUserId.Should().Be(admin);
-        await _mergeRepo.Received(1).UpdateAsync(
-            Arg.Is<AccountMergeRequest>(r => r.Id == req.Id && r.Status == AccountMergeRequestStatus.Accepted),
-            Arg.Any<CancellationToken>());
-    }
-
-    [HumansFact]
-    public async Task ReconcileMergedRequestAsync_ReturnsRefusal_WhenNeitherAccountMerged()
-    {
-        var src = Guid.NewGuid(); var tgt = Guid.NewGuid();
-        var req = new AccountMergeRequest
-        {
-            Id = Guid.NewGuid(),
-            SourceUserId = src,
-            TargetUserId = tgt,
-            Email = "dupe@example.com",
-            Status = AccountMergeRequestStatus.Pending,
-        };
-        _mergeRepo.GetByIdPlainAsync(req.Id, Arg.Any<CancellationToken>()).Returns(req);
-        _userService.GetRawUserInfoAsync(src, Arg.Any<CancellationToken>())
-            .Returns(new User { Id = src }.ToUserInfo());
-        _userService.GetRawUserInfoAsync(tgt, Arg.Any<CancellationToken>())
-            .Returns(new User { Id = tgt }.ToUserInfo());
-
-        var act = () => BuildSut().ReconcileMergedRequestAsync(req.Id, Guid.NewGuid(), TestContext.Current.CancellationToken);
-
-        (await act()).Refusal.Should().Contain("not merged into each other");
-    }
-
-    [HumansFact]
-    public async Task ReconcileMergedRequestAsync_ReturnsRefusal_WhenOneAccountMergedIntoThirdParty()
-    {
-        // Source merged into an UNRELATED third account, target still active.
-        // The A<->B request must NOT be closeable — that conflict is still unresolved.
-        var src = Guid.NewGuid(); var tgt = Guid.NewGuid(); var third = Guid.NewGuid();
-        var req = new AccountMergeRequest
-        {
-            Id = Guid.NewGuid(),
-            SourceUserId = src,
-            TargetUserId = tgt,
-            Email = "dupe@example.com",
-            Status = AccountMergeRequestStatus.Pending,
-        };
-        _mergeRepo.GetByIdPlainAsync(req.Id, Arg.Any<CancellationToken>()).Returns(req);
-        _userService.GetRawUserInfoAsync(src, Arg.Any<CancellationToken>())
-            .Returns(new User { Id = src, MergedToUserId = third, MergedAt = _clock.GetCurrentInstant() }.ToUserInfo());
-        _userService.GetRawUserInfoAsync(tgt, Arg.Any<CancellationToken>())
-            .Returns(new User { Id = tgt }.ToUserInfo());
-
-        var act = () => BuildSut().ReconcileMergedRequestAsync(req.Id, Guid.NewGuid(), TestContext.Current.CancellationToken);
-
-        (await act()).Refusal.Should().Contain("not merged into each other");
-        await _mergeRepo.DidNotReceive().UpdateAsync(Arg.Any<AccountMergeRequest>(), Arg.Any<CancellationToken>());
+        // The half-done merge shows on the admin page's "Recently merged" list.
+        await _audit.Received(1).LogAsync(UsersAuditActions.AccountMergeFailed,
+            nameof(User), src, Arg.Any<string>(), admin, tgt, nameof(User));
     }
 }

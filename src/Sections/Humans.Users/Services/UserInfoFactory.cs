@@ -46,9 +46,6 @@ internal static class UserInfoFactory
 
         return new ProfileInfo(
             Id: profile.Id,
-            BurnerName: profile.BurnerName,
-            FirstName: profile.FirstName,
-            LastName: profile.LastName,
             City: profile.City,
             CountryCode: profile.CountryCode,
             Latitude: profile.Latitude,
@@ -63,6 +60,8 @@ internal static class UserInfoFactory
             EmergencyContactRelationship: profile.EmergencyContactRelationship,
             HasCustomPicture: profile.ProfilePictureContentType is not null,
             ProfilePictureContentType: profile.ProfilePictureContentType,
+            ProfilePictureFileKey: ProfilePictureKeys.Resolve(
+                profile.Id, profile.ProfilePictureContentType, profile.ProfilePictureStorageKey),
             CreatedAt: profile.CreatedAt,
             UpdatedAt: profile.UpdatedAt,
             AdminNotes: profile.AdminNotes,

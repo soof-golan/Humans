@@ -1,6 +1,5 @@
-using Humans.Shifts.Contracts;
 using Humans.Teams.Data;
-using Humans.GoogleIntegration.Contracts;
+using Humans.Google.Contracts;
 using Humans.Base.Extensions;
 using Humans.Base.Controllers;
 using Humans.Teams.Services;
@@ -92,7 +91,6 @@ internal sealed class TeamController(
         var teamPage = await teamPageService.GetTeamPageDetailAsync(
             slug,
             effectiveUserId,
-            ShiftsRoles.CanManageDepartment(User),
             ct);
         if (teamPage is null)
         {
@@ -148,7 +146,7 @@ internal sealed class TeamController(
             CanCurrentUserEditTeam = teamPage.CanCurrentUserEditTeam,
             CurrentUserPendingRequestId = teamPage.CurrentUserPendingRequestId,
             PendingRequestCount = teamPage.PendingRequestCount,
-            ShiftsSummary = MapShiftsSummary(teamPage.ShiftsSummary, slug),
+            ViewerUserId = effectiveUserId,
         };
 
         var teamInfo = await teamService.GetTeamAsync(team.Id, ct);
@@ -188,30 +186,9 @@ internal sealed class TeamController(
     private static TeamMemberViewModel MapTeamMember(TeamPageMemberSummary member) => new()
     {
         UserId = member.UserId,
-        Email = member.Email ?? string.Empty,
         Role = member.Role,
-        JoinedAt = member.JoinedAt?.ToDateTimeUtc() ?? default,
         IsCoordinator = member.Role == TeamMemberRole.Coordinator
     };
-
-    private ShiftsSummaryCardViewModel? MapShiftsSummary(TeamPageShiftsSummary? summary, string slug)
-    {
-        if (summary is null)
-        {
-            return null;
-        }
-
-        return new ShiftsSummaryCardViewModel
-        {
-            TotalSlots = summary.TotalSlots,
-            ConfirmedCount = summary.ConfirmedCount,
-            PendingCount = summary.PendingCount,
-            UniqueVolunteerCount = summary.UniqueVolunteerCount,
-            ShiftsUrl = Url.Action("Index", "ShiftAdmin", new { slug })!,
-            CanManageShifts = summary.CanManageShifts,
-            IncludesSubTeamCount = summary.IncludesSubTeamCount
-        };
-    }
 
     [HttpGet("Roster")]
     public async Task<IActionResult> Roster(string? priority, string? status, string? period, CancellationToken ct = default)
@@ -500,7 +477,6 @@ internal sealed class TeamController(
             RoleSlotCount = summary.RoleSlotCount,
             CreatedAt = summary.CreatedAt.ToDateTimeUtc(),
             IsChildTeam = summary.ParentTeamId.HasValue,
-            PendingShiftSignupCount = summary.PendingShiftSignupCount,
             IsHidden = summary.IsHidden
         }))
         {
@@ -553,24 +529,26 @@ internal sealed class TeamController(
                     ModelState.AddModelError("GoogleGroupPrefix", reason);
                 else
                     SetError(reason);
-                await PopulateEligibleParentsAsync(model, excludeTeamId: null);
-                return View(model);
             }
-            var currentUser = await GetCurrentUserInfoAsync();
-            logger.LogInformation("Admin {AdminId} created team {TeamId} ({TeamName})", currentUser?.Id, result.Team!.Id, result.Team.Name);
+            else
+            {
+                var currentUser = await GetCurrentUserInfoAsync();
+                logger.LogInformation("Admin {AdminId} created team {TeamId} ({TeamName})", currentUser?.Id, result.Team!.Id, result.Team.Name);
 
-            SetSuccess(string.Format(sharedLocalizer["Admin_TeamCreated"].Value, result.Team.Name));
-            if (result.GroupWarning is not null)
-                SetError(result.GroupWarning);
-            return RedirectToAction(nameof(Summary));
+                SetSuccess(string.Format(sharedLocalizer["Admin_TeamCreated"].Value, result.Team.Name));
+                if (result.GroupWarning is not null)
+                    SetError(result.GroupWarning);
+                return RedirectToAction(nameof(Summary));
+            }
         }
         catch (Exception ex)
         {
             logger.LogError(ex, "Error creating team");
             ModelState.AddModelError("", sharedLocalizer["Admin_TeamCreateError"].Value);
-            await PopulateEligibleParentsAsync(model, excludeTeamId: null);
-            return View(model);
         }
+
+        await PopulateEligibleParentsAsync(model, excludeTeamId: null, HttpContext.RequestAborted);
+        return View(model);
     }
 
     [HttpGet("{id:guid}/Edit")]
@@ -630,7 +608,9 @@ internal sealed class TeamController(
         var result = await teamService.UpdateTeamWithGoogleGroupAsync(
             id, model.Name, model.Description, model.RequiresApproval, model.IsActive, model.ParentTeamId,
             model.GoogleGroupPrefix, model.CustomSlug, model.HasBudget, model.IsHidden, isSensitive,
-            model.IsPromotedToDirectory, earlyEntryEnabled: model.EarlyEntryEnabled);
+            model.IsPromotedToDirectory, earlyEntryEnabled: model.EarlyEntryEnabled,
+            confirmGroupReactivation: model.ConfirmGroupReactivation,
+            confirmedInactiveGroupResourceId: model.InactiveGroupResourceId);
         if (!result.Succeeded)
         {
             var (field, reason) = result.Conflict switch
@@ -642,7 +622,20 @@ internal sealed class TeamController(
             };
             logger.LogWarning("Failed to update team {TeamId}: {Reason}", id, reason);
             ModelState.AddModelError(field, reason);
-            await PopulateEligibleParentsAsync(model, id);
+            await PopulateEligibleParentsAsync(model, id, HttpContext.RequestAborted);
+            return View(model);
+        }
+        if (result.InactiveGroupResourceId is { } inactiveGroupResourceId)
+        {
+            model.InactiveGroupResourceId = inactiveGroupResourceId;
+            model.ConfirmGroupReactivation = false;
+            model.Slug = result.Team!.Slug;
+            model.IsSystemTeam = result.Team.IsSystemTeam;
+            model.GoogleGroupEmail = result.Team.GoogleGroupEmail;
+            ModelState.Remove(nameof(model.ConfirmGroupReactivation));
+            ModelState.Remove(nameof(model.InactiveGroupResourceId));
+            ModelState.AddModelError(nameof(model.GoogleGroupPrefix), result.GroupWarning!);
+            await PopulateEligibleParentsAsync(model, id, HttpContext.RequestAborted);
             return View(model);
         }
         var currentUser = await GetCurrentUserInfoAsync();
@@ -713,7 +706,7 @@ internal sealed class TeamController(
             .ToList();
     }
 
-    private async Task PopulateEligibleParentsAsync(TeamFormViewModelBase model, Guid? excludeTeamId, CancellationToken ct = default)
+    private async Task PopulateEligibleParentsAsync(TeamFormViewModelBase model, Guid? excludeTeamId, CancellationToken ct)
     {
         model.EligibleParents = await GetEligibleParentTeamsAsync(excludeTeamId, ct);
     }

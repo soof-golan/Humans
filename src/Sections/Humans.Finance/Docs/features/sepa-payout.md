@@ -65,8 +65,8 @@ longer needs a redeploy.
    **invariantly** rather than through model binding, which would use the request culture and read
    `12.34` as `1234` under a comma-decimal locale. An unparseable or non-positive cap refuses the
    whole batch before any selection is looked at.
-4. `Service.GenerateSepaPayoutAsync` forwards the posted cap to `SepaPayoutGeneration` (the config
-   key is only the screen's prefill default), which re-derives payability server-side and checks each amount against the
+4. `Service.GenerateSepaPayoutAsync` takes the posted cap (the config
+   key is only the screen's prefill default), re-derives payability server-side and checks each amount against the
    balance, refreshes the Holded contact mirror (`SyncContactsAsync`; a failed or skipped refresh
    refuses the payout, so an IBAN fixed in Holded today is the one paid), resolves the payee's name
    and unmasked IBAN from it **keyed on the binding's `HoldedContactId`**, and mints one `SepaPayoutTransfer` per row,
@@ -263,9 +263,14 @@ reconcile ref.
 
 ## The sweep
 
-The section-internal `SepaBankBooking` owns the shared manual booking and sweep logic;
-`Service` keeps the existing entry points and delegates to it. The sweep’s
+`Service` owns the shared manual booking and sweep logic. The sweep’s
 consecutive failure counts share a singleton `TrackedCache` across scopes.
+
+Selection reads retain the job token, with shutdown checkpoints before reconciliation groups and
+booking candidates. A started reconciliation finishes its chunks, verification, transfer stamps
+and audits with `CancellationToken.None`. Booking commands retain their existing detached write
+boundary. Dependency cancellation inside either started unit is reported as a fault; shutdown
+stops the next unit.
 
 `SepaBankBookingJob` (Hangfire id `sepa-bank-booking`, `17 */2 * * *` — every 2 hours) lists
 unbooked transfers, reads the bank feed once over a window covering every candidate file, matches
@@ -431,7 +436,7 @@ Server-side, all-or-nothing:
 
 ## IBAN handling
 
-The unmasked IBAN is stored only as sent: the generated XML and `sepa_payout_transfers.Iban`.
+The unmasked IBAN is stored only as sent: the generated XML and `finance_sepa_payout_transfers.Iban`.
 Logs, audit descriptions, the SEPA page and the cross-section `CreditorAccountRow` carry
 `IbanFormatter.Mask(...)` output only; builder error messages mask the IBAN they name. An admin
 screen (`/Finance/Creditors/{accountNum}`) and the member's own view may show it in full.

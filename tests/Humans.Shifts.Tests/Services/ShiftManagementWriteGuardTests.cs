@@ -18,6 +18,8 @@ using Xunit;
 using Humans.Users.Contracts;
 using Humans.AuditLog.Contracts;
 using Humans.Settings.Contracts;
+using Humans.Permissions.Contracts;
+using Humans.Base.Authorization;
 
 namespace Humans.Shifts.Tests.Services;
 
@@ -25,8 +27,8 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
 {
     private static readonly Instant TestNow = Instant.FromUtc(2026, 6, 15, 12, 0);
 
+    private readonly IPermissionService _permissions = Substitute.For<IPermissionService>();
     private readonly ITeamService _teamService;
-    private readonly ShiftViewProbe _views = new();
     private readonly IRoleAssignmentService _roleAssignments;
     private readonly ShiftManagementService _service;
 
@@ -54,15 +56,13 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
             .With(userService)
             .With(userService)
             .With(_roleAssignments)
+            .With(_permissions)
             .Build();
 
         _service = new ShiftManagementService(
             new ShiftRepository(ShiftsDbFactory, ShiftsDb, Clock),
             AuditLog,
-            AdminAuthorization,
             serviceProvider,
-            Cache,
-            _views.Cache,
             NewCalendarResolver(),
             Clock,
             Microsoft.Extensions.Logging.Abstractions.NullLogger<ShiftManagementService>.Instance);
@@ -120,46 +120,17 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
     }
 
     [HumansTheory]
-    [InlineData(RoleNames.Admin)]
-    [InlineData(ShiftsRoles.ShiftsNoInfo)]
-    [InlineData(ShiftsRoles.ShiftsAdmin)]
-    public async Task CanApproveSignups_IsGrantedByAnyOneSystemWideRoleOnItsOwn(string roleName)
-    {
-        var userId = Guid.NewGuid();
-        _roleAssignments.HasActiveRoleAsync(userId, roleName).Returns(true);
-
-        (await _service.CanApproveSignupsAsync(userId, Guid.NewGuid())).Should().BeTrue();
-    }
-
-    [HumansFact]
-    public async Task CanApproveSignups_WithoutRoleOrCoordinator_PreservesReadCancellation()
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task CanApproveSignups_IsShiftsApproveOnTheTeam(bool holds)
     {
         using var cancellation = new CancellationTokenSource();
         var userId = Guid.NewGuid();
-        var departmentId = Guid.NewGuid();
-        _teamService.GetUserCoordinatedTeamIdsAsync(userId, Arg.Any<CancellationToken>())
-            .Returns([]);
+        var teamId = Guid.NewGuid();
+        _permissions.HasAsync(userId, ShiftsPermissions.Approve, new Owner(TeamOwner.Kind, teamId), cancellation.Token)
+            .Returns(holds);
 
-        (await _service.CanApproveSignupsAsync(userId, departmentId, cancellation.Token)).Should().BeFalse();
-        await _roleAssignments.Received(1).HasActiveRoleAsync(userId, RoleNames.Admin, cancellation.Token);
-        await _roleAssignments.Received(1).HasActiveRoleAsync(userId, ShiftsRoles.ShiftsNoInfo, cancellation.Token);
-        await _roleAssignments.Received(1).HasActiveRoleAsync(userId, ShiftsRoles.ShiftsAdmin, cancellation.Token);
-        await _teamService.Received(1).GetUserCoordinatedTeamIdsAsync(userId, cancellation.Token);
-        await _teamService.Received(1).GetTeamAsync(departmentId, cancellation.Token);
-    }
-
-    [HumansFact]
-    public async Task CanApproveSignups_FallsBackToDepartmentCoordinatorScope()
-    {
-        var userId = Guid.NewGuid();
-        var department = SeedDepartment("Gate");
-        var other = SeedDepartment("Sanctuary");
-        await SaveAllAsync(Ct);
-        _teamService.GetUserCoordinatedTeamIdsAsync(userId, Arg.Any<CancellationToken>())
-            .Returns([department.Id]);
-
-        (await _service.CanApproveSignupsAsync(userId, department.Id)).Should().BeTrue();
-        (await _service.CanApproveSignupsAsync(userId, other.Id)).Should().BeFalse();
+        (await _service.CanApproveSignupsAsync(userId, teamId, cancellation.Token)).Should().Be(holds);
     }
 
     [HumansFact]
@@ -233,9 +204,8 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
 
         var service = new ShiftManagementService(
             new ShiftRepository(ShiftsDbFactory, ShiftsDb, Clock),
-            AuditLog, AdminAuthorization,
+            AuditLog,
             new ServiceLocatorBuilder().With(_teamService).Build(),
-            Cache, _views.Cache,
             new EventCalendarResolver(settingsService, Substitute.For<Humans.Shifts.Data.IShiftManagementRepository>()), Clock,
             Microsoft.Extensions.Logging.Abstractions.NullLogger<ShiftManagementService>.Instance);
 
@@ -247,7 +217,7 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
     }
 
     [HumansFact]
-    public async Task CreateRotaAsync_WithTags_PersistsRotaAndTags_AndInvalidatesRotaView()
+    public async Task CreateRotaAsync_WithTags_PersistsRotaAndTags()
     {
         var es = SeedEventSettings();
         var team = SeedDepartment("Gate");
@@ -255,7 +225,6 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
         await SaveAllAsync(Ct);
 
         var rota = NewRota(es.Id, team.Id);
-        await _views.PrimeRotaAsync(rota.Id);
         await _service.CreateRotaAsync(rota, [tag.Id]);
 
         var saved = await ShiftsDb.Rotas.AsNoTracking().Include(r => r.Tags)
@@ -263,7 +232,6 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
         saved.TeamId.Should().Be(team.Id);
         saved.UpdatedAt.Should().Be(TestNow);
         saved.Tags.Select(t => t.Id).Should().BeEquivalentTo([tag.Id]);
-        (await _views.IsRotaCachedAsync(rota.Id)).Should().BeFalse();
     }
 
     [HumansTheory]
@@ -282,10 +250,9 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
             .Options;
         var service = new ShiftManagementService(
             new ShiftRepository(new TestDbContextFactory<ShiftsDbContext>(options), ShiftsDb, Clock),
-            AuditLog, AdminAuthorization, new ServiceLocatorBuilder().With(_teamService).Build(),
-            Cache, _views.Cache, NewCalendarResolver(), Clock,
+            AuditLog, new ServiceLocatorBuilder().With(_teamService).Build(),
+            NewCalendarResolver(), Clock,
             Microsoft.Extensions.Logging.Abstractions.NullLogger<ShiftManagementService>.Instance);
-        await _views.PrimeRotaAsync(rota.Id);
 
         Func<Task> write = () => create
             ? service.CreateRotaAsync(rota, [tag.Id])
@@ -300,7 +267,6 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
             saved!.Name.Should().Be(originalName);
             saved.Tags.Should().BeEmpty();
         }
-        (await _views.IsRotaCachedAsync(rota.Id)).Should().BeFalse();
     }
 
     private sealed class FailRotaTagSave : SaveChangesInterceptor
@@ -309,7 +275,7 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
             DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
         {
             if (eventData.Context!.ChangeTracker.Entries().Any(e =>
-                string.Equals(e.Metadata.GetTableName(), "rota_shift_tags", StringComparison.Ordinal)
+                string.Equals(e.Metadata.GetTableName(), "shift_rota_tags", StringComparison.Ordinal)
                 && e.State is EntityState.Added or EntityState.Deleted))
                 throw new IOException("Rota tag persistence failed.");
             return base.SavingChangesAsync(eventData, result, cancellationToken);
@@ -462,12 +428,11 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
     }
 
     [HumansFact]
-    public async Task MoveRotaToTeamAsync_RepointsRotaAndInvalidatesRotaView()
+    public async Task MoveRotaToTeamAsync_RepointsRota()
     {
         var (_, rota, _) = SeedRotaScenario(RotaPeriod.Event);
         var target = SeedDepartment("Target");
         await SaveAllAsync(Ct);
-        await _views.PrimeRotaAsync(rota.Id);
 
         var result = await _service.MoveRotaToTeamAsync(
             new MoveRotaInput(rota.Id, rota.TeamId, target.Id, Guid.NewGuid()));
@@ -478,7 +443,6 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
         var moved = await ShiftsDb.Rotas.AsNoTracking().SingleAsync(r => r.Id == rota.Id, Ct);
         moved.TeamId.Should().Be(target.Id);
         moved.UpdatedAt.Should().Be(TestNow);
-        (await _views.IsRotaCachedAsync(rota.Id)).Should().BeFalse();
     }
 
     [HumansFact]
@@ -503,7 +467,7 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
     }
 
     [HumansFact]
-    public async Task DeleteShiftAsync_DeletesShiftAndPendingSignups_AndInvalidatesEveryAffectedView()
+    public async Task DeleteShiftAsync_DeletesShiftAndPendingSignups()
     {
         var (_, rota, _) = SeedRotaScenario(RotaPeriod.Event);
         var shift = SeedShift(rota, dayOffset: 1);
@@ -513,11 +477,6 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
         SeedSignup(shift, bob.Id, SignupStatus.Bailed);
         var pending = ShiftsDb.ShiftSignups.Local.Single(s => s.UserId == alice.Id);
         await SaveAllAsync(Ct);
-        var viewer = Guid.NewGuid();
-        await _views.PrimeRotaAsync(rota.Id, shift);
-        await _views.PrimeUserAsync(viewer, shift);
-        await _views.PrimeUserAsync(alice.Id);
-        await _views.PrimeUserAsync(bob.Id);
 
         var actorUserId = Guid.NewGuid();
         await _service.DeleteShiftAsync(shift.Id, actorUserId);
@@ -525,10 +484,6 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
         ShiftsDb.ChangeTracker.Clear();
         (await ShiftsDb.Shifts.AsNoTracking().AnyAsync(s => s.Id == shift.Id, Ct)).Should().BeFalse();
         (await ShiftsDb.ShiftSignups.AsNoTracking().AnyAsync(s => s.ShiftId == shift.Id, Ct)).Should().BeFalse();
-        (await _views.IsRotaCachedAsync(rota.Id)).Should().BeFalse();
-        (await _views.IsUserCachedAsync(viewer)).Should().BeFalse();
-        (await _views.IsUserCachedAsync(alice.Id)).Should().BeFalse();
-        (await _views.IsUserCachedAsync(bob.Id)).Should().BeFalse();
         await AuditLog.Received(1).LogAsync(ShiftsAuditActions.ShiftSignupCancelled, nameof(ShiftSignup), pending.Id,
             Arg.Is<string>(text => text.Contains(rota.Name, StringComparison.Ordinal)
                 && text.Contains("deleted", StringComparison.Ordinal)),
@@ -670,7 +625,6 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
             ? new List<DayStaffingInput> { new(dayOffset, 1, 2) }
             : new List<DayStaffingInput> { new(0, 1, 2), new(dayOffset, 1, 2) };
         var input = new ConfigureBuildStrikeStaffingInput(rota.Id, rota.TeamId, days);
-        await _views.PrimeRotaAsync(rota.Id);
 
         if (valid)
         {
@@ -686,8 +640,6 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
             ShiftsDb.Shifts.Should().BeEmpty();
             result.Succeeded.Should().BeFalse();
             result.Message.Should().Contain("outside the all period");
-            _views.Evictions.Should().Be(0);
-            (await _views.IsRotaCachedAsync(rota.Id)).Should().BeTrue();
         }
     }
 
@@ -794,13 +746,11 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
     {
         var (_, rota, _) = SeedRotaScenario(RotaPeriod.Event);
         await SaveAllAsync(Ct);
-        await _views.PrimeRotaAsync(rota.Id);
 
         var result = await _service.GenerateEventShiftsAsync(new GenerateEventShiftsInput(
             rota.Id, rota.TeamId, 0, 0, [new ShiftTimeSlotInput(new LocalTime(8, 0), 4)], 2, 2));
 
         result.Succeeded.Should().BeTrue();
-        (await _views.IsRotaCachedAsync(rota.Id)).Should().BeFalse();
     }
 
     [HumansTheory]
@@ -1067,11 +1017,10 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
     }
 
     [HumansFact]
-    public async Task CreateShiftAsync_Succeeds_WhenMinEqualsMax_AndInvalidatesRotaView()
+    public async Task CreateShiftAsync_Succeeds_WhenMinEqualsMax()
     {
         var (_, rota, _) = SeedRotaScenario(RotaPeriod.Build);
         await SaveAllAsync(Ct);
-        await _views.PrimeRotaAsync(rota.Id);
 
         var result = await _service.CreateShiftAsync(NewShiftInput(rota, -3) with
         {
@@ -1080,7 +1029,6 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
         });
 
         result.Succeeded.Should().BeTrue();
-        (await _views.IsRotaCachedAsync(rota.Id)).Should().BeFalse();
     }
 
     [HumansFact]
@@ -1112,22 +1060,6 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
         result.Message.Should().Be("MinVolunteers cannot exceed MaxVolunteers.");
         ShiftsDb.ChangeTracker.Clear();
         (await ShiftsDb.Shifts.AsNoTracking().SingleAsync(Ct)).DayOffset.Should().Be(-4);
-    }
-
-    [HumansFact]
-    public async Task UpdateShiftAsync_InvalidatesTheShiftView()
-    {
-        var (_, rota, _) = SeedRotaScenario(RotaPeriod.Build);
-        var shift = SeedShift(rota, dayOffset: -4);
-        await SaveAllAsync(Ct);
-        var viewer = Guid.NewGuid();
-        await _views.PrimeRotaAsync(rota.Id, shift);
-        await _views.PrimeUserAsync(viewer, shift);
-
-        await _service.UpdateShiftAsync(NewUpdateInput(shift, rota.TeamId, dayOffset: -3));
-
-        (await _views.IsRotaCachedAsync(rota.Id)).Should().BeFalse();
-        (await _views.IsUserCachedAsync(viewer)).Should().BeFalse();
     }
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;

@@ -44,7 +44,7 @@ public class SepaBankBookingTests
     private const string AnaIbanMasked = "ES79****789";
     private const int Account = 40000004;
 
-    private readonly IHoldedRepository _repo = Substitute.For<IHoldedRepository>();
+    private readonly IFinanceRepository _repo = Substitute.For<IFinanceRepository>();
     private readonly IHoldedFeed _feed = Substitute.For<IHoldedFeed>();
     private readonly IBudgetService _budget = Substitute.For<IBudgetService>();
     private readonly IHoldedService _holded = TestContacts.Holded();
@@ -59,7 +59,7 @@ public class SepaBankBookingTests
     private Service MakeService() => MakeService(NullLogger<Service>.Instance);
 
     private Service MakeService(ILogger<Service> logger) => new(
-        _repo, _budget, _holded, _write, Substitute.For<IExpenseHoldedBookingService>(), _clock, _audit,
+        FixedOrgTimeZone.Madrid, _repo, _budget, _holded, _write, Substitute.For<IExpenseHoldedBookingService>(), _clock, _audit,
         Substitute.For<IUserService>(), Substitute.For<IEmailService>(),
         TestFinanceEmails.Create(), Options.Create(_sepa), _bookingState,
         Substitute.For<IPaymentDetailsManagement>(), logger);
@@ -517,6 +517,141 @@ public class SepaBankBookingTests
     }
 
     [HumansFact]
+    public async Task Sweep_shutdown_finishes_started_reconcile_chunks_and_their_stamp()
+    {
+        using var shutdown = new CancellationTokenSource();
+        var refs = string.Join(",", Enumerable.Range(1, 70).Select(i => "pay-" + i));
+        SeedRows(Row(TransferId, _userId, amount: 700m, bookedAt: FixedNow, movementId: MovementId, paymentRefs: refs));
+        var reads = 0;
+        _feed.ListBankMovementsAsync(Arg.Any<string>(), Arg.Any<LocalDate>(), Arg.Any<LocalDate>(),
+                Arg.Any<CancellationToken>(), Arg.Any<IReadOnlySet<string>?>()).Returns(call =>
+        {
+            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
+            return new List<HoldedBankMovementDto> { Movement(amount: -700m, status: reads++ == 0 ? "pending" : "reconciled") };
+        });
+        var sent = new List<int>();
+        _write.ReconcileBankMovementAsync("treasury-1", MovementId, Arg.Any<IReadOnlyList<HoldedReconcileDocumentRef>>(),
+                Arg.Any<CancellationToken>()).Returns(async call =>
+        {
+            var size = call.Arg<IReadOnlyList<HoldedReconcileDocumentRef>>().Count;
+            sent.Add(size);
+            await shutdown.CancelAsync();
+            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
+            if (size > 50) throw new HoldedPermanentException(400, "too many", "Holded refused");
+        });
+
+        var action = () => MakeService().RunSepaBookingSweepAsync(shutdown.Token);
+        await action.Should().ThrowAsync<OperationCanceledException>();
+        sent.Should().Equal(70, 50, 20);
+        await _repo.Received(1).MarkSepaTransferReconciledAsync(TransferId, FixedNow, CancellationToken.None);
+    }
+
+    [HumansFact]
+    public async Task Sweep_shutdown_finishes_one_reconciled_group_before_stopping_the_next()
+    {
+        using var shutdown = new CancellationTokenSource();
+        var second = Guid.NewGuid();
+        var later = Guid.NewGuid();
+        SeedRows(Row(TransferId, _userId, bookedAt: FixedNow, movementId: MovementId),
+            Row(second, Guid.NewGuid(), bookedAt: FixedNow, movementId: MovementId),
+            Row(later, Guid.NewGuid(), bookedAt: FixedNow, movementId: "later"));
+        SeedMovements(Movement(status: "reconciled"), Movement(id: "later", status: "reconciled"));
+        _repo.MarkSepaTransferReconciledAsync(TransferId, FixedNow, Arg.Any<CancellationToken>()).Returns(async call =>
+        {
+            await shutdown.CancelAsync();
+            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
+        });
+
+        var action = () => MakeService().RunSepaBookingSweepAsync(shutdown.Token);
+        await action.Should().ThrowAsync<OperationCanceledException>();
+        await _repo.Received(1).MarkSepaTransferReconciledAsync(TransferId, FixedNow, CancellationToken.None);
+        await _repo.Received(1).MarkSepaTransferReconciledAsync(second, FixedNow, CancellationToken.None);
+        await _repo.DidNotReceive().MarkSepaTransferReconciledAsync(later, Arg.Any<Instant>(), Arg.Any<CancellationToken>());
+    }
+
+    [HumansFact]
+    public async Task Sweep_shutdown_after_feed_selection_does_not_start_booking()
+    {
+        using var shutdown = new CancellationTokenSource();
+        _feed.ListBankMovementsAsync(Arg.Any<string>(), Arg.Any<LocalDate>(), Arg.Any<LocalDate>(),
+                Arg.Any<CancellationToken>(), Arg.Any<IReadOnlySet<string>?>())
+            .Returns(async Task<IReadOnlyList<HoldedBankMovementDto>> (_) => { await shutdown.CancelAsync(); return [Movement()]; });
+
+        var action = () => MakeService().RunSepaBookingSweepAsync(shutdown.Token);
+        await action.Should().ThrowAsync<OperationCanceledException>();
+        await _repo.DidNotReceiveWithAnyArgs().GetSepaTransferAsync(default);
+        await _write.DidNotReceiveWithAnyArgs().PostJournalEntryAsync(default, default, default, default, default!);
+    }
+
+    [HumansFact]
+    public async Task Sweep_shutdown_finishes_a_started_booking_before_stopping_the_next()
+    {
+        using var shutdown = new CancellationTokenSource();
+        var second = Guid.NewGuid();
+        var secondUser = Guid.NewGuid();
+        SeedRows(Row(TransferId, _userId), Row(second, secondUser, account: 40000007, amount: 45m));
+        SeedTransfer(45m, id: second, userId: secondUser, account: 40000007);
+        SeedBinding(secondUser, account: 40000007);
+        SeedOwed(30m, (40000007, 45m));
+        SeedMovements(Movement(), Movement(id: "mov-2", amount: -45m, description: "TRANSF 40000007 - NCA - BO"));
+        _repo.SaveSepaTransferBookingAsync(TransferId, FixedNow, null, MovementId, Arg.Any<Instant?>(),
+                Arg.Any<string?>(), Arg.Any<CancellationToken>()).Returns(async call =>
+        {
+            await shutdown.CancelAsync();
+            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
+        });
+
+        var action = () => MakeService().RunSepaBookingSweepAsync(shutdown.Token);
+        await action.Should().ThrowAsync<OperationCanceledException>();
+        await _repo.Received(1).SaveSepaTransferBookingAsync(TransferId, FixedNow, null, MovementId,
+            Arg.Any<Instant?>(), Arg.Any<string?>(), CancellationToken.None);
+        await _repo.DidNotReceive().GetSepaTransferAsync(second, Arg.Any<CancellationToken>());
+    }
+
+    public enum SweepUnitFailure { ReconcileWrite, ReconcileStamp, Booking }
+
+    [HumansTheory]
+    [InlineData(SweepUnitFailure.ReconcileWrite)]
+    [InlineData(SweepUnitFailure.ReconcileStamp)]
+    [InlineData(SweepUnitFailure.Booking)]
+    public async Task Sweep_detached_unit_cancellation_is_a_failure(SweepUnitFailure stage)
+    {
+        using var shutdown = new CancellationTokenSource();
+        var canceled = new OperationCanceledException("Detached unit failed");
+        async Task FailAsync() { await shutdown.CancelAsync(); throw canceled; }
+        if (stage != SweepUnitFailure.Booking)
+            SeedRows(Row(TransferId, _userId, bookedAt: FixedNow, movementId: MovementId, paymentRefs: "pay-1"));
+        if (stage == SweepUnitFailure.ReconcileWrite)
+            _write.ReconcileBankMovementAsync("treasury-1", MovementId,
+                Arg.Any<IReadOnlyList<HoldedReconcileDocumentRef>>(), Arg.Any<CancellationToken>()).Returns(_ => FailAsync());
+        else if (stage == SweepUnitFailure.ReconcileStamp)
+        {
+            SeedMovements(Movement(status: "reconciled"));
+            _repo.MarkSepaTransferReconciledAsync(TransferId, FixedNow, Arg.Any<CancellationToken>()).Returns(_ => FailAsync());
+        }
+        else
+            _repo.GetSepaTransferAsync(TransferId, CancellationToken.None).Returns(async Task<SepaPayoutTransfer?> (_) =>
+            { await shutdown.CancelAsync(); throw canceled; });
+
+        var action = () => MakeService().RunSepaBookingSweepAsync(shutdown.Token);
+        (await action.Should().ThrowAsync<InvalidOperationException>()).Which.InnerException.Should().BeSameAs(canceled);
+    }
+
+    [HumansFact]
+    public async Task Sweep_feed_cancellation_remains_caller_cancellation()
+    {
+        using var shutdown = new CancellationTokenSource();
+        var canceled = new OperationCanceledException(shutdown.Token);
+        _feed.ListBankMovementsAsync(Arg.Any<string>(), Arg.Any<LocalDate>(), Arg.Any<LocalDate>(),
+                Arg.Any<CancellationToken>(), Arg.Any<IReadOnlySet<string>?>())
+            .Returns(async Task<IReadOnlyList<HoldedBankMovementDto>> (_) => { await shutdown.CancelAsync(); throw canceled; });
+
+        var observed = await Record.ExceptionAsync(() => MakeService().RunSepaBookingSweepAsync(shutdown.Token));
+        observed.Should().BeSameAs(canceled);
+        await _write.DidNotReceiveWithAnyArgs().ReconcileBankMovementAsync(default!, default!, default!);
+    }
+
+    [HumansFact]
     public async Task Sweep_ReconcilePendingRow_WithALongList_ReissuesThroughTheSameChunkedPath()
     {
         // The sweep's re-issue is the same call as the booking's: one call first, chunks when Holded
@@ -698,6 +833,18 @@ public class SepaBankBookingTests
             default!, default, default, default, default!);
         await _write.Received(1).PostJournalEntryAsync(
             LineDate, Account, 57200001, 30m, Tag, Arg.Any<CancellationToken>());
+    }
+
+    [HumansFact]
+    public async Task Booking_ResyncsTheCreditorLedger_AfterPosting()
+    {
+        SeedTransfer(30m);
+        SeedOpenDocs(Doc("d1", 30m, 1));
+
+        (await MakeService().BookSepaTransferAsync(TransferId, MovementId, Guid.NewGuid())).Succeeded.Should().BeTrue();
+
+        // Once before posting (to judge), once after (so the member stops reading as owed).
+        await _holded.Received(2).SyncAccountLedgerAsync(Account, Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
@@ -996,15 +1143,20 @@ public class SepaBankBookingTests
     }
 
     [HumansFact]
-    public async Task Sweep_NothingUnbooked_MakesNoHoldedCalls()
+    public async Task Sweep_NothingUnbooked_ReadsTheFeedOnlyOnTheNightRun()
     {
         SeedRows(Row(TransferId, _userId, bookedAt: FixedNow, movementId: MovementId,
             reconciledAt: FixedNow));
 
         await MakeService().RunSepaBookingSweepAsync(TestContext.Current.CancellationToken);
+        await _holded.DidNotReceiveWithAnyArgs().SyncBankMovementsAsync(default!, default, default, default, default);
 
-        await _feed.DidNotReceiveWithAnyArgs().ListBankMovementsAsync(
-            default!, default, default);
+        // 03:17 in Madrid: the one run a day that reads the whole window, open transfers or not.
+        _clock.Reset(Instant.FromUtc(2026, 5, 2, 1, 17));
+        await MakeService().RunSepaBookingSweepAsync(TestContext.Current.CancellationToken);
+        await _holded.Received(1).SyncBankMovementsAsync(
+            "treasury-1", new LocalDate(2026, 5, 2).PlusDays(-90 - IFinanceAdminService.DefaultSepaMatchToleranceDays),
+            new LocalDate(2026, 5, 2), Arg.Any<IReadOnlySet<string>?>(), Arg.Any<CancellationToken>());
         await AssertNothingPostedAsync();
     }
 
@@ -1153,7 +1305,7 @@ public class SepaBankBookingTests
                 second.IsCompleted.Should().BeFalse("the second booking must wait for the first");
             }
 
-            return (IReadOnlyList<HoldedAccountDto>)accounts;
+            return (IReadOnlyList<HoldedChartAccountInfo>)accounts;
         });
 
         var first = await service.BookSepaTransferAsync(TransferId, MovementId, Guid.NewGuid());
@@ -1223,16 +1375,8 @@ public class SepaBankBookingTests
         // honoured the two net to zero, "posted" reads 0, and everything is posted again.
         SeedTaggedLines(
             TaggedLine(30m),
-            new HoldedLedgerLineDto
-            {
-                EntryNumber = 1,
-                Line = 2,
-                Date = FixedNow,
-                AccountNum = 57200001,
-                Debit = 0m,
-                Credit = 30m,
-                Description = Tag,
-            });
+            new HoldedLedgerLineInfo(
+                1, 2, 57200001, FixedNow, null, Tag, 0m, 30m));
         SeedOwed(0m);
         SeedOpenDocs();
 
@@ -1596,6 +1740,12 @@ public class SepaBankBookingTests
         var (rows, _, unmatched, _, _) = await service.GetSepaPayoutsAsync(ct: TestContext.Current.CancellationToken);
         var result = await service.BookSepaFileMatchesAsync(MatchedFileId, Guid.NewGuid());
 
+        var file = new SepaPayoutFileVm(MatchedFileId, "f.xml", FixedNow, Guid.Empty,
+            rows.Where(row => row.FileId == MatchedFileId).Select(row => new SepaTransferVm(row, "Member")).ToList(), null);
+        file.UnbookedCount.Should().Be(2);
+        file.MatchedUnbookedCount.Should().Be(1);
+        file.AllUnbookedMatched.Should().BeFalse();
+
         rows.Single(r => r.TransferId == TransferId).CanBook.Should().BeTrue();
         rows.Single(r => r.TransferId == OtherTransferId).CanBook.Should().BeFalse();
         unmatched.Should().ContainSingle().Which.Reason.Should().Contain("2 unbooked transfers are for");
@@ -1619,6 +1769,15 @@ public class SepaBankBookingTests
 
         var (rows, _, unmatched, _, _) = await service.GetSepaPayoutsAsync(ct: TestContext.Current.CancellationToken);
         var result = await service.BookSepaFileMatchesAsync(MatchedFileId, actor);
+
+        var file = new SepaPayoutFileVm(MatchedFileId, "f.xml", FixedNow, Guid.Empty,
+            rows.Where(row => row.FileId == MatchedFileId).Select(row => new SepaTransferVm(row, "Member")).ToList(), null);
+        file.WithdrawnCount.Should().Be(1);
+        file.UnbookedCount.Should().Be(1);
+        file.SummaryTransferCount.Should().Be(1);
+        file.SummaryTotal.Should().Be(30m);
+        file.IsCancelled.Should().BeFalse();
+        file.AllUnbookedMatched.Should().BeTrue();
 
         rows.Single(r => r.TransferId == TransferId).CanBook.Should().BeTrue();
         rows.Single(r => r.TransferId == OtherTransferId).CanBook.Should().BeFalse();
@@ -2360,13 +2519,9 @@ public class SepaBankBookingTests
                     .ToList();
             });
 
-    private static List<HoldedAccountDto> OwedAccounts(decimal owed) =>
+    private static List<HoldedChartAccountInfo> OwedAccounts(decimal owed) =>
     [
-        new()
-        {
-            Id = "acc", Number = Account, Name = "Creditor",
-            Debit = 0m, Credit = owed, Balance = -owed,
-        },
+        new(Account, "Creditor", null, null, false, -owed),
     ];
 
     private SepaPayoutTransfer Transfer(decimal amount, Instant? bookedAt = null) =>
@@ -2446,67 +2601,32 @@ public class SepaBankBookingTests
     private void SeedOwed(decimal owed, params (int Account, decimal Owed)[] others) =>
         _feed.ListAccountingAccountsAsync(Arg.Any<CancellationToken>()).Returns(
             others.Prepend((Account: Account, Owed: owed))
-                .Select(a => new HoldedAccountDto
-                {
-                    Id = "acc-" + a.Account,
-                    Number = a.Account,
-                    Name = "Creditor",
-                    Debit = 0m,
-                    Credit = a.Owed,
-                    Balance = -a.Owed,
-                })
+                .Select(a => new HoldedChartAccountInfo(
+                    a.Account, "Creditor", null, null, false, -a.Owed))
                 .ToList());
 
     /// <summary>A ledger line this transfer's tag already put on the creditor account — what a
     /// crashed earlier run left behind.</summary>
-    private static HoldedLedgerLineDto TaggedLine(decimal debit) =>
-        new()
-        {
-            EntryNumber = 1,
-            Line = 1,
-            Date = FixedNow,
-            AccountNum = Account,
-            Debit = debit,
-            Credit = 0m,
-            Description = Tag,
-        };
+    private static HoldedLedgerLineInfo TaggedLine(decimal debit) =>
+        new(1, 1, Account, FixedNow, null, Tag, debit, 0m);
 
-    private void SeedTaggedLines(params HoldedLedgerLineDto[] lines) =>
+    private void SeedTaggedLines(params HoldedLedgerLineInfo[] lines) =>
         _feed.ListLedgerEntriesAsync(
                 Arg.Any<LocalDate>(), Arg.Any<LocalDate>(), Arg.Any<int?>(), Arg.Any<CancellationToken>())
             .Returns(lines.ToList());
 
-    private static HoldedPurchaseDocListItemDto Doc(
+    private static HoldedPurchaseDocInfo Doc(
         string id, decimal pending, int day, string contactId = "c1") =>
-        new()
-        {
-            Id = id,
-            DocNumber = id.ToUpperInvariant(),
-            ContactId = contactId,
-            ContactName = "Ana Ruiz",
-            Date = Instant.FromUtc(2026, 4, 1, 0, 0) + Duration.FromDays(day - 1),
-            Subtotal = pending,
-            Tax = 0m,
-            Total = pending,
-            PaymentsPending = pending,
-            IsDraft = false,
-        };
+        new HoldedPurchaseDocInfo(
+            id, id.ToUpperInvariant(), "Ana Ruiz", contactId, null, (Instant.FromUtc(2026, 4, 1, 0, 0) + Duration.FromDays(day - 1)).InZone(DateTimeZoneProviders.Tzdb["Europe/Madrid"]).Date, pending, 0m, pending, "eur", true, null, [], null, "", pending);
 
     /// <summary>Document-payment lines on the creditor account dated the bank line, in the ledger mirror.</summary>
     private void SeedPaymentLines(params decimal[] amounts) =>
         SeedTaggedLines(amounts
-            .Select((a, i) => new HoldedLedgerLineDto
-            {
-                EntryNumber = 100 + i,
-                Line = 1,
-                Date = LineDate.AtMidnight().InZoneLeniently(DateTimeZoneProviders.Tzdb["Europe/Madrid"]).ToInstant(),
-                AccountNum = Account,
-                Debit = a,
-                Credit = 0m,
-                Type = "payment",
-            })
+            .Select((a, i) => new HoldedLedgerLineInfo(
+                100 + i, 1, Account, LineDate.AtMidnight().InZoneLeniently(DateTimeZoneProviders.Tzdb["Europe/Madrid"]).ToInstant(), "payment", null, a, 0m))
             .ToArray());
 
-    private void SeedOpenDocs(params HoldedPurchaseDocListItemDto[] docs) =>
+    private void SeedOpenDocs(params HoldedPurchaseDocInfo[] docs) =>
         _feed.ListPurchaseDocumentsAsync(Arg.Any<CancellationToken>()).Returns(docs.ToList());
 }

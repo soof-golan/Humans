@@ -25,12 +25,12 @@ coordinators’ system-team membership. Google resources stay active until recon
 | Question shape | Asked by | Answered by |
 |---|---|---|
 | "Which teams exist / what is team X?" (whole graph, by id, by slug, with parents, name fan-out, search) | almost every section, Shell tiles, global search, the auth handler | `ITeamService.GetTeamsAsync` / `GetTeamAsync` / `GetTeamBySlugAsync` / `GetTeamsWithParentsAsync` / `SearchAsync`; `IEntityNameContributor` |
-| "What may this human do on this team?" (coordinator of, coordinated ids, budget-scoped ids) | Shifts, Expenses, GoogleIntegration, `TeamAuthorizationHandler` | `ITeamService.IsUserCoordinatorOfTeamAsync` / `GetUserCoordinatedTeamIdsAsync` / `GetEffectiveBudgetCoordinatorTeamIdsAsync`; `TeamCoordinatorAccess` |
-| "Which teams is this human in?" | Users, GoogleIntegration, the profile card | `ITeamService.GetUserTeamMembershipsAsync` |
+| "What may this human do on this team?" (coordinator of, coordinated ids, budget-scoped ids) | Shifts, Expenses, Google, `TeamAuthorizationHandler` | `ITeamService.IsUserCoordinatorOfTeamAsync` / `GetUserCoordinatedTeamIdsAsync` / `GetEffectiveBudgetCoordinatorTeamIdsAsync`; `TeamCoordinatorAccess` |
+| "Which teams is this human in?" | Users, Google, the profile card | `ITeamService.GetUserTeamMembershipsAsync` |
 | "Show me the directory / the tree / a team page / my teams / the roster / the summary" | the section's own controllers | `ITeamPageService.GetTeamDirectoryAsync` / `GetTeamPageDetailAsync` / `GetMyTeamMembershipsAsync` / `GetRosterAsync`; `ITeamManagementService.GetAdminTeamListAsync` |
 | "Send this member a message as my team" | coordinators, from another member's profile | `ITeamMessageOptionsProvider`; `TeamMessageController`; Email's facilitated-message factory |
 | "Let me in / let me out" (join, request, withdraw, leave; approve, reject) | members and coordinators via the controllers | `JoinTeamAsync` / `LeaveTeamAsync` / `WithdrawJoinRequestAsync` / `ApproveJoinRequestAsync` / `RejectJoinRequestAsync` + the two pending-request reads |
-| "Shape the team" (create, edit, deactivate, page content, Google group prefix) | TeamsAdmin/Admin via the controllers (Board reads); GoogleIntegration for the prefix | `CreateTeamWithGoogleGroupAsync` / `UpdateTeamWithGoogleGroupAsync` / `DeleteTeamAsync` / `UpdateTeamPageContentAsync`; `ITeamWrite.SetGoogleGroupPrefixAsync` |
+| "Shape the team" (create, edit, deactivate, page content, Google group prefix) | TeamsAdmin/Admin via the controllers (Board reads); Google for the prefix | `CreateTeamWithGoogleGroupAsync` / `UpdateTeamWithGoogleGroupAsync` / `DeleteTeamAsync` / `UpdateTeamPageContentAsync`; `ITeamWrite.SetGoogleGroupPrefixAsync` |
 | "Staff the team" (members, role definitions, role assignments) | coordinators via the controllers | `AddMemberToTeamAsync` / `RemoveMemberAsync`; the role-definition members; `AssignToRoleAsync` / `UnassignFromRoleAsync` |
 | "Who gets in early, for what?" | the per-team EE page; the EE roster | the EE-grant members; `IEarlyEntryProvider.GetEarlyEntriesAsync` |
 | "Recompute the system teams" | Hangfire, the Google sync admin page, other sections' provisioning flows | `ISystemTeamSync` (job) over `ITeamWrite.ApplySystemTeamMembershipDeltaAsync` and the management interface's role-reconciliation members |
@@ -39,7 +39,7 @@ coordinators’ system-team membership. Google resources stay active until recon
 
 Vocabulary the leaf carries: `TeamInfo` (+ `TeamMemberInfo`, `TeamRoleDefinitionSnapshot`,
 `TeamRoleAssignmentSnapshot`), `UserTeamMembershipInfo`, `TeamSearchHit`, `SyncReport`,
-`TeamMemberRole`, `RolePeriod`, `SlotPriority`, `TeamJoinRequestStatus`, `CallToAction` /
+`TeamMemberRole`, `RolePeriod`, `SlotPriority`, `CallToAction` /
 `CallToActionStyle`, `TeamCoordinatorAccess`.
 
 ## 3. Structure
@@ -75,21 +75,20 @@ The shapes imply:
 
 ## 4. Invariants
 
-- At most one management role per team (`TeamRoleDefinitions.cs:115`, `TeamRoleDefinitions.cs:196`);
+- At most one management role per team (`TeamService.cs`);
   only TeamsAdmin/Admin may set or clear the flag (`TeamAdminController.cs:462`, and the edit
-  path keeps the stored flag for anyone else, `TeamRoleDefinitions.cs:96`).
+  path keeps the stored flag for anyone else, `TeamService.cs`).
 - A coordinator of a department has authority over its sub-teams; a sub-team manager has none
   over the department or its siblings (`TeamCoordinatorAccess.cs:11`).
-- Manual add, remove, join and leave on a system team are refused (`TeamMembershipAdministration.cs:34`,
-  `TeamMembershipAdministration.cs:74`, `TeamJoining.cs:51`); role assignment on a system team never
-  adds a non-member (`TeamRoleDefinitions.cs:285`).
-- One pending request per human per team (`TeamJoining.cs:72`); only a pending request can be
-  reviewed (`TeamJoining.cs:188`).
+- Manual add, remove, join and leave on a system team are refused (`TeamService.cs`); role assignment on a system team never
+  adds a non-member (`TeamService.cs`).
+- One pending request per human per team (`TeamService.cs`); only a pending request can be
+  reviewed (`TeamService.cs`).
 - Removing a member removes all their role assignments on that team (`TeamRepository.cs:592`).
-- Hidden teams are left out of every non-admin listing the directory builds (`TeamDirectoryBuilder.cs:83`).
-- Only departments can have a public page (`TeamPageContent.cs:46`).
-- `IsSensitive` is written only by a global Admin, on a change to the flag (`TeamLifecycle.cs:220`).
-- An early-entry grant may be created only while its team has `EarlyEntryEnabled` (`TeamEarlyEntry.cs:36`).
+- Hidden teams are left out of every non-admin listing the directory builds (`TeamPageService.GetTeamDirectoryAsync`).
+- Only departments can have a public page (`TeamService.cs`).
+- `IsSensitive` is written only by a global Admin, on a change to the flag (`TeamService.cs`).
+- An early-entry grant may be created only while its team has `EarlyEntryEnabled` (`TeamService.cs`).
 - Slugs resolve on `Slug` or `CustomSlug`, case-insensitively (`TeamSlugResolver.cs:11`).
 - Erasure ends live memberships and hard-deletes join requests and EE grants (`TeamService.cs:481`);
   membership rows themselves are retained by legal basis.
@@ -102,7 +101,7 @@ The shapes imply:
   reflect this properly") — coordinator scoping for shifts is Shifts' call, shaped by
   `GetUserCoordinatedTeamIdsAsync`.
 - **`google_resources`** is a Team Resources sub-aggregate owned and written by
-  GoogleIntegration; its admin page is GoogleIntegration's (`/Google/Teams/{slug}/Resources`), which Teams only links to.
+  Google; its admin page is Google's (`/Google/Teams/{slug}/Resources`), which Teams only links to.
 
 ## 6. Deliberately not done
 
@@ -140,10 +139,8 @@ The shapes imply:
 - **The reconciler applies Inactive-before-Active-style deltas per team through the
   service** and fans out Google/audit calls itself; the service's bulk-apply members are
   its private protocol, not a general write API.
-- **`ApplySystemTeamMembershipDeltaAsync` is also driven by `DevPersonaSeeder`** to put
-  personas on the Board system team — the one non-job caller of the bulk-apply protocol.
 - **Two admin surfaces for sync live under `/Google/*`**, not here: the job is Teams' own,
-  the buttons are GoogleIntegration's.
+  the buttons are Google's.
 
 ## History
 

@@ -1,5 +1,5 @@
 using Humans.Base.Extensions;
-using Humans.GoogleIntegration.Contracts;
+using Humans.Google.Contracts;
 using Humans.Teams.Contracts;
 using Humans.Teams.Services;
 using Humans.Users.Contracts;
@@ -26,7 +26,7 @@ internal sealed class TeamMembersPageBuilder(
             .Take(pageSize)
             .ToList();
 
-        var pagedMemberInfos = await userService.GetUserInfosAsync(pagedMembers.Select(m => m.UserId).ToList(), ct);
+        var pagedMemberInfos = await userService.GetUserInfosAsync(pagedMembers.Select(m => m.UserId), ct);
 
         var members = pagedMembers
             .Select(m =>

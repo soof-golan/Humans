@@ -97,6 +97,12 @@ internal sealed class RoleAssignmentsController(
             return View(model);
         }
 
+        if (RoleAssignmentRules.IsAddedInGovernance(model.RoleName))
+        {
+            SetError(BoardInGovernanceMessage);
+            return RedirectToAction("AdminDetail", "UsersAdmin", new { id });
+        }
+
         var currentUser = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
         if (currentUser is null)
         {
@@ -126,16 +132,26 @@ internal sealed class RoleAssignmentsController(
         return RedirectToAction("AdminDetail", "UsersAdmin", new { id });
     }
 
+    private const string BoardInGovernanceMessage =
+        "Board seats are added and ended on the Board page in Governance (/Governance/Board).";
+
     [HttpPost("Auth/Admin/{id:guid}/Roles/{roleId:guid}/End")]
     [Authorize(Policy = UsersPolicies.Manage)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> EndRole(Guid id, Guid roleId, string? notes)
     {
-        var roleAssignment = await roleAssignmentService.GetByIdAsync(roleId, HttpContext.RequestAborted);
+        var roleAssignment = await roleAssignmentManagement.GetByIdAsync(roleId, HttpContext.RequestAborted);
 
         if (roleAssignment is null)
         {
             return NotFound();
+        }
+
+        // Ending a seat here would skip Governance's Board office cleanup and its Google sync request.
+        if (RoleAssignmentRules.IsAddedInGovernance(roleAssignment.RoleName))
+        {
+            SetError(BoardInGovernanceMessage);
+            return RedirectToAction("AdminDetail", "UsersAdmin", new { id = roleAssignment.UserId });
         }
 
         var currentUser = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);

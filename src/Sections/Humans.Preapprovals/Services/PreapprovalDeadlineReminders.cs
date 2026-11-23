@@ -2,7 +2,6 @@ using System.Transactions;
 using Humans.Base.Interfaces;
 using Humans.Preapprovals.Data;
 using static Humans.Preapprovals.Services.PreapprovalService;
-using static Humans.Preapprovals.Services.PreapprovalReader;
 using Humans.AuditLog.Contracts;
 using Humans.Base.Extensions;
 using Humans.Notifications.Contracts;
@@ -14,6 +13,7 @@ namespace Humans.Preapprovals.Services;
 
 /// <summary>Never changes a grant or a program: a passed deadline is left exactly as the people involved left it.</summary>
 internal sealed class PreapprovalDeadlineReminders(
+    IOrgTimeZone orgTimeZone,
     IPreapprovalRepository repository,
     PreapprovalNotices notices,
     IAuditLogService auditLog,
@@ -26,7 +26,7 @@ internal sealed class PreapprovalDeadlineReminders(
 
     public async Task SendDeadlineRemindersAsync(CancellationToken ct = default)
     {
-        var today = clock.GetCurrentInstant().InZone(MadridZone).Date;
+        var today = clock.TodayIn(orgTimeZone.Zone);
         var open = await repository.GetGrantsByStatusAsync(GrantStatus.Open, ct);
         var due = open
             .Select(g => (Grant: g, Kind: ReminderKindFor(today, g.Program.ClaimBy)))
@@ -39,22 +39,33 @@ internal sealed class PreapprovalDeadlineReminders(
             .ToHashSet();
 
         var failures = new List<Exception>();
-        foreach (var (grant, kind) in due)
+        try
         {
-            if (sent.Contains((grant.Id, kind!.Value, grant.Program.ClaimBy))) continue;
-            try
+            foreach (var (grant, kind) in due)
             {
-                await RemindAsync(grant, kind.Value, today, ct);
+                ct.ThrowIfCancellationRequested();
+                if (sent.Contains((grant.Id, kind!.Value, grant.Program.ClaimBy))) continue;
+                try
+                {
+                    await RemindAsync(grant, kind.Value, today, ct);
+                }
+                catch (OperationCanceledException) when (ct.IsCancellationRequested)
+                {
+                    throw;
+                }
+                catch (Exception ex)
+                {
+                    failures.Add(ex);
+                    logger.LogError(ex, "Pre-approval {Kind} reminder failed for grant {GrantId}", kind, grant.Id);
+                }
             }
-            catch (OperationCanceledException) when (ct.IsCancellationRequested)
-            {
-                throw;
-            }
-            catch (Exception ex)
-            {
-                failures.Add(ex);
-                logger.LogError(ex, "Pre-approval {Kind} reminder failed for grant {GrantId}", kind, grant.Id);
-            }
+        }
+        catch (OperationCanceledException ex) when (ct.IsCancellationRequested)
+        {
+            if (failures.Count > 0)
+                throw new AggregateException("Pre-approval deadline reminders failed before shutdown.", failures.Append(ex));
+            logger.LogWarning("Pre-approval deadline reminders interrupted by shutdown");
+            throw;
         }
         if (failures.Count > 0)
             throw new AggregateException("Failed to complete one or more pre-approval deadline reminders.", failures);

@@ -4,7 +4,7 @@
   src/Humans.Base/Users/IUserService.cs
   src/Sections/Humans.Auth/Contracts/IRoleAssignmentService.cs
   src/Sections/Humans.Settings/Contracts/ISettingsService.cs
-  src/Sections/Humans.GoogleIntegration/Contracts/IGoogleSyncService.cs
+  src/Sections/Humans.Google/Contracts/IGoogleSyncService.cs
   src/Sections/Humans.Surveys/Contracts/ISurveyAnalysisRead.cs
   src/Sections/Humans.Finance.Contracts/IFinanceWrite.cs
   src/Sections/Humans.Holded/Contracts/IHoldedService.cs
@@ -20,7 +20,7 @@ migrations under `Data/Migrations/`. `WorkgroupRepository`
 (`src/Sections/Humans.Workgroups/Data/WorkgroupRepository.cs`, `internal`) injects
 `IDbContextFactory<WorkgroupsDbContext>` directly, one context per call, `AsNoTracking`
 on reads. Owns its seven tables: `workgroups`, `workgroup_members`, `workgroup_meetings`,
-`workgroup_log_entries`, `workgroup_documents`, `workgroup_document_comments`, `workgroups_settings`.
+`workgroup_log_entries`, `workgroup_documents`, `workgroup_document_comments`, `workgroup_settings`.
 
 Every cross-section reference (`AppliedByUserId`, `UserId`, `CreatedByUserId`,
 `UpdatedByUserId`, `AuthorUserId`, `RespondedByUserId`, `HiddenByUserId`,
@@ -97,34 +97,3 @@ None owns a table or touches `WorkgroupsDbContext` directly — all go through
 `IWorkgroupService`, consistent with "repository is the only DbContext caller."
 
 ---
-
-### WorkgroupRegisterReader (internal, owned by WorkgroupService)
-
-Repository: `IWorkgroupRepository`. Reads the register graph or an individual
-workgroup and projects members, meetings, logs, documents and comments. Shares
-those projections and the safe Discord-link predicate with existing mutation
-guards. No writes, cache or separate DI registration.
-
-### WorkgroupDataExport (internal, owned by WorkgroupService)
-
-Repository: `IWorkgroupRepository`. Builds the GDPR export slices (`WorkgroupApplications`,
-`WorkgroupMemberships`, `WorkgroupLogEntries`, `WorkgroupMeetings`, `WorkgroupDocuments`,
-`WorkgroupComments`) from the member's own rows (`GetRowsForUserAsync`). Read-only; no DI
-registration, no cache, no cross-section calls.
-
-| Table | R/W |
-|-------|-----|
-| workgroups | R (applications the member filed) |
-| workgroup_members | R |
-| workgroup_log_entries | R |
-| workgroup_meetings | R |
-| workgroup_documents | R |
-| workgroup_document_comments | R |
-
-### WorkgroupNotices (internal, owned by WorkgroupService)
-
-No repository. Sends the workgroup application, decision and membership notifications and
-emails, and returns the successful dispatches for the rhythm audit. Cross-section calls via
-`IUserService`, `IRoleAssignmentService` (recipients), `INotificationService` (in-app, inbox
-preferences applied there), `IEmailService` and the section's `WorkgroupsEmails` builder. Not
-DI-registered. No DB access, no cache.

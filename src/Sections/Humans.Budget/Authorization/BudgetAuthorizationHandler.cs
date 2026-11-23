@@ -1,14 +1,16 @@
+using Humans.Base.Extensions;
 using Humans.Users.Contracts;
+using Humans.Permissions.Contracts;
+using Humans.Teams.Contracts;
 using Humans.Finance.Contracts;
 using Humans.Base.Authorization;
-using System.Security.Claims;
 using Humans.Budget.Contracts;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 
 namespace Humans.Budget.Authorization;
 
-internal sealed class BudgetAuthorizationHandler(IBudgetService budgetService, IUserService users, IHttpContextAccessor httpContextAccessor)
+internal sealed class BudgetAuthorizationHandler(IPermissionService permissions, IUserService users, IHttpContextAccessor httpContextAccessor)
     : AuthorizationHandler<BudgetOperationRequirement, BudgetCategorySnapshot>
 {
     protected override async Task HandleRequirementAsync(
@@ -22,26 +24,25 @@ internal sealed class BudgetAuthorizationHandler(IBudgetService budgetService, I
             return;
         }
 
-        if (resource.BudgetGroup?.BudgetYear?.IsDeleted == true)
-            return;
-
         if (resource.BudgetGroup?.IsRestricted == true)
             return;
 
         if (resource.BudgetGroup?.IsTicketingGroup == true)
             return;
 
-        if (!resource.TeamId.HasValue)
+        var viewing = requirement == BudgetOperationRequirement.View;
+        if (!viewing && (resource.BudgetGroup?.BudgetYear?.IsDeleted == true || !resource.TeamId.HasValue))
             return;
 
-        if (!Guid.TryParse(context.User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
+        if (context.User.GetUserId() is not { } userId)
             return;
 
         var ct = httpContextAccessor.HttpContext?.RequestAborted ?? CancellationToken.None;
         var viewer = await users.GetUserInfoAsync(userId, ct);
         if (viewer is null) return;
-        var coordinatorTeamIds = await budgetService.GetEffectiveCoordinatorTeamIdsAsync(viewer.Id, ct);
-        if (coordinatorTeamIds.Contains(resource.TeamId.Value))
+        if (viewing
+                ? (await permissions.GetOwnersAsync(viewer.Id, BudgetPermissions.Edit, ct)).Count > 0
+                : await permissions.HasAsync(viewer.Id, BudgetPermissions.Edit, new Owner(TeamOwner.Kind, resource.TeamId!.Value), ct))
         {
             context.Succeed(requirement);
         }

@@ -1,3 +1,4 @@
+using Humans.Pleo.Contracts;
 using System.Text.Json;
 
 namespace Humans.Pleo.Services;
@@ -15,6 +16,7 @@ internal interface IPleoClient
     /// <summary>Every spending category, archived ones included: old entries still carry them.</summary>
     Task<IReadOnlyList<PleoCategoryWire>> SearchCategoriesAsync(CancellationToken ct = default);
 
+    /// <summary>Active and deleted cardholders, so historical entries retain their names.</summary>
     Task<IReadOnlyList<PleoEmployeeWire>> ListEmployeesAsync(CancellationToken ct = default);
     Task<PleoBalanceWire> GetBalanceAsync(CancellationToken ct = default);
 
@@ -63,4 +65,3 @@ internal sealed record PleoBalanceWire(string Currency, long Current, long Avail
 
 internal sealed record PleoReceiptWire(string Id, string? MimeType, string? Url);
 
-internal sealed record PleoReceiptFile(byte[] Content, string ContentType);
