@@ -132,6 +132,10 @@ public class AccountProvisioningServiceTests
             throw new NotSupportedException();
         public Task<int> EraseProfileExtrasForUserAsync(Guid userId, CancellationToken ct = default) =>
             throw new NotSupportedException();
+        public Task<IReadOnlyList<ProfileChildRowWithoutUser>> GetProfileChildRowsWithoutUserAsync(CancellationToken ct = default) =>
+            throw new NotSupportedException();
+        public Task<int> AssignProfileChildOwnersAsync(IReadOnlyDictionary<Guid, Guid> ownerByRowId, CancellationToken ct = default) =>
+            throw new NotSupportedException();
         public Task<IReadOnlySet<Guid>> SuspendManyAsync(
             IReadOnlyCollection<Guid> userIds, CancellationToken ct = default) =>
             throw new NotSupportedException();
