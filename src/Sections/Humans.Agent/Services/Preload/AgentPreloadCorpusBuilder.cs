@@ -1,4 +1,5 @@
 using System.Text;
+using Humans.Base.Interfaces;
 using Microsoft.Extensions.Caching.Memory;
 using Humans.Agent.Contracts;
 using Humans.Agent.Domain;
@@ -13,7 +14,8 @@ internal sealed class AgentPreloadCorpusBuilder(
     AgentSectionDocReader sections,
     CommunityFaqReader community,
     IMemoryCache cache,
-    IAgentPreloadAugmentor augmentor) : IAgentPreloadCorpusBuilder
+    IAgentPreloadAugmentor augmentor,
+    ITerminology? terminology = null) : IAgentPreloadCorpusBuilder
 {
     private static readonly IReadOnlyList<string> Tier1Sections =
         ["Onboarding", "Teams", "Consent", "Governance", "Shifts", "Tickets", "Users", "Auth"];
@@ -77,7 +79,8 @@ internal sealed class AgentPreloadCorpusBuilder(
         var sections1 = config == AgentPreloadConfig.Tier1 ? Tier1Sections : Tier2Sections;
         var isComplete = true;
         var sb = new StringBuilder();
-        sb.AppendLine("# Nobodies Collective — System Knowledge");
+        const string heading = "# Nobodies Collective — System Knowledge";
+        sb.AppendLine(terminology?.Apply(heading) ?? heading);
         sb.AppendLine();
         sb.AppendLine("Below is the section index for the Humans system: each entry has a section key and a one-line summary. The full invariants doc for any section is fetched on demand via the `fetch_section_guide` tool — do NOT answer substantive questions from this index alone.");
         sb.AppendLine();

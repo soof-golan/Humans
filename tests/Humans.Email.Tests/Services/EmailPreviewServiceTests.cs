@@ -111,4 +111,20 @@ public sealed class EmailPreviewServiceTests
         preview.HtmlBody.Should().Contain("href=\"#\"");
     }
 
+    [HumansFact]
+    public void Compose_NamesTheSendingOrganisationInHeaderAndFooter()
+    {
+        var environment = Substitute.For<Microsoft.Extensions.Hosting.IHostEnvironment>();
+        environment.EnvironmentName.Returns("Production");
+        var composer = new BrandedEmailBodyComposer(
+            Microsoft.Extensions.Options.Options.Create(new Humans.Base.Configuration.EmailSettings { FromName = "Kiez Burn e.V." }),
+            environment);
+
+        var body = composer.Compose("<p>Hi</p>");
+
+        body.HtmlBody.Should().Contain("text-transform: uppercase;\">Kiez Burn e.V.</span>")
+            .And.Contain("Humans &mdash; Kiez Burn e.V.<br>")
+            .And.NotContain("Nobodies", "the stock name only comes from the default FromName");
+    }
+
 }

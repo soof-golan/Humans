@@ -18,6 +18,7 @@ primary_region = "fra"
   ASPNETCORE_FORWARDEDHEADERS_ENABLED = "true"
   AllowedHosts = "humans.kiezburn.org"
   Email__BaseUrl = "https://humans.kiezburn.org"
+  Email__FromName = "Kiez Burn e.V."
   Authentication__Pretix__Authority = "https://tickets.kiezburn.org"
   Authentication__Pretix__DisplayName = "Kiez Burn Tickets"
   # Purple and rosa instead of the default parchment and gold (wwwroot/css/palettes/kiezburn.css).
