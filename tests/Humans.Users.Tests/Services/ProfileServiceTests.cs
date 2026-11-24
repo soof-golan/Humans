@@ -58,7 +58,8 @@ public sealed class ProfileServiceTests : ServiceTestHarness
 
         _service = new ProfileService(
             _storageUserService,
-            _pictureStorage);
+            _pictureStorage,
+            _userRepository);
         _editor = new ProfileEditorService(
             _userService, _contactFields,
             NullLogger<ProfileEditorService>.Instance);
