@@ -64,6 +64,7 @@ public class TerminologyLiteralTests
         (Rx(@"^\s*\[?new\("""), "admin nav group or item, or member nav item: applied where the nav renders"),
         (Rx(@"\bnew AdminTile\("), "dashboard tile: AdminSummaryViewComponent applies the terminology"),
         (Rx(@"^\s*new\(\w+Roles\.\w+,"), "a role's title: role names stay as the access pill and the audit log spell them"),
+        (Rx(@"^\s*new\(\w+Key,\s*(SectionName|""\w+""),\s*$"), "a data migration's section name: a section's name, not a word"),
         (Rx(@"\bKey\s*=|\bQueueKey\b|\bPathSegments\b|sentinelTable:|FromEmbeddedMarkdown\(|new SettingsTab\("),
             "a key, slug or table name, never shown"),
     ];
@@ -82,6 +83,8 @@ public class TerminologyLiteralTests
         ("src/Humans.Base/Views/Shared/Components/SectionNav/Default.cshtml", "Html.Terms(text.Value)"),
         ("src/Humans.Web/Views/About/Staff.cshtml", "@Html.Terms(roleSection.Blurb)"),
         ("src/Sections/Humans.Auth/Views/RoleAssignments/AddRole.cshtml", "@Html.Terms(role.Blurb)"),
+        ("src/Sections/Humans.Debug/Views/DataMigrations/Index.cshtml", "@Html.Terms(migration.Title)"),
+        ("src/Sections/Humans.Debug/Views/DataMigrations/Index.cshtml", "@Html.Terms(migration.Retires)"),
     ];
 
     [HumansFact]
@@ -129,6 +132,7 @@ public class TerminologyLiteralTests
         var words = Words(eventsGuide: false);
         var literal = Rx(@"""(?<text>(?:[^""\\\n]|\\.)*)""");
         var roleStart = Rx(@"^\s*new\(\w+Roles\.\w+,");
+        var migrationStart = Rx(@"^\s*new\(\w+Key,\s*(SectionName|""\w+""),\s*$");
         var registrations = SourceFiles(root, "Section.cs").ToList();
         registrations.Should().NotBeEmpty("an empty sweep is a broken sweep, not a clean bill of health");
 
@@ -147,6 +151,9 @@ public class TerminologyLiteralTests
 
                 // A role's blurb is the line under its title; the Staff page applies the terminology to it.
                 var isBlurb = line.TrimStart().StartsWith('"') && i > 0 && roleStart.IsMatch(lines[i - 1]);
+                // A data migration's title and retires lines follow its key; Debug's DataMigrations page applies the terminology.
+                isBlurb |= line.TrimStart().StartsWith('"')
+                    && Enumerable.Range(1, 2).Any(back => i >= back && migrationStart.IsMatch(lines[i - back]));
                 if (!isBlurb && !SectionLiteralHomes.Any(home => home.Line.IsMatch(line)))
                     failures.Add($"{Relative(root, path)}:{i + 1}: {line.Trim()}");
             }

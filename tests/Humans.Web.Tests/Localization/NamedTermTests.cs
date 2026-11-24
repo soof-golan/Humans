@@ -125,15 +125,15 @@ public class NamedTermTests
             "Guia d'esdeveniments",
             "Evenementengids",
         ],
-        [("SearchResource", "Search_GlobalHintEvents")] =
+        [("EventsResource", "Events_Search_Category")] =
         [
-            "Type at least 2 characters to search across humans, teams, camps, shifts, and events.",
-            "Escribe al menos 2 caracteres para buscar entre humans, equipos, barrios, turnos y eventos.",
-            "Gib mindestens 2 Zeichen ein, um Humans, Teams, Camps, Schichten und Veranstaltungen zu durchsuchen.",
-            "Scrivi almeno 2 caratteri per cercare tra humans, team, camp, turni ed eventi.",
-            "Tapez au moins 2 caractères pour rechercher parmi les humans, équipes, camps, quarts et événements.",
-            "Escriu almenys 2 caràcters per cercar entre humans, equips, barris, torns i esdeveniments.",
-            "Typ minstens 2 tekens om te zoeken in humans, teams, kampen, diensten en evenementen.",
+            "Events",
+            "Eventos",
+            "Veranstaltungen",
+            "Eventi",
+            "Événements",
+            "Esdeveniments",
+            "Evenementen",
         ],
         [("CampsResource", "Camps_Details_ManageEvents")] =
         [
@@ -382,7 +382,7 @@ public class NamedTermTests
         In("en", () => events["Events_Submission_SubmitTitle"].Value).Should().Be("Submit a Workshop");
         In("en", () => events["Events_Email_Approved_Body", "Ana", "Tea"].Value)
             .Should().Be("<p>Hi Ana,</p><p>Your workshop <strong>Tea</strong> has been approved and will appear in the workshop guide.</p>");
-        In("en", () => Plain(terminology, "SearchResource")["Search_FilterEvents"].Value).Should().Be("Workshops");
+        In("en", () => Plain(terminology)["Events_Search_Category"].Value).Should().Be("Workshops");
         In("en", () => Plain(terminology, "CampsResource")["Camps_Details_ManageEvents"].Value).Should().Be("Manage Workshops");
         In("en", () => terminology.Apply("Moderate {Term:guide-entry|other}")).Should().Be("Moderate Workshops");
         In("en", () => terminology.Apply("No camp {term:guide-entry|other} submitted yet.")).Should().Be("No Kiez workshops submitted yet.");

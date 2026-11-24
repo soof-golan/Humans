@@ -127,7 +127,7 @@ internal sealed class TerminologyEditor(
     [
         "Nav_Shifts", "Nav_Events", "Camp_Plural", "Nav_Teams", "Home_ShiftsTitle", "Home_CampsTitle",
         "Shifts_BrowseTitle", "Camps_MyCamps_Title", "Events_BrowseTitle", "Governance_WhatIsAsociado",
-        "Users_ProfileEdit_TierVolunteer",
+        "Enum_MembershipTier_Volunteer",
     ];
 
     public TerminologyLanguage Describe(string culture)

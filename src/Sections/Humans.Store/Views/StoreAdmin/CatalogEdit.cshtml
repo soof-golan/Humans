@@ -74,7 +74,7 @@
                 <div class="col-md-4">
                     <label for="HoldedRevenueAccountNum" class="form-label">Income account</label>
                     <partial name="_AccountPicker" model="@(new AccountPickerModel("HoldedRevenueAccountNum", "HoldedRevenueAccountNum", "Income account", Model.HoldedRevenueAccountNum, Model.AccountChoices.Income))" />
-                    <div class="form-text">Where camp sales of this item are booked.</div>
+                    <div class="form-text">@Html.Terms("Where camp sales of this item are booked.")</div>
                 </div>
                 <div class="col-md-4">
                     <label for="HoldedExpenseAccountNum" class="form-label">Cost account</label>
