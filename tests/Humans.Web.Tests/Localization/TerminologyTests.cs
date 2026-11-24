@@ -324,10 +324,12 @@ public class TerminologyTests
         In("en", () => shared["Nav_Events"].Value).Should().Be("Workshops");
         In("en", () => shared["Camp_Plural"].Value).Should().Be("Kieze");
         In("en", () => shared["Admin_PendingVolunteers"].Value).Should().Be("Pending Co-creators");
-        In("en", () => shared["Application_SignificantContributionRequired"].Value)
+        In("en", () => Plain(terminology, "GovernanceResource")["Governance_Application_SignificantContributionRequired"].Value)
             .Should().Be("Please describe your most significant contribution for a Verein member application.");
         In("en", () => terminology.Apply("Barrio Leads")).Should().Be("Kiez Leads");
         In("en", () => terminology.Apply("Asociados")).Should().Be("Verein members");
+        In("en", () => terminology.Apply("Welcome to Nobodies Collective.")).Should().Be("Welcome to Kiez Burn e.V.");
+        In("en", () => terminology.Apply("Nobodies Collective members")).Should().Be("Kiez Burn e.V. members");
         In("en", () => terminology.Apply("Colaboradors")).Should().Be("Colaboradors");
 
         In("de", () => shared["Nav_Shifts"].Value).Should().Be("Mitgestalten");

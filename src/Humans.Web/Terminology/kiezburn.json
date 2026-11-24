@@ -22,7 +22,10 @@
       "asociados": "Verein members",
       "an asociado": "a Verein member",
       "Elsewhere 2026": "Kiez Burn",
-      "Elsewhere": "Kiez Burn"
+      "Elsewhere": "Kiez Burn",
+      // The association's name. A sentence ending on it keeps one full stop.
+      "Nobodies Collective.": "Kiez Burn e.V.",
+      "Nobodies Collective": "Kiez Burn e.V."
     },
     // An entry in the Events guide is a workshop. "Event" itself stays: it is also the festival.
     "named": {
@@ -57,7 +60,9 @@
       "von Asociados": "von Vereinsmitgliedern",
       "Asociado-Abstimmung": "Mitgliederabstimmung",
       "Elsewhere 2026": "Kiez Burn",
-      "Elsewhere": "Kiez Burn"
+      "Elsewhere": "Kiez Burn",
+      "Nobodies Collective.": "Kiez Burn e.V.",
+      "Nobodies Collective": "Kiez Burn e.V."
     },
     "named": {
       "guide-entry": { "one": "Workshop", "other": "Workshops" }
@@ -79,7 +84,6 @@
       "Shifts_ShiftDash_VolTrackEntry_Title": "Co-Creator-Tracking",
       "Shifts_VolTrack_Export_Title": "Co-Creator-Raster exportieren",
       "Enum_AuditAction_VolunteerTrackingExported": "Co-Creator-Übersicht exportiert",
-      "Users_ProfileEdit_TierVolunteer": "Co-Creator",
       "Enum_MembershipTier_Volunteer": "Co-Creator",
 
       // "der Kiez" is masculine where "das Barrio" was neuter.
@@ -99,13 +103,13 @@
       "CityPlanning_Help_SavingImageAlt": "Screenshot: der Versionsverlauf eines Kiezes",
 
       // "das Vereinsmitglied" is neuter, and the Asociado compounds read badly word for word.
-      "Profile_MotivationRequired": "Eine Motivationserklärung ist für Colaborador-Anträge und Anträge auf Vereinsmitgliedschaft erforderlich.",
-      "Application_AsociadoQuestionsHeader": "Zusätzliche Fragen zur Vereinsmitgliedschaft",
-      "Application_SignificantContributionRequired": "Bitte beschreibe deinen bedeutendsten Beitrag für einen Antrag auf Vereinsmitgliedschaft.",
-      "Application_RoleUnderstanding": "Was verstehst du in deinen eigenen Worten unter der Rolle eines Vereinsmitglieds und warum möchtest du diese Verantwortung?",
-      "Application_RoleUnderstandingRequired": "Bitte beschreibe dein Verständnis der Rolle als Vereinsmitglied.",
+      "Governance_Application_MotivationRequired": "Eine Motivationserklärung ist für Colaborador-Anträge und Anträge auf Vereinsmitgliedschaft erforderlich.",
+      "Governance_Application_AsociadoQuestionsHeader": "Zusätzliche Fragen zur Vereinsmitgliedschaft",
+      "Governance_Application_SignificantContributionRequired": "Bitte beschreibe deinen bedeutendsten Beitrag für einen Antrag auf Vereinsmitgliedschaft.",
+      "Governance_Application_RoleUnderstanding": "Was verstehst du in deinen eigenen Worten unter der Rolle eines Vereinsmitglieds und warum möchtest du diese Verantwortung?",
+      "Governance_Application_RoleUnderstandingRequired": "Bitte beschreibe dein Verständnis der Rolle als Vereinsmitglied.",
       "Governance_ColaboradorCanApply": "Colaboradores können sich auch um die Vereinsmitgliedschaft bewerben, wenn sie an der Governance teilnehmen möchten.",
-      "Governance_ApprovedMessageAsociado": "Willkommen! Sie sind jetzt Vereinsmitglied von Nobodies Collective.",
+      "Governance_ApprovedMessageAsociado": "Willkommen! Sie sind jetzt Vereinsmitglied von Kiez Burn e.V.",
       "Governance_AdminApplications_Title": "Anträge auf Vereinsmitgliedschaft",
       "Surveys_AsociadoVote_Body": "Dies ist eine verbindliche Abstimmung des Vereins. Humans prüft vor deiner Teilnahme und erneut beim Absenden, ob du derzeit ein aktives, bestätigtes Vereinsmitglied bist. Deine Teilnahme wird erfasst, um eine zweite Stimmabgabe zu verhindern, aber dein abgegebener Stimmzettel wird nicht mit deiner Identität verknüpft. Die Ergebnisse bleiben bis zum Ende der Abstimmung unter Verschluss. Gib nur deinen eigenen, wohlüberlegten Stimmzettel ab; ein abgegebener Stimmzettel kann nicht ersetzt werden.",
 
@@ -143,10 +147,10 @@
     }
   },
 
-  // The festival's name is the same in every language; the other words stay stock in these five.
-  "es": { "terms": { "Elsewhere 2026": "Kiez Burn", "Elsewhere": "Kiez Burn" } },
-  "fr": { "terms": { "Elsewhere 2026": "Kiez Burn", "Elsewhere": "Kiez Burn" } },
-  "it": { "terms": { "Elsewhere 2026": "Kiez Burn", "Elsewhere": "Kiez Burn" } },
-  "ca": { "terms": { "Elsewhere 2026": "Kiez Burn", "Elsewhere": "Kiez Burn" } },
-  "nl": { "terms": { "Elsewhere 2026": "Kiez Burn", "Elsewhere": "Kiez Burn" } }
+  // The festival's and the association's names are the same in every language; the other words stay stock in these five.
+  "es": { "terms": { "Elsewhere 2026": "Kiez Burn", "Elsewhere": "Kiez Burn", "Nobodies Collective.": "Kiez Burn e.V.", "Nobodies Collective": "Kiez Burn e.V." } },
+  "fr": { "terms": { "Elsewhere 2026": "Kiez Burn", "Elsewhere": "Kiez Burn", "Nobodies Collective.": "Kiez Burn e.V.", "Nobodies Collective": "Kiez Burn e.V." } },
+  "it": { "terms": { "Elsewhere 2026": "Kiez Burn", "Elsewhere": "Kiez Burn", "Nobodies Collective.": "Kiez Burn e.V.", "Nobodies Collective": "Kiez Burn e.V." } },
+  "ca": { "terms": { "Elsewhere 2026": "Kiez Burn", "Elsewhere": "Kiez Burn", "Nobodies Collective.": "Kiez Burn e.V.", "Nobodies Collective": "Kiez Burn e.V." } },
+  "nl": { "terms": { "Elsewhere 2026": "Kiez Burn", "Elsewhere": "Kiez Burn", "Nobodies Collective.": "Kiez Burn e.V.", "Nobodies Collective": "Kiez Burn e.V." } }
 }
