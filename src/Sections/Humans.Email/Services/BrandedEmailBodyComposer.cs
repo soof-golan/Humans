@@ -10,6 +10,7 @@ internal sealed class BrandedEmailBodyComposer(IOptions<EmailSettings> settings,
 {
     private readonly string _baseUrl = settings.Value.BaseUrl;
     private readonly string _environmentName = hostEnvironment.EnvironmentName;
+    private readonly string _organisationName = settings.Value.FromName;
 
     public (string HtmlBody, string PlainTextBody) Compose(string htmlContent, string? unsubscribeUrl = null, string? culture = null)
     {
@@ -20,6 +21,6 @@ internal sealed class BrandedEmailBodyComposer(IOptions<EmailSettings> settings,
             plainText = plainText.Length == 0 ? footer : $"{plainText}\n\n{footer}";
         }
 
-        return (BrandedEmailTemplate.Wrap(htmlContent, _baseUrl, _environmentName, unsubscribeUrl, culture), plainText);
+        return (BrandedEmailTemplate.Wrap(htmlContent, _baseUrl, _environmentName, _organisationName, unsubscribeUrl, culture), plainText);
     }
 }

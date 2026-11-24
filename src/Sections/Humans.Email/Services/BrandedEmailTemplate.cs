@@ -16,9 +16,12 @@ internal static class BrandedEmailTemplate
         return Resources.GetString("Email_UnsubscribeFooter", recipientCulture)!;
     }
 
-    public static string Wrap(string content, string baseUrl, string environmentName, string? unsubscribeUrl = null, string? culture = null)
+    // organisationName is the sender's organisation (Email:FromName), shown in the header and footer.
+    public static string Wrap(string content, string baseUrl, string environmentName, string organisationName,
+        string? unsubscribeUrl = null, string? culture = null)
     {
         content = EmailInlineStyler.Apply(content);
+        var organisation = WebUtility.HtmlEncode(organisationName);
 
         var isProduction = string.Equals(environmentName, "Production", StringComparison.OrdinalIgnoreCase);
         var envLabel = string.Equals(environmentName, "Staging", StringComparison.OrdinalIgnoreCase)
@@ -54,14 +57,14 @@ internal static class BrandedEmailTemplate
             {{envBanner}}
             <div style="background: #3d2b1f; padding: 16px 24px; border-bottom: 3px solid #c9a96e;">
                 <span style="font-family: Georgia, serif; font-size: 22px; color: #c9a96e; letter-spacing: 0.05em;">Humans</span>
-                <span style="font-family: Georgia, serif; font-size: 12px; color: #8b7355; margin-left: 8px; letter-spacing: 0.1em;">NOBODIES COLLECTIVE</span>
+                <span style="font-family: Georgia, serif; font-size: 12px; color: #8b7355; margin-left: 8px; letter-spacing: 0.1em; text-transform: uppercase;">{{organisation}}</span>
             </div>
             <div style="padding: 28px 24px 20px 24px;">
             {{content}}
             </div>
             <div style="background: #f0e2c8; padding: 16px 24px; border-top: 1px solid #e8d4ab;">
                 <p style="font-size: 12px; color: #6b5a4e; margin: 0; line-height: 1.5;">
-                    Humans &mdash; Nobodies Collective<br>
+                    Humans &mdash; {{organisation}}<br>
                     <a href="{{baseUrl}}" style="color: #8b6914;">{{baseUrl}}</a>
                 </p>
                 {{unsubscribeFooter}}

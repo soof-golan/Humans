@@ -1,0 +1,24 @@
+@using System.Text.RegularExpressions
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
+@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment Environment
+@*
+    The site icons in the deployment's palette: Branding:Palette may ship its own drawing under
+    wwwroot/img/palettes/<palette>/ (favicon.ico, favicon.svg, apple-touch-icon.png, icon-512.png). Unset, or a palette
+    that ships none, keeps the default icons.
+*@
+@{
+    var palette = Configuration["Branding:Palette"];
+    var folder = !string.IsNullOrEmpty(palette)
+        && Regex.IsMatch(palette, "^[a-z0-9-]{1,40}$", RegexOptions.None, TimeSpan.FromMilliseconds(100))
+        && Environment.WebRootFileProvider.GetFileInfo($"img/palettes/{palette}/favicon.svg").Exists
+            ? $"/img/palettes/{palette}"
+            : null;
+    var ico = folder is null ? "~/favicon.ico" : $"~{folder}/favicon.ico";
+    var svg = folder is null ? "~/img/favicon.svg" : $"~{folder}/favicon.svg";
+    var touch = folder is null ? "~/apple-touch-icon.png" : $"~{folder}/apple-touch-icon.png";
+    var large = folder is null ? "~/icon-512.png" : $"~{folder}/icon-512.png";
+}
+<link rel="icon" href="@Url.Content(ico)" sizes="any">
+<link rel="icon" href="@Url.Content(svg)" type="image/svg+xml">
+<link rel="apple-touch-icon" href="@Url.Content(touch)">
+<link rel="icon" type="image/png" sizes="512x512" href="@Url.Content(large)">
