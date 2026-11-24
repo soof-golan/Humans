@@ -1,4 +1,5 @@
 using System.Text;
+using Humans.Base.Interfaces;
 using Microsoft.Extensions.Caching.Memory;
 using Humans.Agent.Contracts;
 using Humans.Agent.Domain;
@@ -13,8 +14,19 @@ internal sealed class AgentPreloadCorpusBuilder(
     AgentSectionDocReader sections,
     CommunityFaqReader community,
     IMemoryCache cache,
-    IAgentPreloadAugmentor augmentor) : IAgentPreloadCorpusBuilder
+    IAgentPreloadAugmentor augmentor,
+    ISectionSwitches? switches = null) : IAgentPreloadCorpusBuilder
 {
+    // The index leaves out sections switched off for the event, so the helper does not explain pages that answer 404.
+    // Keyed on the switched-off set, so switching a section on or off builds a fresh corpus.
+    private async Task<IReadOnlySet<string>> SwitchedOffAsync(CancellationToken cancellationToken) =>
+        switches is null
+            ? new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            : await switches.GetSwitchedOffAsync(cancellationToken);
+
+    private static string CacheKey(AgentPreloadConfig config, IReadOnlySet<string> switchedOff) =>
+        $"agent:preload:{config}:{string.Join(",", switchedOff.Order(StringComparer.OrdinalIgnoreCase))}";
+
     private static readonly IReadOnlyList<string> Tier1Sections =
         ["Onboarding", "Teams", "Consent", "Governance", "Shifts", "Tickets", "Users", "Auth"];
 
@@ -33,7 +45,8 @@ internal sealed class AgentPreloadCorpusBuilder(
 
     public async Task<string> BuildAsync(AgentPreloadConfig config, CancellationToken cancellationToken = default)
     {
-        var cacheKey = $"agent:preload:{config}";
+        var switchedOff = await SwitchedOffAsync(cancellationToken);
+        var cacheKey = CacheKey(config, switchedOff);
         long generation;
         lock (_cacheGate)
         {
@@ -42,7 +55,7 @@ internal sealed class AgentPreloadCorpusBuilder(
             generation = _cacheGeneration;
         }
 
-        var (result, isComplete) = await BuildCorpusAsync(config, cancellationToken);
+        var (result, isComplete) = await BuildCorpusAsync(config, switchedOff, cancellationToken);
         lock (_cacheGate)
         {
             if (isComplete && generation == _cacheGeneration)
@@ -56,10 +69,11 @@ internal sealed class AgentPreloadCorpusBuilder(
         // Refresh the KB source first so the rebuilt index reflects the latest repo state,
         // then rebuild + atomically overwrite every tier's cached corpus (reload + swap).
         if (!await community.ReloadAsync(cancellationToken)) return false;
+        var switchedOff = await SwitchedOffAsync(cancellationToken);
         var corpora = new Dictionary<AgentPreloadConfig, string>();
         foreach (var config in Enum.GetValues<AgentPreloadConfig>())
         {
-            var (fresh, isComplete) = await BuildCorpusAsync(config, cancellationToken);
+            var (fresh, isComplete) = await BuildCorpusAsync(config, switchedOff, cancellationToken);
             if (!isComplete) return false;
             corpora.Add(config, fresh);
         }
@@ -67,14 +81,16 @@ internal sealed class AgentPreloadCorpusBuilder(
         {
             _cacheGeneration++;
             foreach (var (config, fresh) in corpora)
-                cache.Set($"agent:preload:{config}", fresh, HoldForever);
+                cache.Set(CacheKey(config, switchedOff), fresh, HoldForever);
         }
         return true;
     }
 
-    private async Task<(string Body, bool IsComplete)> BuildCorpusAsync(AgentPreloadConfig config, CancellationToken cancellationToken)
+    private async Task<(string Body, bool IsComplete)> BuildCorpusAsync(
+        AgentPreloadConfig config, IReadOnlySet<string> switchedOff, CancellationToken cancellationToken)
     {
-        var sections1 = config == AgentPreloadConfig.Tier1 ? Tier1Sections : Tier2Sections;
+        var sections1 = (config == AgentPreloadConfig.Tier1 ? Tier1Sections : Tier2Sections)
+            .Where(key => !switchedOff.Contains(key));
         var isComplete = true;
         var sb = new StringBuilder();
         sb.AppendLine("# Nobodies Collective — System Knowledge");
