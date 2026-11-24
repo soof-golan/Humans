@@ -46,6 +46,26 @@ public class HomeControllerTests
         return ctrl;
     }
 
+    /// <summary>Every policy link on the site points at this page, so one redirect moves them all.</summary>
+    [HumansFact]
+    public void Privacy_RedirectsToTheOrganisationsOwnPolicy_WhenOneIsSet()
+    {
+        var link = Substitute.For<Humans.Settings.Contracts.IPrivacyPolicyLink>();
+        var ctrl = BuildSut(new ClaimsPrincipal(new ClaimsIdentity()));
+        ctrl.HttpContext.RequestServices = Microsoft.Extensions.DependencyInjection.ServiceCollectionContainerBuilderExtensions
+            .BuildServiceProvider(Microsoft.Extensions.DependencyInjection.ServiceCollectionServiceExtensions
+                .AddSingleton(new Microsoft.Extensions.DependencyInjection.ServiceCollection(), link));
+
+        // View() reaches for TempData once request services exist.
+        ctrl.TempData = Substitute.For<Microsoft.AspNetCore.Mvc.ViewFeatures.ITempDataDictionary>();
+
+        link.Url.Returns((string?)null);
+        Assert.IsType<ViewResult>(ctrl.Privacy());
+
+        link.Url.Returns("https://example.org/privacy");
+        Assert.Equal("https://example.org/privacy", Assert.IsType<RedirectResult>(ctrl.Privacy()).Url);
+    }
+
     private static ClaimsPrincipal Authenticated(Guid userId) =>
         new(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test"));
 

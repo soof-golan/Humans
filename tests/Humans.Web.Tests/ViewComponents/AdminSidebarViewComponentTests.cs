@@ -1,9 +1,14 @@
 using Humans.Tickets.Contracts;
+using System.Globalization;
 using System.Security.Claims;
 using AwesomeAssertions;
 using Humans.Base.Authorization;
 using Humans.Base.Interfaces;
+using Humans.Web.Localization;
+using Humans.Web.Tests.Architecture.Ratchet;
 using Humans.Web.ViewComponents;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
@@ -168,20 +173,88 @@ public class AdminSidebarViewComponentTests
         return auth;
     }
 
+    /// <summary>Two groups a deployment renames: one by a word rule, one ("Events") only through its key.</summary>
+    private sealed class RenamedNav : ISectionAdminNav
+    {
+        public IEnumerable<AdminNavGroup> Groups() =>
+        [
+            new("Barrios", [new("Barrio map", "CityPlanning", "Admin", null, null, "icon", null)]),
+            new("Events", [new("Moderation", "EventsModeration", "Index", null, null, "icon", null)], LabelKey: "Nav_Events")
+        ];
+    }
+
+    [HumansFact]
+    public async Task Labels_Are_Shown_In_The_Deployments_Terminology_And_Stay_The_Groups_Identity()
+    {
+        var services = RequestServices();
+        services.AddTerminology(
+            new ConfigurationBuilder().AddInMemoryCollection([new("Branding:Terminology", "kiezburn")]).Build(),
+            Path.Combine(RatchetTestRunner.LocateRepoRoot(), "src", "Humans.Web")).Should().BeNull();
+        await using var provider = services.BuildServiceProvider();
+        var before = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en");
+        try
+        {
+            var result = await MakeSut(AlwaysAllow(), "Home", "Index", nav: new RenamedNav(), requestServices: provider)
+                .InvokeAsync() as ViewViewComponentResult;
+
+            var groups = (result!.ViewData!.Model as AdminSidebarViewModel)!.Groups;
+            groups.Select(g => g.Label).Should().Equal("Barrios", "Events");
+            groups.Select(g => g.DisplayLabel).Should().Equal("Kieze", "Workshops");
+            groups[0].First.Label.Should().Be("Kiez map");
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = before;
+        }
+    }
+
+    [HumansFact]
+    public async Task Without_A_Terminology_Labels_Read_As_Declared_In_Every_Culture()
+    {
+        var services = RequestServices();
+        services.AddTerminology(new ConfigurationBuilder().Build(), AppContext.BaseDirectory);
+        await using var provider = services.BuildServiceProvider();
+        var before = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("es");
+        try
+        {
+            var result = await MakeSut(AlwaysAllow(), "Home", "Index", nav: new RenamedNav(), requestServices: provider)
+                .InvokeAsync() as ViewViewComponentResult;
+
+            var groups = (result!.ViewData!.Model as AdminSidebarViewModel)!.Groups;
+            groups.Select(g => g.DisplayLabel).Should().Equal("Barrios", "Events");
+            groups[0].First.Label.Should().Be("Barrio map");
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = before;
+        }
+    }
+
+    // A component whose HttpContext has services resolves its view engine from them.
+    private static IServiceCollection RequestServices() =>
+        new ServiceCollection().AddLogging().AddLocalization()
+            .AddSingleton(Substitute.For<Microsoft.AspNetCore.Mvc.ViewEngines.ICompositeViewEngine>());
+
     private static AdminSidebarViewComponent MakeSut(
-        IAuthorizationService auth, string controller, string action, IWebHostEnvironment? env = null)
+        IAuthorizationService auth, string controller, string action, IWebHostEnvironment? env = null,
+        ISectionAdminNav? nav = null, IServiceProvider? requestServices = null)
     {
         env ??= MakeDevEnv();
         var sp = new ServiceLocatorBuilder().Build();
-        var sut = new AdminSidebarViewComponent(auth, env, sp, [new FakeNav()], NullLogger<AdminSidebarViewComponent>.Instance);
+        var sut = new AdminSidebarViewComponent(auth, env, sp, [nav ?? new FakeNav()], NullLogger<AdminSidebarViewComponent>.Instance);
 
+        var httpContext = new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity()) };
+        if (requestServices is not null)
+            httpContext.RequestServices = requestServices;
         var viewContext = new Microsoft.AspNetCore.Mvc.Rendering.ViewContext
         {
             RouteData = new RouteData
             {
                 Values = { ["controller"] = controller, ["action"] = action }
             },
-            HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity()) }
+            HttpContext = httpContext
         };
         var componentContext = new ViewComponentContext { ViewContext = viewContext };
         sut.ViewComponentContext = componentContext;

@@ -1,0 +1,31 @@
+@model KiezDemoSeedState
+@{
+    ViewData["Title"] = "Demo data";
+}
+
+<page-header title="Demo data" subtitle="Made-up humans, team memberships, shift signups, barrios and a budget on top of the real teams and shifts. Drop the database before real use." />
+
+@if (Model.Running)
+{
+    <meta http-equiv="refresh" content="4" />
+    <div class="alert alert-info">
+        <i class="fa-solid fa-spinner fa-spin me-1"></i>@Model.Message
+    </div>
+}
+else
+{
+    @if (Model.Message is not null)
+    {
+        <div class="alert alert-secondary">@Model.Message</div>
+    }
+
+    <div class="d-flex flex-wrap gap-2">
+        <form method="post" action="/demo/seed" class="m-0">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn btn-outline-primary">
+                <i class="fa-solid fa-seedling me-1"></i>Seed demo data
+            </button>
+        </form>
+    </div>
+    <p class="form-text mt-3">There is no undo: the platform no longer hard-deletes members, signups or teams. Drop the database to start over.</p>
+}

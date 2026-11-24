@@ -63,6 +63,22 @@ internal sealed class CachingSettingsService(
         string timeZoneId, Guid actorUserId, CancellationToken cancellationToken = default) =>
         WithInnerAsync(inner => inner.SaveTimeZoneAsync(timeZoneId, actorUserId, cancellationToken));
 
+    public Task<EventSettingsSaveResult> SaveWikiUrlAsync(
+        string? url, Guid actorUserId, CancellationToken cancellationToken = default) =>
+        WithInnerAsync(inner => inner.SaveWikiUrlAsync(url, actorUserId, cancellationToken));
+
+    public Task<EventSettingsSaveResult> SaveMapEmbedUrlAsync(
+        string? url, Guid actorUserId, CancellationToken cancellationToken = default) =>
+        WithInnerAsync(inner => inner.SaveMapEmbedUrlAsync(url, actorUserId, cancellationToken));
+
+    public Task<EventSettingsSaveResult> SaveMapSignInUrlAsync(
+        string? url, Guid actorUserId, CancellationToken cancellationToken = default) =>
+        WithInnerAsync(inner => inner.SaveMapSignInUrlAsync(url, actorUserId, cancellationToken));
+
+    public Task<EventSettingsSaveResult> SavePrivacyPolicyUrlAsync(
+        string? url, Guid actorUserId, CancellationToken cancellationToken = default) =>
+        WithInnerAsync(inner => inner.SavePrivacyPolicyUrlAsync(url, actorUserId, cancellationToken));
+
     public Task<EventSettingsSaveResult> ActivateEventSettingsAsync(
         Guid eventSettingsId, Guid actorUserId, CancellationToken cancellationToken = default) =>
         WithInnerAsync(inner => inner.ActivateEventSettingsAsync(eventSettingsId, actorUserId, cancellationToken));

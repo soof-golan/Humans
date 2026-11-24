@@ -1,14 +1,15 @@
 @model CampRoleDefinitionFormViewModel
 @{
     var isEdit = Model.Id.HasValue;
-    ViewData["Title"] = isEdit ? "Edit camp role" : "Add camp role";
+    var title = Html.Terms(isEdit ? "Edit camp role" : "Add camp role");
+    ViewData["Title"] = title;
 }
 
 @section Crumbs {
     <span>@(isEdit ? "Edit" : "Add")</span>
 }
 
-<page-header title="@(isEdit ? "Edit camp role" : "Add camp role")" />
+<page-header title="@title" />
 
 
 <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>

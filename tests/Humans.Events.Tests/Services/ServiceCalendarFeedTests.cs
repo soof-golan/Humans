@@ -20,9 +20,7 @@ namespace Humans.Events.Tests.Services;
 
 public class EventServiceCalendarFeedTests
 {
-    private readonly IStringLocalizer<EventsResource> _localizer =
-        new StringLocalizer<EventsResource>(new ResourceManagerStringLocalizerFactory(
-            Options.Create(new LocalizationOptions()), NullLoggerFactory.Instance));
+    private readonly IStringLocalizer<EventsResource> _localizer = StockLocalization.For<EventsResource>();
 
     private readonly Guid _eventEditionId = Guid.NewGuid();
     private static readonly Instant FixedNow = Instant.FromUtc(2026, 6, 15, 12, 0);

@@ -1,0 +1,152 @@
+// Kiez Burn (Berlin): co-creators, Kieze, workshops and Verein members.
+// Format: docs/features/global/deployment-terminology.md
+{
+  // Addresses: the first path segment, the same in every language. The canonical address keeps working.
+  "paths": {
+    "Barrios": "Kieze",
+    "Camps": "Kieze",
+    "Events": "Workshops",
+    "Shifts": "Co-create"
+  },
+
+  "en": {
+    "terms": {
+      "volunteer": "co-creator",
+      "volunteers": "co-creators",
+      "volunteering": "co-creation",
+      "barrio": "Kiez",
+      "barrios": "Kieze",
+      "camp": "Kiez",
+      "camps": "Kieze",
+      "asociado": "Verein member",
+      "asociados": "Verein members",
+      "an asociado": "a Verein member",
+      "Elsewhere 2026": "Kiez Burn",
+      "Elsewhere": "Kiez Burn"
+    },
+    // An entry in the Events guide is a workshop. "Event" itself stays: it is also the festival.
+    "named": {
+      "guide-entry": { "one": "workshop", "other": "workshops" }
+    },
+    "keys": {
+      "Nav_Shifts": "Co-create",
+      "Nav_Map": "Placement",
+      // The stock text names Nobodies.
+      "LinkPreview_Events_Description": "Workshops: what's on and who's going.",
+      // "volunteer" is a verb here.
+      "About_Staff_Intro": "Every collective needs its keepers. These are the humans who give their time and energy to keep Nobodies running — from governance to tech support, from trust and safety to ticket alchemy.",
+
+      // "an event" is "a workshop".
+      "Events_Submission_SubmitTitle": "Submit a Workshop"
+    }
+  },
+
+  "de": {
+    "terms": {
+      "Freiwillige": "Co-Creators",
+      "Freiwilligen": "Co-Creators",
+      "Freiwilliger": "Co-Creator",
+      "Volunteer": "Co-Creator",
+      "Volunteers": "Co-Creators",
+      "Barrio": "Kiez",
+      "Barrios": "Kieze",
+      "Camp": "Kiez",
+      "Camps": "Kieze",
+      "Asociado": "Vereinsmitglied",
+      "Asociados": "Vereinsmitglieder",
+      "von Asociados": "von Vereinsmitgliedern",
+      "Asociado-Abstimmung": "Mitgliederabstimmung",
+      "Elsewhere 2026": "Kiez Burn",
+      "Elsewhere": "Kiez Burn"
+    },
+    "named": {
+      "guide-entry": { "one": "Workshop", "other": "Workshops" }
+    },
+    "keys": {
+      "Nav_Shifts": "Mitgestalten",
+      "Nav_Map": "Placement",
+      // The stock text names Nobodies.
+      "LinkPreview_Events_Description": "Workshops: was läuft und wer kommt.",
+
+      // Compounds and tier labels a word rule cannot reach or would inflect wrongly.
+      "LinkPreview_Shifts_Description": "Schichten für Co-Creators: eintragen und sehen, wer dran ist.",
+      "Home_ShiftsTitle": "Schichten & Co-Creation",
+      "Issues_Area_Shifts": "Schichten & Co-Creation",
+      "CompleteSignup_LegalNameNote": "Wir fragen nach deinem rechtlichen Namen, damit wir wissen, wer hinter den Burner-Namen steht, und damit du später die Co-Creator-Vereinbarung unterschreiben kannst. Er ist nur für Administratoren innerhalb von Humans sichtbar, wird niemals außerhalb der App geteilt, und überall sonst wirst du nur mit deinem Burner-Namen angezeigt.",
+      "Shifts_BrowseTitle": "Co-Creation-Optionen durchsuchen",
+      "Shifts_HeroSubtitle": "Durchsuche die Co-Creation-Optionen, filtere nach Phase oder Abteilung und melde dich für Schichten an, die zu dir passen.",
+      "Shifts_VolTrack_Title": "Co-Creator-Tracking",
+      "Shifts_ShiftDash_VolTrackEntry_Title": "Co-Creator-Tracking",
+      "Shifts_VolTrack_Export_Title": "Co-Creator-Raster exportieren",
+      "Enum_AuditAction_VolunteerTrackingExported": "Co-Creator-Übersicht exportiert",
+      "Users_ProfileEdit_TierVolunteer": "Co-Creator",
+      "Enum_MembershipTier_Volunteer": "Co-Creator",
+
+      // "der Kiez" is masculine where "das Barrio" was neuter.
+      "Camps_ContactButton": "Diesen Kiez kontaktieren",
+      "Camps_Contact_RateLimited": "Du hast diesen Kiez kürzlich kontaktiert. Bitte warte einige Minuten.",
+      "Camps_Edit_WebsiteNudge": "Wir empfehlen, eine Website für deinen Kiez hinzuzufügen.",
+      "Camps_Card_NeedsPhoto": "Dieser Kiez braucht ein Foto!",
+      "Camps_Details_WithdrawSeasonConfirm": "Möchtest du den Kiez wirklich aus dieser Saison zurückziehen?",
+      "CityPlanning_AddMyBarrioButton": "Meinen Kiez auf der Karte hinzufügen",
+      "CityPlanning_Help_LastDayToPlace": "Letzter Tag, um deinen Kiez zu platzieren:",
+      "CityPlanning_Help_WhenPlaceholder": "Die Platzierungsphase läuft für begrenzte Zeit — genaue Daten werden hier bald angezeigt. Platziere deinen Kiez vor dem Ende!",
+      "CityPlanning_Help_PlacingTitle": "Deinen Kiez platzieren",
+      "CityPlanning_Help_SavingBody": "Zufrieden? Klicke auf Save. Danach klicke auf deinen Kiez auf der Karte, um die Größe zu sehen, dann Edit, um in den Bearbeitungsmodus zurückzukehren. Jedes Speichern erstellt einen Verlaufseintrag — nutze die Schaltfläche History, um frühere Versionen zu durchsuchen und wiederherzustellen. Kein Stress, du kannst nichts kaputtmachen!",
+      "CityPlanning_Help_ZonesBody": "Die gestrichelten Bereiche markieren die sicheren Campingzonen, geschützt durch Blitzableiter. Die Farbe der Striche zeigt den Lärmpegel der Zone an — von blau (ruhiger) bis rot (lauter). Campen außerhalb ist nicht erlaubt, halte deinen Kiez also innerhalb dieser Grenzen.",
+      "CityPlanning_Help_ColorsBody": "Jeder Kiez ist entsprechend seiner bevorzugten Klangzone eingefärbt (auf der Kiez-Seite bearbeitbar).",
+      "CityPlanning_Help_AdjustingImageAlt": "Screenshot: Ziehen eines Eckpunkts, um einen Kiez umzuformen",
+      "CityPlanning_Help_SavingImageAlt": "Screenshot: der Versionsverlauf eines Kiezes",
+
+      // "das Vereinsmitglied" is neuter, and the Asociado compounds read badly word for word.
+      "Profile_MotivationRequired": "Eine Motivationserklärung ist für Colaborador-Anträge und Anträge auf Vereinsmitgliedschaft erforderlich.",
+      "Application_AsociadoQuestionsHeader": "Zusätzliche Fragen zur Vereinsmitgliedschaft",
+      "Application_SignificantContributionRequired": "Bitte beschreibe deinen bedeutendsten Beitrag für einen Antrag auf Vereinsmitgliedschaft.",
+      "Application_RoleUnderstanding": "Was verstehst du in deinen eigenen Worten unter der Rolle eines Vereinsmitglieds und warum möchtest du diese Verantwortung?",
+      "Application_RoleUnderstandingRequired": "Bitte beschreibe dein Verständnis der Rolle als Vereinsmitglied.",
+      "Governance_ColaboradorCanApply": "Colaboradores können sich auch um die Vereinsmitgliedschaft bewerben, wenn sie an der Governance teilnehmen möchten.",
+      "Governance_ApprovedMessageAsociado": "Willkommen! Sie sind jetzt Vereinsmitglied von Nobodies Collective.",
+      "Governance_AdminApplications_Title": "Anträge auf Vereinsmitgliedschaft",
+      "Surveys_AsociadoVote_Body": "Dies ist eine verbindliche Abstimmung des Vereins. Humans prüft vor deiner Teilnahme und erneut beim Absenden, ob du derzeit ein aktives, bestätigtes Vereinsmitglied bist. Deine Teilnahme wird erfasst, um eine zweite Stimmabgabe zu verhindern, aber dein abgegebener Stimmzettel wird nicht mit deiner Identität verknüpft. Die Ergebnisse bleiben bis zum Ende der Abstimmung unter Verschluss. Gib nur deinen eigenen, wohlüberlegten Stimmzettel ab; ein abgegebener Stimmzettel kann nicht ersetzt werden.",
+
+      // "der Workshop" is masculine where "die Veranstaltung" was feminine: the words around it change.
+      // The German email bodies carry markup, cannot be overridden, and would need the same, so they keep
+      // "Veranstaltung" in the stock text too.
+      "Events_ConflictBadge": "Zeitkonflikt mit einem anderen favorisierten Workshop",
+      "Events_RemoveFromScheduleConfirm": "Diesen Workshop aus deinem Programm entfernen?",
+      "Events_SubmitNewEvent": "Neuen Workshop einreichen",
+      "Events_WithdrawConfirm": "Diesen Workshop zurückziehen?",
+      "Events_Submission_ReturnedForEdits": "Dieser Workshop wurde zur Bearbeitung zurückgegeben. Aktualisiere die Angaben und reiche ihn erneut ein.",
+      "Events_Submission_AllDay": "Ganztägiger Workshop",
+      "Events_Submission_Repeats": "Dieser Workshop wiederholt sich an mehreren Tagen",
+      "Events_Submission_SubmitNew": "Neuen Workshop einreichen",
+      "Events_Submission_BarrioHostHelp": "Optional — benennt die Person, die diesen Workshop leitet.",
+      "Events_RecurringEvent": "Wiederkehrender Workshop",
+      "Events_NotEditable": "Dieser Workshop kann in seinem aktuellen Status nicht bearbeitet werden.",
+      "Events_NotWithdrawable": "Dieser Workshop kann in seinem aktuellen Status nicht zurückgezogen werden.",
+      "Events_Upload_DateRange": "Beginn und Ende des Workshops müssen sowohl in UTC als auch in der Veranstaltungszeitzone in den Jahren 0001 bis 9999 liegen.",
+      "Events_Email_Pending_Subject": "Dein Workshop wurde eingereicht",
+      "Events_Email_Approved_Subject": "Dein Workshop wurde freigegeben",
+      "Events_Email_Rejected_Subject": "Dein Workshop wurde nicht freigegeben",
+      "Events_Email_ResubmitRequested_Subject": "Änderungen an deinem Workshop angefordert",
+
+      // "der Kiez" again: "dieses Barrio" becomes "diesen Kiez".
+      "Events_NoBarrioEvents": "Für diesen Kiez wurden noch keine Workshops eingereicht.",
+      "Events_Upload_EventNotFound": "Workshop {0} wurde für diesen Kiez nicht gefunden.",
+
+      // Compounds: the stock text joins "Veranstaltung" to the next word, so it carries no named term.
+      "Settings_TabEventGuide": "Workshop-Guide",
+      "Events_ColEventName": "Workshop-Name",
+      "Events_DownloadCsv": "Workshop-CSV herunterladen",
+      "Events_ScheduleEmptyLink": "den Workshop-Guide",
+      "Events_UploadNoRows": "Die CSV enthielt keine Workshop-Zeilen. Füge mindestens eine Zeile unter der Kopfzeile hinzu und versuche es erneut."
+    }
+  },
+
+  // The festival's name is the same in every language; the other words stay stock in these five.
+  "es": { "terms": { "Elsewhere 2026": "Kiez Burn", "Elsewhere": "Kiez Burn" } },
+  "fr": { "terms": { "Elsewhere 2026": "Kiez Burn", "Elsewhere": "Kiez Burn" } },
+  "it": { "terms": { "Elsewhere 2026": "Kiez Burn", "Elsewhere": "Kiez Burn" } },
+  "ca": { "terms": { "Elsewhere 2026": "Kiez Burn", "Elsewhere": "Kiez Burn" } },
+  "nl": { "terms": { "Elsewhere 2026": "Kiez Burn", "Elsewhere": "Kiez Burn" } }
+}

@@ -56,6 +56,8 @@ public sealed class Section :
     private static readonly IReadOnlyList<SectionHelpEntry> HelpEntries =
         [SectionHelpEntry.FromEmbeddedMarkdown(typeof(Section).Assembly, "RoleAssignments", 82)];
 
+    public bool CanBeSwitchedOff => false;
+
     public void Register(IServiceCollection services, IConfiguration configuration)
     {
         services.AddSingleton<IAuditActionContributor, AuthAuditActions>();

@@ -37,7 +37,7 @@
         }
     </text>;
     var summaryTable = TableModel.For(Model.AllCampSummaries)
-        .Link("Camp Name", c => c.Name, c => Url.Action("Details", "Camp", new { slug = c.Slug }))
+        .Link(Html.Terms("Camp Name"), c => c.Name, c => Url.Action("Details", "Camp", new { slug = c.Slug }))
         .Column("Accepting", c => c.AcceptingMembers)
         .Column("Humans", c => c.MemberCount, o => o.Number().End())
         .Column("Joined", c => c.JoinedMemberCount, o => o.Number().End())
@@ -105,7 +105,7 @@
     <div class="col-md-6 col-lg-4 mb-3">
         <div class="card h-100">
             <div class="card-body">
-                <h5 class="card-title"><i class="fa-solid fa-user-tag me-2"></i>Camp roles</h5>
+                <h5 class="card-title"><i class="fa-solid fa-user-tag me-2"></i>@Html.Terms("Camp roles")</h5>
                 <p class="card-text">Manage the global list of role definitions. Roles are CampAdmin-managed; the catalogue starts empty and you build it.</p>
                 <a asp-action="Roles" class="btn btn-primary">Manage roles</a>
             </div>
@@ -115,7 +115,7 @@
         <div class="card h-100">
             <div class="card-body">
                 <h5 class="card-title"><i class="fa-solid fa-clipboard-check me-2"></i>Compliance report</h5>
-                <p class="card-text">See which barrios are missing required roles for the active event.</p>
+                <p class="card-text">@Html.Terms("See which barrios are missing required roles for the active event.")</p>
                 <a asp-controller="CampCompliance" asp-action="Compliance" class="btn btn-outline-primary">Open report</a>
             </div>
         </div>
@@ -150,7 +150,7 @@
     @if (Model.PendingCamps.Count == 0)
     {
         <div class="card-body">
-            <empty-state class="mb-0">No camps pending review.</empty-state>
+            <empty-state class="mb-0">@Html.Terms("No camps pending review.")</empty-state>
         </div>
     }
     else
@@ -276,7 +276,7 @@
                         }
                     </div>
                 }
-                <p class="text-muted">After this date, camps can no longer change their name for a season.</p>
+                <p class="text-muted">@Html.Terms("After this date, camps can no longer change their name for a season.")</p>
                 <form authorize-policy="@Humans.Camps.Contracts.CampsPolicies.Manage" asp-controller="CampAdmin" asp-action="SetNameLockDate" method="post" class="d-flex gap-2">
                     @Html.AntiForgeryToken()
                     <select name="eventSettingsId" class="form-select form-select-sm" style="max-width: 220px;" required>
@@ -315,7 +315,7 @@
 {
     <div class="card mb-4">
         <div class="card-header">
-            <i class="fa-solid fa-table me-2"></i>Camp Summary (@Model.ActiveEventName)
+            <i class="fa-solid fa-table me-2"></i>@Html.Terms("Camp Summary") (@Model.ActiveEventName)
         </div>
         <partial name="_Table" model="summaryTable" />
     </div>
@@ -334,7 +334,7 @@
         </div>
     </div>
     <div class="card-body">
-        <p class="text-muted">Use the public @SharedLocalizer["Camp_Plural"] page to browse all registered camps. CampAdmin and Admin users can edit any camp from its detail page.</p>
+        <p class="text-muted">Use the public @SharedLocalizer["Camp_Plural"] @Html.Terms("page to browse all registered camps. CampAdmin and Admin users can edit any camp from its detail page.")</p>
     </div>
 </div>
 
@@ -343,11 +343,11 @@
         <i class="fa-solid fa-triangle-exclamation me-2"></i>Danger Zone (Admin Only)
     </div>
     <div class="card-body">
-        <p class="text-muted">Permanently delete a camp and all its seasons, images, and leads.</p>
+        <p class="text-muted">@Html.Terms("Permanently delete a camp and all its seasons, images, and leads.")</p>
         <form asp-controller="CampAdmin" asp-action="Delete" method="post" class="d-flex gap-2"
               data-confirm="Are you sure? This action cannot be undone.">
             @Html.AntiForgeryToken()
-            <input type="text" name="campId" class="form-control form-control-sm" style="max-width: 320px;" placeholder="Camp ID (GUID)" required pattern="^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$" />
+            <input type="text" name="campId" class="form-control form-control-sm" style="max-width: 320px;" placeholder="@Html.Terms("Camp ID (GUID)")" required pattern="^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$" />
             <button type="submit" class="btn btn-danger btn-sm text-nowrap">
                 <i class="fa-solid fa-trash me-1"></i>Delete <i class="fa-solid fa-lock auth-lock-icon"></i>
             </button>

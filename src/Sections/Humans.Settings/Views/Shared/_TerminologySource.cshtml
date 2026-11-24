@@ -1,0 +1,20 @@
+@using Humans.Settings.Services
+@model TerminologyRow
+@switch (Model.Source)
+{
+    case TerminologyRowSource.File:
+        <span class="badge bg-secondary">shipped</span>
+        break;
+    case TerminologyRowSource.Edited:
+        <span class="badge bg-warning text-dark" title="Shipped: @Model.FileText">edited</span>
+        break;
+    case TerminologyRowSource.Removed:
+        <span class="badge bg-danger" title="Shipped: @Model.FileText">switched off</span>
+        break;
+    case TerminologyRowSource.Stock:
+        <span class="badge bg-light text-dark border">stock</span>
+        break;
+    default:
+        <span class="badge bg-info">added</span>
+        break;
+}

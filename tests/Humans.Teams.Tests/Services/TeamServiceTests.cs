@@ -800,6 +800,28 @@ public sealed class TeamServiceTests : TeamsTestHarness
         (await act()).ErrorMessage.Should().Match("*Parent team*not found*");
     }
 
+    /// <summary>An organisation with no use for a system team (the tier teams, say) can at least put it out of sight.</summary>
+    [HumansFact]
+    public async Task UpdateTeamAsync_SystemTeam_CanBeHiddenAndShownAgain()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var team = SeedTeam("Colaboradors", type: SystemTeamType.Colaboradors);
+        await SaveAllAsync(ct);
+
+        await _service.UpdateTeamAsync(team.Id, "Colaboradors", null, false, true, isHidden: true, cancellationToken: ct);
+        ClearAllTrackers();
+        (await TeamsDb.Teams.AsNoTracking().SingleAsync(t => t.Id == team.Id, ct)).IsHidden.Should().BeTrue();
+
+        // Omitted, as every caller but the edit form does: unchanged.
+        await _service.UpdateTeamAsync(team.Id, "Colaboradors", "described", false, true, cancellationToken: ct);
+        ClearAllTrackers();
+        (await TeamsDb.Teams.AsNoTracking().SingleAsync(t => t.Id == team.Id, ct)).IsHidden.Should().BeTrue();
+
+        await _service.UpdateTeamAsync(team.Id, "Colaboradors", "described", false, true, isHidden: false, cancellationToken: ct);
+        ClearAllTrackers();
+        (await TeamsDb.Teams.AsNoTracking().SingleAsync(t => t.Id == team.Id, ct)).IsHidden.Should().BeFalse();
+    }
+
     [HumansFact]
     public async Task UpdateTeamAsync_ParentIsSystemTeam_Refuses()
     {

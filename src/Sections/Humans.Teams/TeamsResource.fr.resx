@@ -467,7 +467,7 @@
     <value>&lt;p&gt;Votre équipe dispose des ressources suivantes :&lt;/p&gt;&lt;ul&gt;{0}&lt;/ul&gt;</value>
     <comment>{0} = resource list items HTML</comment>
   </data>
-  <data name="Teams_EditTeam_SystemManagedHelp" xml:space="preserve"><value>Cette équipe est gérée par le système. Vous pouvez modifier la description et le préfixe du groupe Google.</value></data>
+  <data name="Teams_EditTeam_SystemManagedHelp" xml:space="preserve"><value>Cette équipe est gérée par le système. Vous pouvez modifier la description et le préfixe du groupe Google, et masquer l'équipe.</value></data>
   <data name="Teams_EditTeam_AutoSlug" xml:space="preserve"><value>Slug généré automatiquement :</value></data>
   <data name="Teams_EditTeam_AutoSlugHelp" xml:space="preserve"><value>se met à jour automatiquement lorsque le nom change.</value></data>
   <data name="Teams_EditTeam_CustomSlug" xml:space="preserve"><value>Slug personnalisé</value></data>

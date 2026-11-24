@@ -1,4 +1,5 @@
 using Humans.AuditLog.Contracts;
+using Humans.Base.Interfaces;
 using Humans.Settings.Contracts;
 using Humans.Settings.Data;
 using Humans.Settings.Domain;
@@ -10,6 +11,8 @@ namespace Humans.Settings.Services;
 internal sealed class Service(
     ISettingsRepository repository,
     IAuditLogService auditLog,
+    ISectionCatalog sectionCatalog,
+    ExternalLinks externalLinks,
     IEnumerable<IEventSettingsChangeListener> changeListeners,
     CachingSettingsService cache,
     IClock clock,
@@ -75,6 +78,46 @@ internal sealed class Service(
         return new(true);
     }
 
+    public Task<EventSettingsSaveResult> SaveWikiUrlAsync(
+        string? url, Guid actorUserId, CancellationToken cancellationToken = default) =>
+        SaveLinkAsync(SettingKeys.WikiUrl, AuditEntityTypes.WikiLink, "wiki link", url, actorUserId, cancellationToken);
+
+    public Task<EventSettingsSaveResult> SaveMapEmbedUrlAsync(
+        string? url, Guid actorUserId, CancellationToken cancellationToken = default) =>
+        SaveLinkAsync(SettingKeys.MapEmbedUrl, AuditEntityTypes.MapEmbed, "map address", url, actorUserId, cancellationToken);
+
+    public Task<EventSettingsSaveResult> SaveMapSignInUrlAsync(
+        string? url, Guid actorUserId, CancellationToken cancellationToken = default) =>
+        SaveLinkAsync(
+            SettingKeys.MapSignInUrl, AuditEntityTypes.MapSignIn, "map sign-in address", url, actorUserId, cancellationToken);
+
+    public Task<EventSettingsSaveResult> SavePrivacyPolicyUrlAsync(
+        string? url, Guid actorUserId, CancellationToken cancellationToken = default) =>
+        SaveLinkAsync(
+            SettingKeys.PrivacyPolicyUrl, AuditEntityTypes.PrivacyPolicyLink, "privacy policy link", url, actorUserId,
+            cancellationToken);
+
+    private async Task<EventSettingsSaveResult> SaveLinkAsync(
+        string key, string auditEntityType, string name, string? url, Guid actorUserId, CancellationToken cancellationToken)
+    {
+        var trimmed = url?.Trim() ?? string.Empty;
+        if (trimmed.Length > 0
+            && !(Uri.TryCreate(trimmed, UriKind.Absolute, out var parsed)
+                 && string.Equals(parsed.Scheme, Uri.UriSchemeHttps, StringComparison.Ordinal)))
+        {
+            return new(false, $"The {name} must be a full https:// address.");
+        }
+
+        await repository.SetValueAsync(key, trimmed, cancellationToken);
+        externalLinks.Set(key, trimmed);
+        var subject = char.ToUpperInvariant(name[0]) + name[1..];
+        await auditLog.LogAsync(
+            SettingsAuditActions.EventSettingsUpdated, auditEntityType, Guid.Empty,
+            trimmed.Length > 0 ? $"{subject} set to {trimmed}." : $"{subject} cleared.", actorUserId);
+
+        return new(true);
+    }
+
     public async Task<EventSettingsSaveResult> SaveEventSettingsAsync(
         EventSettingsInfo settings, Guid actorUserId, CancellationToken cancellationToken = default)
     {
@@ -94,6 +137,17 @@ internal sealed class Service(
             logger.LogWarning("Rejected event settings {EventId}: early entry start {EarlyEntryStartOffset} is outside build start {BuildStartOffset} and 0 (exclusive)",
                 settings.Id, eeStartOffset, settings.BuildStartOffset);
             return new(false, "Early entry start offset must be between build start and 0 (exclusive).");
+        }
+
+        var notSwitchable = (settings.SwitchedOffSections ?? [])
+            .Where(name => !sectionCatalog.Sections.Any(section =>
+                section.CanBeSwitchedOff && string.Equals(section.Name, name, StringComparison.Ordinal)))
+            .ToList();
+        if (notSwitchable.Count > 0)
+        {
+            logger.LogWarning("Rejected event settings {EventId}: sections {Sections} cannot be switched off",
+                settings.Id, notSwitchable);
+            return new(false, $"These sections cannot be switched off: {string.Join(", ", notSwitchable)}.");
         }
 
         var overlapping = (await repository.GetAllEventSettingsAsync(cancellationToken))
@@ -123,7 +177,8 @@ internal sealed class Service(
             $"Event settings saved for '{settings.EventName}' ({settings.Year}): "
             + $"gate opening {LocalDatePattern.Iso.Format(settings.GateOpeningDate)}, "
             + $"build starts day {settings.BuildStartOffset}, event ends day {settings.EventEndOffset}, "
-            + $"strike ends day {settings.StrikeEndOffset}, status {settings.Status}.";
+            + $"strike ends day {settings.StrikeEndOffset}, status {settings.Status}, "
+            + $"sections switched off: {(settings.SwitchedOffSections is { Count: > 0 } off ? string.Join(", ", off) : "none")}.";
         await auditLog.LogAsync(
             SettingsAuditActions.EventSettingsUpdated, AuditEntityTypes.EventSettings, settings.Id, description, actorUserId);
 
@@ -278,7 +333,8 @@ internal sealed class Service(
         EarlyEntryClose: src.EarlyEntryClose,
         Status: src.Status,
         EarlyEntryStartOffset: src.EarlyEntryStartOffset,
-        IsOffSeason: src.IsOffSeason ?? false);
+        IsOffSeason: src.IsOffSeason ?? false,
+        SwitchedOffSections: src.SwitchedOffSections is null ? null : [.. src.SwitchedOffSections]);
 
     private static EventSettings ToEntity(EventSettingsInfo src) => new()
     {
@@ -297,5 +353,6 @@ internal sealed class Service(
         Status = src.Status,
         EarlyEntryStartOffset = src.EarlyEntryStartOffset,
         IsOffSeason = src.IsOffSeason,
+        SwitchedOffSections = src.SwitchedOffSections is { Count: > 0 } names ? [.. names] : null,
     };
 }

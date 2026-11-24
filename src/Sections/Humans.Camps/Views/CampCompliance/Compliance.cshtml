@@ -1,6 +1,7 @@
 @model CampComplianceViewModel
 @{
-    ViewData["Title"] = $"Barrio role compliance — {Model.Event.EventName}";
+    var title = $"{Html.Terms("Barrio role compliance")} — {Model.Event.EventName}";
+    ViewData["Title"] = title;
 
     Func<CampComplianceRow, IHtmlContent> barrioCell = @<text>
         <a asp-controller="Camp" asp-action="Details" asp-route-slug="@item.CampSlug">@item.CampName</a>
@@ -12,7 +13,7 @@
     Func<CampComplianceRow, IHtmlContent> sizeCell =
         @<text>@item.JoinedMemberCount<span class="text-muted">/@item.TargetMemberCount</span></text>;
     var builder = TableModel.For(Model.Rows)
-        .Template("Barrio", barrioCell, o => o.Css("text-nowrap"), sortBy: r => r.CampName)
+        .Template(Html.Terms("Barrio"), barrioCell, o => o.Css("text-nowrap"), sortBy: r => r.CampName)
         .Template("Size", sizeCell, o => o.Css("text-center text-nowrap").HeaderCss("text-center text-nowrap"), sortBy: r => r.JoinedMemberCount);
     for (var roleIndex = 0; roleIndex < Model.Roles.Count; roleIndex++)
     {
@@ -45,7 +46,7 @@
     var table = builder.Css("align-middle").Build();
 }
 
-<page-header title="@($"Barrio role compliance — {Model.Event.EventName}")">
+<page-header title="@title">
     <form asp-controller="CampCompliance" asp-action="Compliance" method="get" class="d-flex gap-2 align-items-center">
         <label for="eventSettingsId" class="form-label mb-0 text-nowrap">Event</label>
         <select id="eventSettingsId" name="eventSettingsId" class="form-select form-select-sm" style="max-width: 220px;">
@@ -72,7 +73,7 @@
 {
     <div class="alert alert-info">
         <i class="fa-solid fa-circle-info me-1"></i>
-        No active barrios for @Model.Event.EventName.
+        @Html.Terms("No active barrios for") @Model.Event.EventName.
     </div>
 }
 else
@@ -80,7 +81,7 @@ else
     <div class="card">
         <div class="card-header d-flex align-items-center gap-2">
             <i class="fa-solid fa-people-group"></i>
-            <span>@Model.BarrioCount active barrio(s)</span>
+            <span>@Model.BarrioCount @Html.Terms("active barrio(s)")</span>
             @if (Model.NonCompliantCount > 0)
             {
                 <span class="badge bg-warning text-dark ms-auto">

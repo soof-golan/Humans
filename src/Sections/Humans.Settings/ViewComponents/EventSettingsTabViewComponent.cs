@@ -46,10 +46,16 @@ internal sealed class EventSettingsTabViewComponent(
             : EventSettingsFormMapper.NextEvent(events.Where(e => e.Status != EventSettingsStatus.Deleted).LastOrDefault());
 
         return View(new EventSettingsTabViewModel(
-            viewModel, CanEdit: true, events, await settingsService.GetTimeZoneIdAsync(ct)));
+            viewModel, CanEdit: true, events, await settingsService.GetTimeZoneIdAsync(ct),
+            await settingsService.GetValueAsync(SettingKeys.WikiUrl, ct),
+            await settingsService.GetValueAsync(SettingKeys.MapEmbedUrl, ct),
+            await settingsService.GetValueAsync(SettingKeys.MapSignInUrl, ct),
+            await settingsService.GetValueAsync(SettingKeys.PrivacyPolicyUrl, ct)));
     }
 }
 
 /// <summary><see cref="Settings"/> uses the same form model <c>/Settings/Admin</c> binds on POST.</summary>
 internal sealed record EventSettingsTabViewModel(
-    EventSettingsViewModel? Settings, bool CanEdit, IReadOnlyList<EventSettingsInfo> Events, string TimeZoneId);
+    EventSettingsViewModel? Settings, bool CanEdit, IReadOnlyList<EventSettingsInfo> Events, string TimeZoneId,
+    string? WikiUrl = null, string? MapEmbedUrl = null, string? MapSignInUrl = null,
+    string? PrivacyPolicyUrl = null);

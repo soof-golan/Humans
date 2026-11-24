@@ -1,4 +1,5 @@
 @model Humans.Settings.Models.EventSettingsViewModel
+@inject Humans.Base.Interfaces.ISectionCatalog SectionCatalog
 
 @* Rendered from /Settings, so it names the SettingsAdminController route explicitly. *@
 <div class="row">
@@ -14,7 +15,7 @@
                 <div class="card-body">
                     <div class="mb-3">
                         <label asp-for="EventName" class="form-label">Event Name</label>
-                        <input asp-for="EventName" class="form-control" placeholder="e.g., Elsewhere 2026" />
+                        <input asp-for="EventName" class="form-control" placeholder="@Html.Terms("e.g., Elsewhere 2026")" />
                         <span asp-validation-for="EventName" class="text-danger"></span>
                     </div>
                     <div class="row">
@@ -34,10 +35,12 @@
                         <div class="col-md-4 mb-3">
                             <label asp-for="EventEndOffset" class="form-label">Event End Offset</label>
                             <input asp-for="EventEndOffset" type="number" min="0" class="form-control" />
+                            <small class="form-text text-muted">The last event day, counted from gate opening (day 0). 1 means the event runs two days.</small>
                         </div>
                         <div class="col-md-4 mb-3">
                             <label asp-for="StrikeEndOffset" class="form-label">Strike End Offset</label>
                             <input asp-for="StrikeEndOffset" type="number" min="0" class="form-control" />
+                            <small class="form-text text-muted">The last strike day, also counted from gate opening, not a number of strike days. Strike starts the day after the event ends: the same number as Event End Offset means no strike days, one more means one.</small>
                         </div>
                     </div>
                 </div>
@@ -53,7 +56,7 @@
                         <small class="form-text text-muted">Step function: e.g., {"-14": 50, "-7": 100, "-3": 200}</small>
                     </div>
                     <div class="mb-3">
-                        <label asp-for="BarriosEarlyEntryAllocationJson" class="form-label">Barrios EE Allocation (JSON, optional)</label>
+                        <label asp-for="BarriosEarlyEntryAllocationJson" class="form-label">@Html.Terms("Barrios EE Allocation (JSON, optional)")</label>
                         <textarea asp-for="BarriosEarlyEntryAllocationJson" class="form-control font-monospace" rows="3"></textarea>
                         <span asp-validation-for="BarriosEarlyEntryAllocationJson" class="text-danger"></span>
                     </div>
@@ -82,6 +85,27 @@
                         <input asp-for="IsOffSeason" type="checkbox" class="form-check-input" />
                         <label asp-for="IsOffSeason" class="form-check-label">Off season</label>
                         <div class="form-text">The cycle is wrapped: the member dashboard hides ticket status and the shift callouts. Clear it when the next cycle's tickets or shifts open.</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card mb-4">
+                <div class="card-header"><h5 class="mb-0">Switched-off sections</h5></div>
+                <div class="card-body">
+                    <div class="form-text mb-3">A ticked section is off while this event is the active one: its pages answer "not found" for everyone, admins included, and its links, dashboard cards and admin entries disappear. Its data is kept and its background jobs keep running, so unticking brings it straight back.</div>
+                    <div class="row">
+                        @foreach (var name in SectionCatalog.Sections.Where(s => s.CanBeSwitchedOff).Select(s => s.Name))
+                        {
+                            var inputId = $"switched-off-{name}";
+                            <div class="col-md-4 col-6">
+                                <div class="form-check">
+                                    <input type="checkbox" class="form-check-input" id="@inputId"
+                                           name="@nameof(Model.SwitchedOffSections)" value="@name"
+                                           checked="@Model.SwitchedOffSections.Contains(name, StringComparer.Ordinal)" />
+                                    <label class="form-check-label" for="@inputId">@name</label>
+                                </div>
+                            </div>
+                        }
                     </div>
                 </div>
             </div>

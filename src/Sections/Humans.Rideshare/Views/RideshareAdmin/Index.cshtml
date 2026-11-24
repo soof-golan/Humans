@@ -28,7 +28,7 @@
 
     <div class="mb-3">
         <label class="form-label" asp-for="DestinationLabel">Destination</label>
-        <input class="form-control" asp-for="DestinationLabel" maxlength="200" placeholder="Elsewhere" />
+        <input class="form-control" asp-for="DestinationLabel" maxlength="200" placeholder="@Html.Terms("Elsewhere")" />
         <div class="form-text">Where vehicles actually drive to — the routable burn end of every trip.</div>
         <span asp-validation-for="DestinationLabel" class="text-danger"></span>
     </div>

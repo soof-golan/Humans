@@ -1,10 +1,10 @@
 @using Microsoft.AspNetCore.Html
 @model Humans.Events.Models.EventCategoryListViewModel
 @{
-    ViewData["Title"] = "Event Categories";
+    ViewData["Title"] = Html.Terms("{Term:guide-entry} Categories");
 }
 
-<page-header title="Event Categories">
+<page-header title="@Html.Terms("{Term:guide-entry} Categories")">
     <a authorize-policy="@Humans.Events.Contracts.EventsPolicies.Manage" asp-controller="EventsAdmin" asp-action="CreateCategory" class="btn btn-primary">
         <i class="fa-solid fa-plus me-1"></i>Add Category
     </a>
@@ -76,7 +76,7 @@ else
         .Column("Slug", r => r.Slug, o => o.Code())
         .Template("Sensitive", catSensitiveCell)
         .Template("Active", catActiveCell)
-        .Column("Events", r => r.EventCount)
+        .Column(Html.Terms("{Term:guide-entry|other}"), r => r.EventCount)
         .Template("Actions", catActionsCell, c => c.NoSort())
         .RowCss(r => !r.IsActive ? "table-secondary" : null)
         .Build();

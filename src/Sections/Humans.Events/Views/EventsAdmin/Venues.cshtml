@@ -69,7 +69,7 @@ else
         .Column("Name", r => r.Name)
         .Column("Location", r => r.LocationDescription)
         .Template("Active", venueActiveCell)
-        .Column("Events", r => r.EventCount)
+        .Column(Html.Terms("{Term:guide-entry|other}"), r => r.EventCount)
         .Template("Actions", venueActionsCell, c => c.NoSort())
         .RowCss(r => !r.IsActive ? "table-secondary" : null)
         .Build();

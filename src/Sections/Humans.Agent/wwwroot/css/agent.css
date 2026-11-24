@@ -3,8 +3,8 @@
    the user's own line breaks. Assistant messages render sanitized markdown
    HTML (<p>, <br>, <ul>, …) and must NOT have pre-wrap, or the inter-block
    whitespace from marked's output produces visible double spacing. */
-.agent-msg-user { background: #e9f1ff; align-self: flex-end; white-space: pre-wrap; }
-.agent-msg-assistant { background: #f4f4f4; }
+.agent-msg-user { background: var(--h-selected-bg); align-self: flex-end; white-space: pre-wrap; }
+.agent-msg-assistant { background: var(--h-muted-bg-dim); }
 .agent-panel { display: flex; flex-direction: column; }
 @media (max-width: 576px) {
     .agent-panel { width: 94vw !important; right: 3vw !important; }
@@ -28,7 +28,7 @@
 }
 .help-widget-menu-item:hover,
 .help-widget-menu-item:focus {
-    background: #f4f4f4;
+    background: var(--h-muted-bg-dim);
     outline: none;
 }
 .help-widget-menu-item-primary {
@@ -70,22 +70,22 @@
 /* Refusal bubbles dim into the page so the user can tell at a glance which
    turns the agent declined to answer. */
 .agent-msg-refusal {
-    background: #f8f8f8 !important;
-    border: 1px dashed #ccc;
-    color: #555;
+    background: var(--h-muted-bg) !important;
+    border: 1px dashed var(--h-muted-rule);
+    color: var(--h-chip-text);
 }
 .agent-handoff {
-    border-top: 1px dotted #ccc;
+    border-top: 1px dotted var(--h-muted-rule);
     padding-top: 0.4rem;
-    color: #444;
+    color: var(--h-chip-text);
 }
 /* Appended under a partial answer when the turn failed after streaming some of it,
    so the text the user already read stays put but doesn't read as a finished reply. */
 .agent-error-note {
-    border-top: 1px dotted #ccc;
+    border-top: 1px dotted var(--h-muted-rule);
     margin-top: 0.4rem;
     padding-top: 0.4rem;
-    color: #a33;
+    color: var(--h-rust);
 }
 .agent-tool-calls summary {
     cursor: pointer;
@@ -98,8 +98,8 @@
     margin-top: 0.25rem;
 }
 .agent-tool-args {
-    background: #fafafa;
-    border: 1px solid #eee;
+    background: var(--h-muted-bg);
+    border: 1px solid var(--h-muted-border-light);
     border-radius: 4px;
     padding: 0.25rem 0.4rem;
     margin-top: 0.15rem;
@@ -117,8 +117,8 @@
     padding: 0.4rem 0;
 }
 .agent-context-body {
-    background: #f8f9fa;
-    border: 1px solid #e9ecef;
+    background: var(--h-muted-bg);
+    border: 1px solid var(--h-muted-border-light);
     border-radius: 4px;
     padding: 0.5rem 0.75rem;
     white-space: pre-wrap;

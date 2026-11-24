@@ -11,7 +11,8 @@ namespace Humans.MailerLite.Services;
 /// </summary>
 internal sealed class MailerLiteGdprContributor(
     IMailerLiteService mailerLiteService,
-    IUserService userService) : IApplicationService, IUserDataContributor
+    IUserService userService,
+    Microsoft.Extensions.Options.IOptions<MailerLiteOptions> options) : IApplicationService, IUserDataContributor
 {
     /// <summary>Erasure only, so the section has a key to declare; never appears in an export.</summary>
     internal const string MailerLiteSubscriber = "MailerLiteSubscriber";
@@ -34,6 +35,11 @@ internal sealed class MailerLiteGdprContributor(
     /// </summary>
     public async Task EraseForUserAsync(Guid userId, CancellationToken ct)
     {
+        // A deployment with no MailerLite account never sent it anyone, and every call would be refused: without this
+        // no account deletion there could ever finish its cascade.
+        if (string.IsNullOrWhiteSpace(options.Value.ApiKey))
+            return;
+
         var info = await userService.GetRawUserInfoAsync(userId, ct);
         if (info is null) return;
         var addresses = new HashSet<string>(

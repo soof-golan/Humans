@@ -789,7 +789,7 @@ public class EventsControllerTests
     {
         using var cultureScope = new CultureScope(culture);
         var registrations = new ServiceCollection();
-        registrations.AddLogging().AddLocalization();
+        registrations.AddLogging().AddLocalization().AddStockNamedTerms();
         registrations.AddControllers().AddDataAnnotationsLocalization(options =>
             options.DataAnnotationLocalizerProvider = (_, factory) => factory.Create(typeof(SharedResource)));
         using var services = registrations.BuildServiceProvider();

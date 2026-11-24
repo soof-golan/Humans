@@ -1,8 +1,8 @@
 @{
-    ViewData["Title"] = "Event Guide Export";
+    ViewData["Title"] = Html.Terms("{Term:guide-entry} Guide Export");
 }
 
-<page-header title="Event Guide Export" />
+<page-header title="@Html.Terms("{Term:guide-entry} Guide Export")" />
 
 <div class="row">
     <div class="col-md-6">
@@ -22,7 +22,7 @@
             <div class="card-body text-center">
                 <i class="fa-solid fa-file-csv fa-3x text-success mb-3"></i>
                 <h5>CSV Export</h5>
-                <p class="text-muted">All approved events in CSV format. One row per occurrence for recurring events. UTF-8 with BOM for Excel compatibility.</p>
+                <p class="text-muted">@Html.Terms("All approved {term:guide-entry|other} in CSV format. One row per occurrence for recurring {term:guide-entry|other}.") UTF-8 with BOM for Excel compatibility.</p>
                 <a authorize-policy="@Humans.Events.Contracts.EventsPolicies.Manage" asp-action="DownloadCsv" class="btn btn-outline-success">
                     <i class="fa-solid fa-download me-1"></i>Download CSV
                 </a>

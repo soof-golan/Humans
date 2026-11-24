@@ -313,7 +313,7 @@
                     <hr />
 
                     @* Dietary preference, allergies and intolerances are Cantina's, edited on /Cantina/Dietary. *@
-                    <div class="mb-3">
+                    <div class="mb-3" hide-with-links>
                         <a asp-controller="CantinaProfile" asp-action="Dietary" class="btn btn-outline-primary btn-sm"><i class="fa-solid fa-utensils me-1"></i> @Localizer["Users_Profile_DietaryLink"]</a>
                     </div>
                 </div>
@@ -384,7 +384,7 @@
                     </div>
 
                     <hr />
-                    <div class="mb-3">
+                    <div class="mb-3" hide-with-links>
                         <h6>@Localizer["Users_ProfileEdit_ShiftPreferences"]</h6>
                         <p class="text-muted small mb-2">@Localizer["Users_ProfileEdit_ShiftPreferencesHelp"] <i class="fa-solid fa-star text-warning"></i></p>
                         <a asp-controller="ShiftProfile" asp-action="ShiftInfo" class="btn btn-outline-primary btn-sm">@Localizer["Users_Profile_ShiftInfo"]</a>
@@ -548,6 +548,8 @@
                 removeTitle: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Users_ProfileEdit_RemoveContactField"].Value)),
                 removeLabel: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(SharedLocalizer["Common_Remove"].Value))
             };
+            // The row template below is parsed as HTML, so the labels go into it escaped.
+            const _cfHtml = Object.fromEntries(Object.entries(_cfLabels).map(([k, v]) => [k, String(v).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';')]));
 
             function createContactFieldRow(index) {
                 const html = `
@@ -559,39 +561,39 @@
 
                                 <div class="col-md-2">
                                     <select name="EditableContactFields[${index}].FieldType" id="EditableContactFields_${index}__FieldType" class="form-select form-select-sm field-type-select">
-                                        <option value="Phone">${_cfLabels.phone}</option>
-                                        <option value="Signal">${_cfLabels.signal}</option>
-                                        <option value="Telegram">${_cfLabels.telegram}</option>
-                                        <option value="WhatsApp">${_cfLabels.whatsapp}</option>
-                                        <option value="Discord">${_cfLabels.discord}</option>
-                                        <option value="Other">${_cfLabels.other}</option>
+                                        <option value="Phone">${_cfHtml.phone}</option>
+                                        <option value="Signal">${_cfHtml.signal}</option>
+                                        <option value="Telegram">${_cfHtml.telegram}</option>
+                                        <option value="WhatsApp">${_cfHtml.whatsapp}</option>
+                                        <option value="Discord">${_cfHtml.discord}</option>
+                                        <option value="Other">${_cfHtml.other}</option>
                                     </select>
                                     <span class="text-danger small" data-valmsg-for="EditableContactFields[${index}].FieldType"></span>
                                 </div>
 
                                 <div class="col-md-2 custom-label-col" style="display: none;">
-                                    <input type="text" name="EditableContactFields[${index}].CustomLabel" id="EditableContactFields_${index}__CustomLabel" class="form-control form-control-sm custom-label-input" placeholder="${_cfLabels.customLabelPlaceholder}" />
+                                    <input type="text" name="EditableContactFields[${index}].CustomLabel" id="EditableContactFields_${index}__CustomLabel" class="form-control form-control-sm custom-label-input" placeholder="${_cfHtml.customLabelPlaceholder}" />
                                 </div>
 
                                 <div class="col-md-3">
-                                    <input type="text" name="EditableContactFields[${index}].Value" id="EditableContactFields_${index}__Value" class="form-control form-control-sm contact-value-input" placeholder="${_cfLabels.contactValuePlaceholder}" />
+                                    <input type="text" name="EditableContactFields[${index}].Value" id="EditableContactFields_${index}__Value" class="form-control form-control-sm contact-value-input" placeholder="${_cfHtml.contactValuePlaceholder}" />
                                     <span class="text-danger small field-validation-error" data-valmsg-for="EditableContactFields[${index}].Value"></span>
                                 </div>
 
                                 <div class="col-md-3">
                                     <select name="EditableContactFields[${index}].Visibility" id="EditableContactFields_${index}__Visibility" class="form-select form-select-sm" required>
-                                        <option value="" selected disabled>${_cfLabels.chooseVisibility}</option>
-                                        <option value="AllActiveProfiles">${_cfLabels.visAllActive}</option>
-                                        <option value="MyTeams">${_cfLabels.visMyTeams}</option>
-                                        <option value="CoordinatorsAndBoard">${_cfLabels.visCoordBoard}</option>
-                                        <option value="BoardOnly">${_cfLabels.visBoardOnly}</option>
+                                        <option value="" selected disabled>${_cfHtml.chooseVisibility}</option>
+                                        <option value="AllActiveProfiles">${_cfHtml.visAllActive}</option>
+                                        <option value="MyTeams">${_cfHtml.visMyTeams}</option>
+                                        <option value="CoordinatorsAndBoard">${_cfHtml.visCoordBoard}</option>
+                                        <option value="BoardOnly">${_cfHtml.visBoardOnly}</option>
                                     </select>
                                     <span class="text-danger small" data-valmsg-for="EditableContactFields[${index}].Visibility"></span>
                                 </div>
 
                                 <div class="col-md-2 text-end">
-                                    <button type="button" class="btn btn-outline-danger btn-sm remove-contact-field" title="${_cfLabels.removeTitle}">
-                                        <i class="fa-solid fa-trash me-1"></i> ${_cfLabels.removeLabel}
+                                    <button type="button" class="btn btn-outline-danger btn-sm remove-contact-field" title="${_cfHtml.removeTitle}">
+                                        <i class="fa-solid fa-trash me-1"></i> ${_cfHtml.removeLabel}
                                     </button>
                                 </div>
                             </div>
@@ -684,6 +686,7 @@
                 removeTitle: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Users_ProfileEdit_RemoveEntry"].Value)),
                 removeLabel: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(SharedLocalizer["Common_Remove"].Value))
             };
+            const _vhHtml = Object.fromEntries(Object.entries(_vhLabels).map(([k, v]) => [k, String(v).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';')]));
 
             function getNextIndex() {
                 const rows = container.querySelectorAll('.volunteer-history-row');
@@ -699,23 +702,23 @@
                             <input type="hidden" name="EditableVolunteerHistory[${index}].Id" value="" />
                             <div class="row g-2 align-items-start">
                                 <div class="col-md-2">
-                                    <label class="form-label small" for="EditableVolunteerHistory_${index}__DateString">${_vhLabels.date}</label>
+                                    <label class="form-label small" for="EditableVolunteerHistory_${index}__DateString">${_vhHtml.date}</label>
                                     <input type="date" name="EditableVolunteerHistory[${index}].DateString" id="EditableVolunteerHistory_${index}__DateString" class="form-control form-control-sm" required />
                                 </div>
 
                                 <div class="col-md-4">
-                                    <label class="form-label small" for="EditableVolunteerHistory_${index}__EventName">${_vhLabels.eventName}</label>
-                                    <input type="text" name="EditableVolunteerHistory[${index}].EventName" id="EditableVolunteerHistory_${index}__EventName" class="form-control form-control-sm" required placeholder="${_vhLabels.eventNamePlaceholder}" maxlength="256" />
+                                    <label class="form-label small" for="EditableVolunteerHistory_${index}__EventName">${_vhHtml.eventName}</label>
+                                    <input type="text" name="EditableVolunteerHistory[${index}].EventName" id="EditableVolunteerHistory_${index}__EventName" class="form-control form-control-sm" required placeholder="${_vhHtml.eventNamePlaceholder}" maxlength="256" />
                                 </div>
 
                                 <div class="col-md-4">
-                                    <label class="form-label small" for="EditableVolunteerHistory_${index}__Description">${_vhLabels.description}</label>
-                                    <input type="text" name="EditableVolunteerHistory[${index}].Description" id="EditableVolunteerHistory_${index}__Description" class="form-control form-control-sm" placeholder="${_vhLabels.descriptionPlaceholder}" maxlength="2000" />
+                                    <label class="form-label small" for="EditableVolunteerHistory_${index}__Description">${_vhHtml.description}</label>
+                                    <input type="text" name="EditableVolunteerHistory[${index}].Description" id="EditableVolunteerHistory_${index}__Description" class="form-control form-control-sm" placeholder="${_vhHtml.descriptionPlaceholder}" maxlength="2000" />
                                 </div>
 
                                 <div class="col-md-2 text-end" style="padding-top: 1.5rem;">
-                                    <button type="button" class="btn btn-outline-danger btn-sm remove-volunteer-history" title="${_vhLabels.removeTitle}">
-                                        <i class="fa-solid fa-trash me-1"></i> ${_vhLabels.removeLabel}
+                                    <button type="button" class="btn btn-outline-danger btn-sm remove-volunteer-history" title="${_vhHtml.removeTitle}">
+                                        <i class="fa-solid fa-trash me-1"></i> ${_vhHtml.removeLabel}
                                     </button>
                                 </div>
                             </div>
@@ -782,6 +785,7 @@
                 removeTitle: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Users_ProfileEdit_RemoveLanguage"].Value)),
                 removeLabel: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(SharedLocalizer["Common_Remove"].Value))
             };
+            const _langHtml = Object.fromEntries(Object.entries(_langLabels).map(([k, v]) => [k, String(v).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';')]));
 
             function getNextIndex() {
                 const rows = container.querySelectorAll('.language-row');
@@ -798,26 +802,26 @@
                                 <input type="hidden" name="EditableLanguages[${index}].Id" value="" />
 
                                 <div class="col-md-5">
-                                    <label class="form-label small" for="EditableLanguages_${index}__LanguageCode">${_langLabels.languageLabel}</label>
+                                    <label class="form-label small" for="EditableLanguages_${index}__LanguageCode">${_langHtml.languageLabel}</label>
                                     <select name="EditableLanguages[${index}].LanguageCode" id="EditableLanguages_${index}__LanguageCode" class="form-select form-select-sm language-code-select" required>
-                                        <option value="">${_langLabels.selectLanguage}</option>
+                                        <option value="">${_langHtml.selectLanguage}</option>
                                         ${languageOptions}
                                     </select>
                                 </div>
 
                                 <div class="col-md-4">
-                                    <label class="form-label small" for="EditableLanguages_${index}__Proficiency">${_langLabels.proficiencyLabel}</label>
+                                    <label class="form-label small" for="EditableLanguages_${index}__Proficiency">${_langHtml.proficiencyLabel}</label>
                                     <select name="EditableLanguages[${index}].Proficiency" id="EditableLanguages_${index}__Proficiency" class="form-select form-select-sm" required>
-                                        <option value="Basic">${_langLabels.basic}</option>
-                                        <option value="Conversational">${_langLabels.conversational}</option>
-                                        <option value="Fluent">${_langLabels.fluent}</option>
-                                        <option value="Native" selected>${_langLabels.native}</option>
+                                        <option value="Basic">${_langHtml.basic}</option>
+                                        <option value="Conversational">${_langHtml.conversational}</option>
+                                        <option value="Fluent">${_langHtml.fluent}</option>
+                                        <option value="Native" selected>${_langHtml.native}</option>
                                     </select>
                                 </div>
 
                                 <div class="col-md-3 text-end">
-                                    <button type="button" class="btn btn-outline-danger btn-sm remove-language" title="${_langLabels.removeTitle}">
-                                        <i class="fa-solid fa-trash me-1"></i> ${_langLabels.removeLabel}
+                                    <button type="button" class="btn btn-outline-danger btn-sm remove-language" title="${_langHtml.removeTitle}">
+                                        <i class="fa-solid fa-trash me-1"></i> ${_langHtml.removeLabel}
                                     </button>
                                 </div>
                             </div>

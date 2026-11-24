@@ -20,6 +20,14 @@ primary_region = "fra"
   Email__BaseUrl = "https://humans.kiezburn.org"
   Authentication__Pretix__Authority = "https://tickets.kiezburn.org"
   Authentication__Pretix__DisplayName = "Kiez Burn Tickets"
+  # Purple and rosa instead of the default parchment and gold (wwwroot/css/palettes/kiezburn.css).
+  Branding__Palette = "kiezburn"
+  # Co-creators, Kieze, Workshops and Verein members instead of the stock words (Terminology/kiezburn.json).
+  Branding__Terminology = "kiezburn"
+  # No commit-hash tooltip on the logo for Admins; /api/version still names the build.
+  Branding__ShowBuildHash = "false"
+  # Preview only: enables the admin-only /demo/seed page. Remove when the database is dropped for real use.
+  DemoSeed__Enabled = "true"
 
 [http_service]
   internal_port = 8080

@@ -14,7 +14,7 @@
 
 <p class="text-muted">
     Review every legacy order whose stored year is zero. Resolvable rows take their year from the
-    camp season shown below; unresolved rows are left unchanged.
+    @Html.Terms("camp season shown below; unresolved rows are left unchanged.")
 </p>
 
 @if (Model.Rows.Count == 0)
@@ -28,7 +28,7 @@ else
         <form authorize-policy="@Humans.Store.Contracts.StorePolicies.Manage" asp-action="RepairOrderYears" method="post" class="mb-3">
             @Html.AntiForgeryToken()
             <button type="submit" class="btn btn-warning"
-                    data-confirm="Set the year on @Model.ResolvableCount legacy Store order(s) from their camp seasons?">
+                    data-confirm="Set the year on @Model.ResolvableCount legacy Store order(s) from their @Html.Terms("camp seasons")?">
                 Repair @Model.ResolvableCount resolvable order(s)
             </button>
         </form>
@@ -41,7 +41,7 @@ else
         }
         else
         {
-            <span class="text-danger">Missing camp season id</span>
+            <span class="text-danger">@Html.Terms("Missing camp season id")</span>
         }
     </text>;
     Func<OrderYearRepairRow, IHtmlContent> resolutionCell = @<text>
@@ -51,13 +51,13 @@ else
         }
         else
         {
-            <span class="text-danger">Camp season no longer exists</span>
+            <span class="text-danger">@Html.Terms("Camp season no longer exists")</span>
         }
     </text>;
     var rows = Model.Rows.OrderBy(row => row.ResolvedYear).ThenBy(row => row.CampName).ToList();
     var table = TableModel.For(rows)
         .Link("Order", r => r.OrderId, r => Url.Action("Order", "Store", new { id = r.OrderId }), o => o.Code())
-        .Template("Camp season", seasonCell)
+        .Template(Html.Terms("Camp season"), seasonCell)
         .Template("Resolution", resolutionCell)
         .Build();
     <partial name="_Table" model="table" />

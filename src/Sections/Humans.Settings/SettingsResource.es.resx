@@ -79,4 +79,7 @@
   <data name="Settings_NoStrike" xml:space="preserve">
     <value>Sin días de desmontaje</value>
   </data>
+  <data name="Settings_MapOpenInNewTab" xml:space="preserve">
+    <value>Abrir en una pestaña nueva</value>
+  </data>
 </root>

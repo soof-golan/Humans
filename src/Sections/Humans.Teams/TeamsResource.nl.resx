@@ -467,7 +467,7 @@
     <value>&lt;p&gt;Je team heeft de volgende bronnen:&lt;/p&gt;&lt;ul&gt;{0}&lt;/ul&gt;</value>
     <comment>{0} = resource list items HTML</comment>
   </data>
-  <data name="Teams_EditTeam_SystemManagedHelp" xml:space="preserve"><value>Dit is een door het systeem beheerd team. Je kunt de beschrijving en het voorvoegsel van de Google-groep bewerken.</value></data>
+  <data name="Teams_EditTeam_SystemManagedHelp" xml:space="preserve"><value>Dit is een door het systeem beheerd team. Je kunt de beschrijving en het voorvoegsel van de Google-groep bewerken en het team verbergen.</value></data>
   <data name="Teams_EditTeam_AutoSlug" xml:space="preserve"><value>Automatisch gegenereerde slug:</value></data>
   <data name="Teams_EditTeam_AutoSlugHelp" xml:space="preserve"><value>wordt automatisch bijgewerkt als de naam verandert.</value></data>
   <data name="Teams_EditTeam_CustomSlug" xml:space="preserve"><value>Aangepaste slug</value></data>

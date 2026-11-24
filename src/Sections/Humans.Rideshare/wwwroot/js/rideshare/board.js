@@ -2,10 +2,12 @@
 // so no fetch/antiforgery plumbing lives here.
 
 const OSM_TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
-const COLOR_MINE = '#0d6efd';
-const COLOR_OTHER = '#198754';
-const COLOR_REQUEST = '#fd7e14';
-const COLOR_DESTINATION = '#dc3545';
+const tokens = getComputedStyle(document.documentElement);
+const token = (name, fallback) => tokens.getPropertyValue(name).trim() || fallback;
+const COLOR_MINE = token('--h-map-mine', '#0d6efd');
+const COLOR_OTHER = token('--h-map-other', '#198754');
+const COLOR_REQUEST = token('--h-map-request', '#fd7e14');
+const COLOR_DESTINATION = token('--h-map-destination', '#dc3545');
 const esc = Humans.escapeHtml;
 
 // The list already has the IDs and seat counts needed by the forms. Keep it usable

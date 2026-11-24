@@ -13,6 +13,8 @@ internal sealed class DevelopmentBudgetSeeder(
     IClock clock,
     ILogger<DevelopmentBudgetSeeder> logger) : IBudgetDemoSeeder
 {
+    private const string DemoYearCodePrefix = "DEMO-";
+
     private static readonly BudgetTeamSeed[] TeamSeeds =
     [
         new(
@@ -138,7 +140,7 @@ internal sealed class DevelopmentBudgetSeeder(
             publicYear = now.InUtc().Year;
         }
 
-        var budgetYearCode = $"DEMO-{publicYear}";
+        var budgetYearCode = $"{DemoYearCodePrefix}{publicYear}";
         var budgetYearName = $"Demo Budget {publicYear}";
 
         var teamsCreated = 0;
