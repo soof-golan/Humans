@@ -294,10 +294,10 @@
     <value>De stadsindeling en het plaatsingsplan.</value>
   </data>
   <data name="LinkPreview_Events_Title" xml:space="preserve">
-    <value>Evenementen</value>
+    <value>{Term:guide-entry|other}</value>
   </data>
   <data name="LinkPreview_Events_Description" xml:space="preserve">
-    <value>Evenementen van Nobodies: wat er te doen is en wie er gaat.</value>
+    <value>{Term:guide-entry|other} van Nobodies: wat er te doen is en wie er gaat.</value>
   </data>
   <data name="LinkPreview_Expenses_Title" xml:space="preserve">
     <value>Declaraties</value>
@@ -872,6 +872,12 @@
   </data>
   <data name="GoogleSync_Details" xml:space="preserve">
     <value>Details</value>
+  </data>
+  <data name="Nav_Wiki" xml:space="preserve">
+    <value>Wiki</value>
+  </data>
+  <data name="Nav_Map" xml:space="preserve">
+    <value>Kaart</value>
   </data>
   <data name="Nav_City" xml:space="preserve">
     <value>Stad</value>
@@ -1507,4 +1513,11 @@
   <data name="Todo_Medical_Title" xml:space="preserve"><value>Moeten coördinatoren iets weten over je gezondheid?</value></data>
   <data name="Todo_Medical_Pending" xml:space="preserve"><value>Optioneel. Alleen jij en de No-Info-beheerders kunnen dit zien.</value></data>
   <data name="Nav_Roles" xml:space="preserve"><value>Rollen</value></data>
+  <data name="Nav_Events" xml:space="preserve"><value>{Term:guide-entry|other}</value></data>
+  <data name="Nav_Events_Browse" xml:space="preserve"><value>{Term:guide-entry|other} bekijken</value></data>
+  <data name="Nav_Events_MySubmissions" xml:space="preserve"><value>Mijn inzendingen</value></data>
+  <data name="Nav_Events_MySchedule" xml:space="preserve"><value>Mijn programma</value></data>
+  <data name="ProfileEdit_TierColaborador" xml:space="preserve"><value>Colaborador</value></data>
+  <data name="ProfileEdit_TierAsociado" xml:space="preserve"><value>Asociado</value></data>
+  <data name="Settings_TabTerminology" xml:space="preserve"><value>Terminologie</value></data>
 </root>

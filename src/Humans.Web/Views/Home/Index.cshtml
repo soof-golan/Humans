@@ -1,3 +1,4 @@
+@inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<Humans.Base.SharedResource> HtmlLocalizer
 @{
     ViewData["Title"] = Localizer["Home_Title"].Value;
 }
@@ -97,15 +98,15 @@
                         <div class="home-steps">
                             <div class="home-step">
                                 <span class="home-step-number">1</span>
-                                <span>@Html.Raw(Localizer["Home_Step1"].Value)</span>
+                                <span>@Html.Raw(HtmlLocalizer["Home_Step1"].Value)</span>
                             </div>
                             <div class="home-step">
                                 <span class="home-step-number">2</span>
-                                <span>@Html.Raw(Localizer["Home_Step2"].Value)</span>
+                                <span>@Html.Raw(HtmlLocalizer["Home_Step2"].Value)</span>
                             </div>
                             <div class="home-step">
                                 <span class="home-step-number">3</span>
-                                <span>@Html.Raw(Localizer["Home_Step3"].Value)</span>
+                                <span>@Html.Raw(HtmlLocalizer["Home_Step3"].Value)</span>
                             </div>
                         </div>
                         <p class="mb-0 text-muted text-center mt-3">

@@ -1,0 +1,260 @@
+@using Humans.Settings.Services
+@using Humans.Settings.ViewComponents
+@model TerminologyTabViewModel
+@* Board and Admin only, so not localized. Every stored value is written through Razor's encoder; the add-row script
+   clones a <template> and never builds markup from text. *@
+
+<p class="text-muted">
+    Replace the stock words with your organisation's own, per language. A change is live as soon as it is saved.
+    @if (Model.ShippedFile is { Length: > 0 } file)
+    {
+        <span>This deployment ships the word list <code>@file</code>; edits here are layered on top of it.</span>
+    }
+    else
+    {
+        <span>This deployment ships no word list, so every row here is an edit.</span>
+    }
+</p>
+
+@foreach (var language in Model.Languages)
+{
+    var words = language.Words;
+    var id = $"terminology-{words.Culture}";
+    <details class="card mb-3" open="@language.Open">
+        <summary class="card-header">
+            <span class="fw-semibold">@language.DisplayName</span>
+            <span class="text-muted small ms-2">
+                @words.Terms.Count(t => t.Source != TerminologyRowSource.Removed) words,
+                @words.Keys.Count(k => k.Source != TerminologyRowSource.Removed) overrides
+            </span>
+        </summary>
+        <div class="card-body">
+            <form method="post" asp-controller="SettingsTerminology" asp-action="Save" asp-route-culture="@words.Culture">
+                @Html.AntiForgeryToken()
+
+                <h3 class="h6">Words</h3>
+                <div class="form-text mb-2">
+                    Whole words only, in any capitalisation; the replacement follows the capitalisation of the word it
+                    replaces. Nothing is inflected: singular and plural are separate rows. An empty "With" switches a
+                    shipped row off.
+                </div>
+                <table class="table table-sm align-middle">
+                    <thead>
+                        <tr><th>Replace</th><th>With</th><th>Source</th><th></th></tr>
+                    </thead>
+                    <tbody id="@id-terms">
+                        @foreach (var row in words.Terms)
+                        {
+                            <tr>
+                                <td><input type="text" name="termFrom" value="@row.Name" maxlength="300" class="form-control form-control-sm" aria-label="Replace" /></td>
+                                <td><input type="text" name="termTo" value="@row.Text" maxlength="300" class="form-control form-control-sm" aria-label="With" placeholder="@row.FileText" /></td>
+                                <td><partial name="_TerminologySource" model="row" /></td>
+                                <td class="text-end"><button type="button" class="btn btn-sm btn-outline-danger" data-terminology-remove>Remove</button></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+                <template id="@id-term-row">
+                    <tr>
+                        <td><input type="text" name="termFrom" maxlength="300" class="form-control form-control-sm" aria-label="Replace" /></td>
+                        <td><input type="text" name="termTo" maxlength="300" class="form-control form-control-sm" aria-label="With" /></td>
+                        <td><span class="badge bg-info">new</span></td>
+                        <td class="text-end"><button type="button" class="btn btn-sm btn-outline-danger" data-terminology-remove>Remove</button></td>
+                    </tr>
+                </template>
+                <button type="button" class="btn btn-sm btn-outline-secondary mb-4" data-terminology-add="@id-term-row" data-terminology-body="@id-terms">Add word</button>
+
+                @if (words.Named.Count > 0)
+                {
+                    <h3 class="h6">Named terms</h3>
+                    <div class="form-text mb-2">
+                        A concept the texts refer to by name instead of spelling a word, so it can be renamed without
+                        touching another meaning of the same word. Give the singular and the plural; a word written in
+                        lower case is capitalised where a sentence or title needs it. Leave every field of a term
+                        empty to use the stock word. A sentence whose other words depend on the term's gender still
+                        needs an exact text override below.
+                    </div>
+                    <table class="table table-sm align-middle">
+                        <thead>
+                            <tr><th>Term</th><th>Form</th><th>Word</th><th>Source</th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var term in words.Named)
+                            {
+                                @for (var i = 0; i < term.Forms.Count; i++)
+                                {
+                                    var form = term.Forms[i];
+                                    var label = form.Form switch { "one" => "singular", "other" => "plural", _ => form.Form };
+                                    <tr>
+                                        @if (i == 0)
+                                        {
+                                            <td rowspan="@term.Forms.Count" class="font-monospace small">@term.Name</td>
+                                        }
+                                        <td>@label</td>
+                                        <td>
+                                            <input type="hidden" name="namedTerm" value="@term.Name" />
+                                            <input type="hidden" name="namedForm" value="@form.Form" />
+                                            <input type="text" name="namedText" value="@form.Text" maxlength="300" class="form-control form-control-sm" aria-label="@term.Name, @label" placeholder="@form.StockText" />
+                                        </td>
+                                        @if (i == 0)
+                                        {
+                                            <td rowspan="@term.Forms.Count"><partial name="_TerminologySource" model="term.Badge" /></td>
+                                        }
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                }
+
+                <details class="mb-3" open="@(words.Keys.Any(k => k.Source != TerminologyRowSource.File))">
+                    <summary class="h6">Advanced: exact text overrides</summary>
+                    <div class="form-text mb-2">
+                        Replaces one text outright, by its resource key (<code>Key</code> or <code>ResourceSet:Key</code>),
+                        for what a word rule cannot say. The text is used exactly as written and must keep the
+                        placeholders (<code>{0}</code>) of the original. A text that carries HTML cannot be overridden.
+                    </div>
+                    <table class="table table-sm align-middle">
+                        <thead>
+                            <tr><th>Key</th><th>Text</th><th>Source</th><th></th></tr>
+                        </thead>
+                        <tbody id="@id-keys">
+                            @foreach (var row in words.Keys)
+                            {
+                                <tr>
+                                    <td><input type="text" name="keyName" value="@row.Name" maxlength="200" class="form-control form-control-sm font-monospace" aria-label="Key" /></td>
+                                    <td>
+                                        <textarea name="keyText" rows="2" maxlength="2000" class="form-control form-control-sm" aria-label="Text" placeholder="@row.FileText">@row.Text</textarea>
+                                        @if (row.StockText is not null)
+                                        {
+                                            <div class="form-text">Original: @row.StockText</div>
+                                        }
+                                        else
+                                        {
+                                            <div class="form-text text-danger">No text has this key in this language.</div>
+                                        }
+                                    </td>
+                                    <td><partial name="_TerminologySource" model="row" /></td>
+                                    <td class="text-end"><button type="button" class="btn btn-sm btn-outline-danger" data-terminology-remove>Remove</button></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                    <template id="@id-key-row">
+                        <tr>
+                            <td><input type="text" name="keyName" maxlength="200" class="form-control form-control-sm font-monospace" aria-label="Key" /></td>
+                            <td><textarea name="keyText" rows="2" maxlength="2000" class="form-control form-control-sm" aria-label="Text"></textarea></td>
+                            <td><span class="badge bg-info">new</span></td>
+                            <td class="text-end"><button type="button" class="btn btn-sm btn-outline-danger" data-terminology-remove>Remove</button></td>
+                        </tr>
+                    </template>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-terminology-add="@id-key-row" data-terminology-body="@id-keys">Add override</button>
+                </details>
+
+                <button type="submit" class="btn btn-primary">Save @language.DisplayName</button>
+            </form>
+
+            @if (words.Terms.Concat(words.Keys).Any(r => r.Source != TerminologyRowSource.File)
+                || words.Named.Any(t => t.Source is not (TerminologyRowSource.File or TerminologyRowSource.Stock)))
+            {
+                <form method="post" asp-controller="SettingsTerminology" asp-action="Reset" asp-route-culture="@words.Culture" class="mt-2"
+                      data-confirm="Remove every edit for @language.DisplayName and go back to the shipped words?">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-sm btn-outline-danger">Remove all edits</button>
+                </form>
+            }
+
+            @if (words.Preview.Count > 0)
+            {
+                <h3 class="h6 mt-4">Preview</h3>
+                <table class="table table-sm">
+                    <thead>
+                        <tr><th>Text</th><th>Stock</th><th>Now</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var sample in words.Preview)
+                        {
+                            <tr class="@(string.Equals(sample.Stock, sample.Now, StringComparison.Ordinal) ? "text-muted" : "")">
+                                <td class="font-monospace small">@sample.Key</td>
+                                <td>@sample.Stock</td>
+                                <td>@sample.Now</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </div>
+    </details>
+}
+
+<div class="card mb-3 border-warning">
+    <div class="card-header">
+        <span class="fw-semibold">Addresses</span>
+        <span class="text-muted small ms-2">the same in every language</span>
+    </div>
+    <div class="card-body">
+        <div class="alert alert-warning small">
+            This changes the first part of a section's web addresses, for example <code>/Shifts</code> to
+            <code>/Co-create</code>. Links on the site follow at once. The original address keeps working, so old
+            links and bookmarks are safe, but a save is refused whole if any row would collide with another page.
+            Sign-in and Settings cannot be renamed.
+        </div>
+        <form method="post" asp-controller="SettingsTerminology" asp-action="SaveAddresses">
+            @Html.AntiForgeryToken()
+            <table class="table table-sm align-middle">
+                <thead>
+                    <tr><th>Address starts with</th><th>Show as</th><th>Source</th><th></th></tr>
+                </thead>
+                <tbody id="terminology-paths">
+                    @foreach (var row in Model.Paths)
+                    {
+                        <tr>
+                            <td><div class="input-group input-group-sm"><span class="input-group-text">/</span><input type="text" name="pathFrom" value="@row.Name" maxlength="40" class="form-control font-monospace" aria-label="Address starts with" /></div></td>
+                            <td><div class="input-group input-group-sm"><span class="input-group-text">/</span><input type="text" name="pathTo" value="@row.Text" maxlength="40" pattern="[A-Za-z0-9-]*" class="form-control font-monospace" aria-label="Show as" placeholder="@row.FileText" /></div></td>
+                            <td><partial name="_TerminologySource" model="row" /></td>
+                            <td class="text-end"><button type="button" class="btn btn-sm btn-outline-danger" data-terminology-remove>Remove</button></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            <template id="terminology-path-row">
+                <tr>
+                    <td><div class="input-group input-group-sm"><span class="input-group-text">/</span><input type="text" name="pathFrom" maxlength="40" class="form-control font-monospace" aria-label="Address starts with" /></div></td>
+                    <td><div class="input-group input-group-sm"><span class="input-group-text">/</span><input type="text" name="pathTo" maxlength="40" pattern="[A-Za-z0-9-]*" class="form-control font-monospace" aria-label="Show as" /></div></td>
+                    <td><span class="badge bg-info">new</span></td>
+                    <td class="text-end"><button type="button" class="btn btn-sm btn-outline-danger" data-terminology-remove>Remove</button></td>
+                </tr>
+            </template>
+            <button type="button" class="btn btn-sm btn-outline-secondary mb-3" data-terminology-add="terminology-path-row" data-terminology-body="terminology-paths">Add address</button>
+            <div><button type="submit" class="btn btn-primary">Save addresses</button></div>
+        </form>
+
+        @if (Model.Paths.Any(r => r.Source != TerminologyRowSource.File))
+        {
+            <form method="post" asp-controller="SettingsTerminology" asp-action="ResetAddresses" class="mt-2"
+                  data-confirm="Remove every address edit and go back to the shipped addresses?">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-sm btn-outline-danger">Remove all address edits</button>
+            </form>
+        }
+    </div>
+</div>
+
+<script nonce="@Context.Items["CspNonce"]">
+    (function () {
+        document.addEventListener('click', function (e) {
+            var add = e.target.closest('[data-terminology-add]');
+            if (add) {
+                var template = document.getElementById(add.getAttribute('data-terminology-add'));
+                var body = document.getElementById(add.getAttribute('data-terminology-body'));
+                body.appendChild(template.content.cloneNode(true));
+                var field = body.lastElementChild.querySelector('input, textarea');
+                if (field) field.focus();
+                return;
+            }
+
+            var remove = e.target.closest('[data-terminology-remove]');
+            if (remove) remove.closest('tr').remove();
+        });
+    })();
+</script>

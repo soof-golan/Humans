@@ -38,10 +38,10 @@ else
                 All Tiers
             </a>
             <a asp-action="Admin" asp-route-status="@Model.StatusFilter" asp-route-tier="Colaborador" class="btn @(Model.TierFilter == "Colaborador" ? "btn-secondary" : "btn-outline-secondary") btn-sm">
-                Colaborador
+                @Html.Terms("Colaborador")
             </a>
             <a asp-action="Admin" asp-route-status="@Model.StatusFilter" asp-route-tier="Asociado" class="btn @(Model.TierFilter == "Asociado" ? "btn-secondary" : "btn-outline-secondary") btn-sm">
-                Asociado
+                @Html.Terms("Asociado")
             </a>
         </div>
     </div>

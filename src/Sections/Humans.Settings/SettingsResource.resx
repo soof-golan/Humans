@@ -46,4 +46,5 @@
   <data name="Settings_NoStrike" xml:space="preserve">
     <value>No strike days</value>
   </data>
+  <data name="Settings_MapOpenInNewTab" xml:space="preserve"><value>Open in a new tab</value></data>
 </root>

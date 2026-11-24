@@ -52,7 +52,7 @@
                 .Id("by-camp-table")
                 // Camps only: teams never pay, so including their due would break Total due = Paid + Balance.
                 .Footer(new TableFooterCell("Total"),
-                        new TableFooterCell($"{s.CampOrders.Count} camps"),
+                        new TableFooterCell($"{s.CampOrders.Count} {Html.Terms("camps")}"),
                         new TableFooterCell(""),
                         new TableFooterCell(""),
                         new TableFooterCell(s.CampTotalDueEur.ToString("N2", System.Globalization.CultureInfo.CurrentUICulture), "text-end"),

@@ -467,7 +467,7 @@
     <value>&lt;p&gt;El teu equip té els recursos següents:&lt;/p&gt;&lt;ul&gt;{0}&lt;/ul&gt;</value>
     <comment>{0} = resource list items HTML</comment>
   </data>
-  <data name="Teams_EditTeam_SystemManagedHelp" xml:space="preserve"><value>Aquest és un equip gestionat pel sistema. Pots editar la descripció i el prefix del grup de Google.</value></data>
+  <data name="Teams_EditTeam_SystemManagedHelp" xml:space="preserve"><value>Aquest és un equip gestionat pel sistema. Pots editar la descripció i el prefix del grup de Google, i amagar l'equip.</value></data>
   <data name="Teams_EditTeam_AutoSlug" xml:space="preserve"><value>Slug generat automàticament:</value></data>
   <data name="Teams_EditTeam_AutoSlugHelp" xml:space="preserve"><value>s'actualitza automàticament quan canvia el nom.</value></data>
   <data name="Teams_EditTeam_CustomSlug" xml:space="preserve"><value>Slug personalitzat</value></data>

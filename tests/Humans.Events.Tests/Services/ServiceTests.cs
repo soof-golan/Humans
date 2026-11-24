@@ -32,9 +32,7 @@ namespace Humans.Events.Tests.Services;
 
 public sealed class EventServiceTests
 {
-    private readonly IStringLocalizer<EventsResource> _localizer =
-        new StringLocalizer<EventsResource>(new ResourceManagerStringLocalizerFactory(
-            Options.Create(new LocalizationOptions()), NullLoggerFactory.Instance));
+    private readonly IStringLocalizer<EventsResource> _localizer = StockLocalization.For<EventsResource>();
 
     private readonly FakeClock _clock = new(Instant.FromUtc(2026, 5, 5, 12, 0));
     private readonly FakeEventRepository _repo = new();
@@ -43,8 +41,7 @@ public sealed class EventServiceTests
     private readonly IAuditLogService _audit = Substitute.For<IAuditLogService>();
     private readonly ICampService _camps = Substitute.For<ICampService>();
     private readonly IEmailService _emailService = Substitute.For<IEmailService>();
-    private readonly EventsEmails _emailMessages = new(new StringLocalizer<EventsResource>(new ResourceManagerStringLocalizerFactory(
-        Options.Create(new LocalizationOptions()), NullLoggerFactory.Instance)), NullLogger<EventsEmails>.Instance);
+    private readonly EventsEmails _emailMessages = new(StockLocalization.For<EventsResource>(), NullLogger<EventsEmails>.Instance);
     private readonly EventService _service;
 
     public EventServiceTests()
@@ -722,8 +719,9 @@ public sealed class EventServiceTests
     [InlineData("fr-FR", "en")]
     public async Task SubmitEventAsync_WithActionUrl_EmailsSubmitterConfirmation(string language, string expectedCulture)
     {
-        var subject = new System.Resources.ResourceManager(typeof(EventsResource))
-            .GetString("Events_Email_Pending_Subject", CultureInfo.GetCultureInfo(expectedCulture));
+        string subject;
+        using (new CultureScope(expectedCulture))
+            subject = StockLocalization.For<EventsResource>()["Events_Email_Pending_Subject"].Value;
         OpenSubmissionWindow();
         using var actorCulture = new CultureScope("fr");
         var submitterId = StubSubmitterWithEmail("sub@example.com", "Burner", language);

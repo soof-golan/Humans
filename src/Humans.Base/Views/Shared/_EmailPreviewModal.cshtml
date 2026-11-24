@@ -43,7 +43,7 @@
 
 <script>
 (function () {
-    var loadingHtml = @Html.Raw(JsonSerializer.Serialize("<p class=\"text-muted p-3\">" + Localizer["EmailComposer_PreviewLoading"].Value + "</p>"));
+    var loadingHtml = @Html.Raw(JsonSerializer.Serialize("<p class=\"text-muted p-3\">" + Html.Encode(Localizer["EmailComposer_PreviewLoading"].Value) + "</p>"));
     var errorText = @Html.Raw(JsonSerializer.Serialize(Localizer["EmailComposer_PreviewError"].Value));
     var previewUrl = @Html.Raw(JsonSerializer.Serialize(Url.RouteUrl("EmailPreviewMarkdown")));
     var selfSendUrl = @Html.Raw(JsonSerializer.Serialize(Url.RouteUrl("EmailSendMarkdownToSelf")));

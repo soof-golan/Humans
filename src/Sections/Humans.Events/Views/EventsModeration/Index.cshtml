@@ -1,9 +1,9 @@
 @model Humans.Events.Models.ModerationQueueViewModel
 @{
-    ViewData["Title"] = "Moderate Events";
+    ViewData["Title"] = Html.Terms("Moderate {Term:guide-entry|other}");
 }
 
-<page-header title="Moderate Events" />
+<page-header title="@Html.Terms("Moderate {Term:guide-entry|other}")" />
 
 
 <ul class="nav nav-tabs mb-4">
@@ -42,7 +42,7 @@
 @if (Model.Events.Count == 0)
 {
     <div class="alert alert-secondary">
-        No events in this category.
+        @Html.Terms("No {term:guide-entry|other} in this category.")
     </div>
 }
 else
@@ -104,9 +104,9 @@ else
 
                                     @if (evt.CampName != null)
                                     {
-                                        <dt class="col-sm-3">Camp</dt>
+                                        <dt class="col-sm-3">@Html.Terms("Camp")</dt>
                                         <dd class="col-sm-9">
-                                            <a asp-controller="Camp" asp-action="Details" asp-route-slug="@evt.CampSlug">@evt.CampName</a>
+                                            <a asp-controller="Camp" asp-action="Details" asp-route-slug="@evt.CampSlug" keep-text>@evt.CampName</a>
                                         </dd>
                                     }
 
@@ -187,7 +187,7 @@ else
                                             <form authorize-policy="@Humans.Events.Contracts.EventsPolicies.Manage" method="post" asp-action="Withdraw">
                                                 @Html.AntiForgeryToken()
                                                 <input type="hidden" name="EventId" value="@evt.Id" />
-                                                <button type="submit" class="btn btn-outline-secondary w-100" data-confirm="Withdraw this event? It will be hidden from the guide.">
+                                                <button type="submit" class="btn btn-outline-secondary w-100" data-confirm="@Html.Terms("Withdraw this {term:guide-entry}? It will be hidden from the guide.")">
                                                     <i class="fa-solid fa-eye-slash me-1"></i>Withdraw
                                                 </button>
                                             </form>

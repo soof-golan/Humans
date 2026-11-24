@@ -18,6 +18,12 @@ public sealed class Section : ISection, ISectionAdminNav
 {
     public void Register(IServiceCollection services, IConfiguration configuration)
     {
+        // Kiez Burn fork: the demo seeder is opt-in by its own flag, Production included.
+        if (configuration.GetValue("DemoSeed:Enabled", false))
+        {
+            services.AddScoped<KiezDemoSeeder>();
+        }
+
         var environmentName = configuration[HostDefaults.EnvironmentKey];
 
         if (string.IsNullOrWhiteSpace(environmentName)

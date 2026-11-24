@@ -12,6 +12,13 @@
     var currentAction = ViewContext.RouteData.Values["action"] as string;
     bool IsActiveChild(MemberNavItem child) =>
         IsActive(child) && string.Equals(child.Action, currentAction, StringComparison.OrdinalIgnoreCase);
+    // A label that is not a resource key is a literal (the admin entries of a dropdown): the localizer returns it
+    // untouched, so the deployment's terminology is applied here.
+    string Label(MemberNavItem navItem)
+    {
+        var text = NavLocalizer[navItem.Label];
+        return text.ResourceNotFound ? Html.Terms(text.Value) : text.Value;
+    }
 }
 @foreach (var item in Model)
 {
@@ -19,7 +26,7 @@
     {
         var parentActive = item.Children.Any(IsActive);
         <li class="nav-item dropdown">
-            <a class="nav-link dropdown-toggle@(parentActive ? " active" : "")" href="#" role="button" data-bs-toggle="dropdown" aria-current="@(parentActive ? "page" : null)">@NavLocalizer[item.Label]</a>
+            <a class="nav-link dropdown-toggle@(parentActive ? " active" : "")" href="#" role="button" data-bs-toggle="dropdown" aria-current="@(parentActive ? "page" : null)">@Label(item)</a>
             <ul class="dropdown-menu">
                 @foreach (var child in item.Children)
                 {
@@ -33,11 +40,11 @@
                         <li>
                             @if (child.RawHref is not null)
                             {
-                                <a class="dropdown-item@(childActive ? " active" : "")" href="@child.RawHref" aria-current="@(childActive ? "page" : null)">@NavLocalizer[child.Label]</a>
+                                <a class="dropdown-item@(childActive ? " active" : "")" href="@child.RawHref" aria-current="@(childActive ? "page" : null)">@Label(child)</a>
                             }
                             else
                             {
-                                <a class="dropdown-item@(childActive ? " active" : "")" asp-area="" asp-controller="@child.Controller" asp-action="@child.Action" aria-current="@(childActive ? "page" : null)">@NavLocalizer[child.Label]</a>
+                                <a class="dropdown-item@(childActive ? " active" : "")" asp-area="" asp-controller="@child.Controller" asp-action="@child.Action" aria-current="@(childActive ? "page" : null)">@Label(child)</a>
                             }
                         </li>
                     }
@@ -54,20 +61,20 @@
             {
                 @if (item.RawHref is not null)
                 {
-                    <a class="nav-link @cssClass" href="@item.RawHref" aria-label="@NavLocalizer[item.Label]" title="@NavLocalizer[item.Label]" aria-current="@(active ? "page" : null)"><i class="@item.IconCssClass"></i></a>
+                    <a class="nav-link @cssClass" href="@item.RawHref" aria-label="@Label(item)" title="@Label(item)" aria-current="@(active ? "page" : null)"><i class="@item.IconCssClass"></i></a>
                 }
                 else
                 {
-                    <a class="nav-link @cssClass" asp-area="" asp-controller="@item.Controller" asp-action="@item.Action" aria-label="@NavLocalizer[item.Label]" title="@NavLocalizer[item.Label]" aria-current="@(active ? "page" : null)"><i class="@item.IconCssClass"></i></a>
+                    <a class="nav-link @cssClass" asp-area="" asp-controller="@item.Controller" asp-action="@item.Action" aria-label="@Label(item)" title="@Label(item)" aria-current="@(active ? "page" : null)"><i class="@item.IconCssClass"></i></a>
                 }
             }
             else if (item.RawHref is not null)
             {
-                <a class="nav-link @cssClass" href="@item.RawHref" aria-current="@(active ? "page" : null)">@NavLocalizer[item.Label]</a>
+                <a class="nav-link @cssClass" href="@item.RawHref" aria-current="@(active ? "page" : null)">@Label(item)</a>
             }
             else
             {
-                <a class="nav-link @cssClass" asp-area="" asp-controller="@item.Controller" asp-action="@item.Action" aria-current="@(active ? "page" : null)">@NavLocalizer[item.Label]</a>
+                <a class="nav-link @cssClass" asp-area="" asp-controller="@item.Controller" asp-action="@item.Action" aria-current="@(active ? "page" : null)">@Label(item)</a>
             }
         </li>
     }

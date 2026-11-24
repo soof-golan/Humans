@@ -78,7 +78,7 @@ public class EventIdentityViewTests
             ApplicationName = typeof(EventIdentityViewTests).Assembly.GetName().Name,
             EnvironmentName = "Testing",
         });
-        builder.Services.AddLocalization();
+        builder.Services.AddLocalization().AddStockNamedTerms();
         builder.Services.AddHttpContextAccessor();
         builder.Services.AddSingleton(users);
         var authorization = Substitute.For<IAuthorizationService>();

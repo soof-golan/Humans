@@ -36,7 +36,7 @@
                         <div class="form-text">
                             @foreach (var role in Model.AvailableRoles)
                             {
-                                <strong>@role.Title:</strong> @role.Blurb<br />
+                                <strong>@role.Title:</strong> @Html.Terms(role.Blurb)<br />
                             }
                         </div>
                     </div>

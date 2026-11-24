@@ -25,7 +25,7 @@ else
         }
         else
         {
-            <span class="text-warning-emphasis"><i class="fa-solid fa-triangle-exclamation me-1"></i>@Model.MissingIncomeCount of @Model.Rows.Count products have no income account. Camp invoices need one.</span>
+            <span class="text-warning-emphasis"><i class="fa-solid fa-triangle-exclamation me-1"></i>@Model.MissingIncomeCount of @Model.Rows.Count @Html.Terms("products have no income account. Camp invoices need one.")</span>
         }
     </p>
 

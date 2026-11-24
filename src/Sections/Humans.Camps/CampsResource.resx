@@ -45,7 +45,7 @@
   <data name="Camps_ContactButton" xml:space="preserve"><value>Contact this barrio</value></data>
   <data name="Camps_ContactLoginHint" xml:space="preserve"><value>Log in to contact this camp</value></data>
   <data name="Camps_ContactLoginDetail" xml:space="preserve"><value>Your email stays private.</value></data>
-  <data name="Camps_ContactLoginDetailOpenSeason" xml:space="preserve"><value>Logging in lets you record that you're part of this camp, and shows any events it's hosting. Your email stays private.</value></data>
+  <data name="Camps_ContactLoginDetailOpenSeason" xml:space="preserve"><value>Logging in lets you record that you're part of this camp, and shows any {term:guide-entry|other} it's hosting. Your email stays private.</value></data>
   <data name="Camps_Contact_Title" xml:space="preserve"><value>Contact {0}</value><comment>{0} = camp name</comment></data>
   <data name="Camps_Contact_Heading" xml:space="preserve"><value>Contact {0}</value><comment>{0} = camp name</comment></data>
   <data name="Camps_Contact_Breadcrumb" xml:space="preserve"><value>Contact</value></data>
@@ -258,7 +258,7 @@
   <data name="Camps_Flash_RequestAlreadyActive" xml:space="preserve"><value>You are already an active member of this camp.</value></data>
   <data name="Camps_Flash_RequestAlreadyPending" xml:space="preserve"><value>You already have a pending request for this camp.</value></data>
   <data name="Camps_Details_EditAndAssignRoles" xml:space="preserve"><value>Edit {0} / Assign roles</value></data>
-  <data name="Camps_Details_ManageEvents" xml:space="preserve"><value>Manage Events</value></data>
+  <data name="Camps_Details_ManageEvents" xml:space="preserve"><value>Manage {Term:guide-entry|other}</value></data>
   <data name="Camps_Details_WithdrawSeasonConfirm" xml:space="preserve"><value>Are you sure you want to withdraw from this season?</value></data>
   <data name="Camps_Details_WithdrawSeason" xml:space="preserve"><value>Withdraw Season</value></data>
   <data name="Camps_Details_MarkFullConfirm" xml:space="preserve"><value>Mark this season full? This just tells visitors you look full — people can still request to join.</value></data>

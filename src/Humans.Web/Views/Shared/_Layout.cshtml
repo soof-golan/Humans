@@ -3,6 +3,7 @@
 @using Humans.Web.Authorization
 @using Microsoft.AspNetCore.Html
 @inject IAuthorizationService AuthService
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
 <!DOCTYPE html>
 <html lang="@System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName">
 <head>
@@ -50,6 +51,7 @@
     <link rel="icon" type="image/png" sizes="512x512" href="~/icon-512.png">
     <link rel="stylesheet" href="~/css/tokens.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <partial name="_Palette" />
     @await RenderSectionAsync("Styles", required: false)
 </head>
 <body class="@(ViewData["BodyClass"])">
@@ -67,7 +69,8 @@
             @{
                 var isFullAdmin = (await AuthService.AuthorizeAsync(User, PolicyNames.AdminOnly)).Succeeded;
                 string? buildHashTooltip = null;
-                if (isFullAdmin)
+                // Branding:ShowBuildHash=false drops the tooltip; /api/version still names the build.
+                if (isFullAdmin && Configuration.GetValue("Branding:ShowBuildHash", true))
                 {
                     var brandAssembly = System.Reflection.Assembly.GetEntryAssembly()!;
                     var brandAttr = (System.Reflection.AssemblyInformationalVersionAttribute?)
@@ -106,24 +109,29 @@
                 bool IsCurrentController(string controller) =>
                     string.Equals(controller, currentController, StringComparison.OrdinalIgnoreCase);
             }
+            <vc:chrome-slot name="header-brand" />
             <div class="navbar-links">
                 <ul class="navbar-nav">
                     @* Links sections contribute through ISectionNav; renders nothing while none do. *@
                     <vc:section-nav />
                     @if (!isAuthenticated || !hasProfile)
                     {
-                        <li class="nav-item">
+                        <li class="nav-item" hide-with-links>
                             <a class="nav-link@(IsCurrentController("Legal") ? " active" : "")" asp-controller="Legal" asp-action="Index" aria-current="@(IsCurrentController("Legal") ? "page" : null)">Legal</a>
                         </li>
                     }
-                    <li class="nav-item" authorize-policy="AnyAdminRole">
+                    <li class="nav-item" authorize-policy="AnyAdminRole" hide-with-links>
                         <a class="nav-link nav-restricted@(IsCurrentController("Admin") ? " active" : "")" asp-area="" asp-controller="Admin" asp-action="Index" aria-current="@(IsCurrentController("Admin") ? "page" : null)">@Localizer["Nav_Admin"]</a>
                     </li>
                 </ul>
             </div>
             <div class="d-flex align-items-center gap-2 position-relative">
                 <vc:chrome-slot name="header-right" />
-                <partial name="_LanguageChooser" />
+                @if (!isAuthenticated)
+                {
+                    @* A visitor has no profile to hold the choice; a member sets it on their profile. *@
+                    <partial name="_LanguageChooser" />
+                }
                 <partial name="_LoginPartial" />
             </div>
         </nav>

@@ -37,8 +37,9 @@ function init(el) {
     });
     map.addControl(new maplibregl.NavigationControl(), 'top-right');
 
+    const pinColor = getComputedStyle(document.documentElement).getPropertyValue('--h-map-mine').trim() || '#0d6efd';
     const place = (lng, lat) => {
-        if (!marker) marker = new maplibregl.Marker({ color: '#0d6efd' }).setLngLat([lng, lat]).addTo(map);
+        if (!marker) marker = new maplibregl.Marker({ color: pinColor }).setLngLat([lng, lat]).addTo(map);
         else marker.setLngLat([lng, lat]);
     };
     if (initial) place(initial.lng, initial.lat);

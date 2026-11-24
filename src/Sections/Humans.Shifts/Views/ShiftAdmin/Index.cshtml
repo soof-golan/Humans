@@ -59,7 +59,7 @@
                     </a>
                     <a href="@incompleteFilterUrl"
                        class="btn @(Model.IncompleteOnboardingFilter ? "btn-dark" : "btn-outline-dark")"
-                       title="Show only signups whose users have not completed the required Volunteer consents.">
+                       title="@Html.Terms("Show only signups whose users have not completed the required Volunteer consents.")">
                         Incomplete onboarding
                     </a>
                 </div>
@@ -218,7 +218,7 @@
                            asp-action="SummaryRota"
                            asp-route-teamSlug="@Model.Department.Slug"
                            asp-route-rotaGuid="@rota.Id"
-                           title="Shift summary by camp">
+                           title="@Html.Terms("Shift summary by camp")">
                             <i class="fa-solid fa-campground"></i>
                         </a>
                         @if (Model.AllDepartments.Count > 0)
@@ -1025,7 +1025,7 @@
                     Compose&hellip;
                 </a>
                 <a asp-controller="Shifts" asp-action="SummaryTeam" asp-route-teamSlug="@Model.Department.Slug" class="btn btn-outline-secondary">
-                    <i class="fa-solid fa-campground"></i> Shift summary by camp
+                    <i class="fa-solid fa-campground"></i> @Html.Terms("Shift summary by camp")
                 </a>
             </div>
         </div>

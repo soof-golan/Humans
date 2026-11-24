@@ -60,6 +60,66 @@ internal sealed class SettingsAdminController(
         return Redirect("/Settings#event");
     }
 
+    [HttpPost("Wiki")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Wiki(string? wikiUrl, CancellationToken ct = default)
+    {
+        var actor = await GetCurrentUserInfoAsync(ct);
+        if (actor is null) return Challenge();
+
+        var result = await settingsService.SaveWikiUrlAsync(wikiUrl, actor.Id, ct);
+        if (!result.Succeeded)
+            return BackToTab(null, result.ErrorMessage!);
+
+        SetSuccess("Wiki link saved.");
+        return Redirect("/Settings#event");
+    }
+
+    [HttpPost("Map")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Map(string? mapEmbedUrl, CancellationToken ct = default)
+    {
+        var actor = await GetCurrentUserInfoAsync(ct);
+        if (actor is null) return Challenge();
+
+        var result = await settingsService.SaveMapEmbedUrlAsync(mapEmbedUrl, actor.Id, ct);
+        if (!result.Succeeded)
+            return BackToTab(null, result.ErrorMessage!);
+
+        SetSuccess("Map address saved.");
+        return Redirect("/Settings#event");
+    }
+
+    [HttpPost("PrivacyPolicy")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> PrivacyPolicy(string? privacyPolicyUrl, CancellationToken ct = default)
+    {
+        var actor = await GetCurrentUserInfoAsync(ct);
+        if (actor is null) return Challenge();
+
+        var result = await settingsService.SavePrivacyPolicyUrlAsync(privacyPolicyUrl, actor.Id, ct);
+        if (!result.Succeeded)
+            return BackToTab(null, result.ErrorMessage!);
+
+        SetSuccess("Privacy policy link saved.");
+        return Redirect("/Settings#event");
+    }
+
+    [HttpPost("MapSignIn")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> MapSignIn(string? mapSignInUrl, CancellationToken ct = default)
+    {
+        var actor = await GetCurrentUserInfoAsync(ct);
+        if (actor is null) return Challenge();
+
+        var result = await settingsService.SaveMapSignInUrlAsync(mapSignInUrl, actor.Id, ct);
+        if (!result.Succeeded)
+            return BackToTab(null, result.ErrorMessage!);
+
+        SetSuccess("Map sign-in address saved.");
+        return Redirect("/Settings#event");
+    }
+
     [HttpPost("Activate/{id:guid}")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Activate(Guid id, CancellationToken ct = default)

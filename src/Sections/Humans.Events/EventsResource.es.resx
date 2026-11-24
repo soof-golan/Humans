@@ -46,20 +46,20 @@
   <data name="Enum_EventStatus_Rejected" xml:space="preserve"><value>Rechazado</value></data>
   <data name="Enum_EventStatus_ResubmitRequested" xml:space="preserve"><value>Cambios solicitados</value></data>
   <data name="Enum_EventStatus_Withdrawn" xml:space="preserve"><value>Retirado</value></data>
-  <data name="Events_AddBarrioEvent" xml:space="preserve"><value>Añadir evento del barrio</value></data>
+  <data name="Events_AddBarrioEvent" xml:space="preserve"><value>Añadir {term:guide-entry} del barrio</value></data>
   <data name="Events_AddToFavourites" xml:space="preserve"><value>Añadir a favoritos</value></data>
   <data name="Events_AllCategories" xml:space="preserve"><value>Todas las categorías</value></data>
   <data name="Events_AllTimesIn" xml:space="preserve"><value>Todas las horas en {0}. ¡Puede aplicarse la Playa Time!</value></data>
   <data name="Events_AllTimesInShort" xml:space="preserve"><value>Todas las horas en {0}</value></data>
   <data name="Events_AllVenues" xml:space="preserve"><value>Todos los lugares</value></data>
-  <data name="Events_BrowseTitle" xml:space="preserve"><value>Explorar eventos</value></data>
+  <data name="Events_BrowseTitle" xml:space="preserve"><value>Explorar {term:guide-entry|other}</value></data>
   <data name="Events_ColActions" xml:space="preserve"><value>Acciones</value></data>
   <data name="Events_ColCategory" xml:space="preserve"><value>Categoría</value></data>
   <data name="Events_ColDateTime" xml:space="preserve"><value>Fecha y hora</value></data>
-  <data name="Events_ColEventName" xml:space="preserve"><value>Nombre del evento</value></data>
+  <data name="Events_ColEventName" xml:space="preserve"><value>Nombre del {term:guide-entry}</value></data>
   <data name="Events_ColPriority" xml:space="preserve"><value>Prioridad</value></data>
-  <data name="Events_ConflictBadge" xml:space="preserve"><value>Conflicto de horario con otro evento favorito</value></data>
-  <data name="Events_DownloadCsv" xml:space="preserve"><value>Descargar CSV de eventos</value></data>
+  <data name="Events_ConflictBadge" xml:space="preserve"><value>Conflicto de horario con otro {term:guide-entry} favorito</value></data>
+  <data name="Events_DownloadCsv" xml:space="preserve"><value>Descargar CSV de {term:guide-entry|other}</value></data>
   <data name="Events_DurationMin" xml:space="preserve"><value>{0} min</value></data>
   <data name="Events_DurationHours" xml:space="preserve"><value>{0} h</value></data>
   <data name="Events_DurationHoursMinutes" xml:space="preserve"><value>{0} h {1} min</value></data>
@@ -68,18 +68,18 @@
   <data name="Events_FilterDay" xml:space="preserve"><value>Día</value></data>
   <data name="Events_FilterSearch" xml:space="preserve"><value>Buscar</value></data>
   <data name="Events_FilterVenue" xml:space="preserve"><value>Lugar</value></data>
-  <data name="Events_MyPersonalEvents" xml:space="preserve"><value>Mis eventos personales</value></data>
+  <data name="Events_MyPersonalEvents" xml:space="preserve"><value>Mis {term:guide-entry|other} personales</value></data>
   <data name="Events_MySchedule" xml:space="preserve"><value>Mi agenda</value></data>
   <data name="Events_MySubmissions" xml:space="preserve"><value>Mis propuestas</value></data>
-  <data name="Events_MySubmissionsTitle" xml:space="preserve"><value>Mis propuestas de eventos</value></data>
-  <data name="Events_NoBarrioEvents" xml:space="preserve"><value>Aún no se han propuesto eventos para este barrio.</value></data>
-  <data name="Events_NoEventsFound" xml:space="preserve"><value>No se encontraron eventos. Prueba a ajustar tus filtros.</value></data>
-  <data name="Events_NoPersonalEvents" xml:space="preserve"><value>Aún no has propuesto ningún evento personal.</value></data>
+  <data name="Events_MySubmissionsTitle" xml:space="preserve"><value>Mis propuestas de {term:guide-entry|other}</value></data>
+  <data name="Events_NoBarrioEvents" xml:space="preserve"><value>Aún no se han propuesto {term:guide-entry|other} para este barrio.</value></data>
+  <data name="Events_NoEventsFound" xml:space="preserve"><value>No se encontraron {term:guide-entry|other}. Prueba a ajustar tus filtros.</value></data>
+  <data name="Events_NoPersonalEvents" xml:space="preserve"><value>Aún no has propuesto ningún {term:guide-entry} personal.</value></data>
   <data name="Events_RemoveFromFavourites" xml:space="preserve"><value>Quitar de favoritos</value></data>
   <data name="Events_RemoveFromSchedule" xml:space="preserve"><value>Quitar de la agenda</value></data>
-  <data name="Events_RemoveFromScheduleConfirm" xml:space="preserve"><value>¿Quitar este evento de tu agenda?</value></data>
-  <data name="Events_ScheduleEmpty" xml:space="preserve"><value>Aún no has marcado ningún evento como favorito. Explora la {0} para añadir eventos a tu agenda.</value></data>
-  <data name="Events_ScheduleEmptyLink" xml:space="preserve"><value>guía de eventos</value></data>
+  <data name="Events_RemoveFromScheduleConfirm" xml:space="preserve"><value>¿Quitar este {term:guide-entry} de tu agenda?</value></data>
+  <data name="Events_ScheduleEmpty" xml:space="preserve"><value>Aún no has marcado ningún {term:guide-entry} como favorito. Explora la {0} para añadir {term:guide-entry|other} a tu agenda.</value></data>
+  <data name="Events_ScheduleEmptyLink" xml:space="preserve"><value>guía de {term:guide-entry|other}</value></data>
   <data name="Events_ScheduleTitle" xml:space="preserve"><value>Mi agenda</value></data>
   <data name="Events_SearchPlaceholder" xml:space="preserve"><value>Buscar por título o descripción…</value></data>
   <data name="Events_StatApproved" xml:space="preserve"><value>Aprobados</value></data>
@@ -87,19 +87,19 @@
   <data name="Events_StatSubmitted" xml:space="preserve"><value>Enviados</value></data>
   <data name="Events_SubmissionWindow" xml:space="preserve"><value>Periodo de propuestas:</value></data>
   <data name="Events_SubmissionWindowClosed" xml:space="preserve"><value>El periodo de propuestas no está abierto en este momento. Contacta con un administrador para configurar los ajustes de la guía.</value></data>
-  <data name="Events_SubmitNewEvent" xml:space="preserve"><value>Proponer nuevo evento</value></data>
+  <data name="Events_SubmitNewEvent" xml:space="preserve"><value>Proponer nuevo {term:guide-entry}</value></data>
   <data name="Events_UploadColErrors" xml:space="preserve"><value>Errores</value></data>
-  <data name="Events_UploadColEvent" xml:space="preserve"><value>Evento</value></data>
+  <data name="Events_UploadColEvent" xml:space="preserve"><value>{Term:guide-entry}</value></data>
   <data name="Events_UploadColRow" xml:space="preserve"><value>Fila</value></data>
   <data name="Events_UploadCsv" xml:space="preserve"><value>Subir CSV</value></data>
   <data name="Events_UploadFailed" xml:space="preserve"><value>La subida falló.</value></data>
-  <data name="Events_UploadFailedDetail" xml:space="preserve"><value>Corrige los errores de abajo e inténtalo de nuevo. No se guardó ningún evento.</value></data>
-  <data name="Events_WithdrawConfirm" xml:space="preserve"><value>¿Retirar este evento?</value></data>
-  <data name="Events_Submission_EditTitle" xml:space="preserve"><value>Editar evento</value></data>
-  <data name="Events_Submission_SubmitTitle" xml:space="preserve"><value>Enviar un evento</value></data>
+  <data name="Events_UploadFailedDetail" xml:space="preserve"><value>Corrige los errores de abajo e inténtalo de nuevo. No se guardó ningún {term:guide-entry}.</value></data>
+  <data name="Events_WithdrawConfirm" xml:space="preserve"><value>¿Retirar este {term:guide-entry}?</value></data>
+  <data name="Events_Submission_EditTitle" xml:space="preserve"><value>Editar {term:guide-entry}</value></data>
+  <data name="Events_Submission_SubmitTitle" xml:space="preserve"><value>Enviar un {term:guide-entry}</value></data>
   <data name="Events_Submission_Edit" xml:space="preserve"><value>Editar</value></data>
   <data name="Events_Submission_New" xml:space="preserve"><value>Nuevo</value></data>
-  <data name="Events_Submission_ReturnedForEdits" xml:space="preserve"><value>Este evento se devolvió para editarlo. Actualiza los detalles y vuelve a enviarlo.</value></data>
+  <data name="Events_Submission_ReturnedForEdits" xml:space="preserve"><value>Este {term:guide-entry} se devolvió para editarlo. Actualiza los detalles y vuelve a enviarlo.</value></data>
   <data name="Events_Submission_CharactersRemaining" xml:space="preserve"><value>caracteres restantes</value></data>
   <data name="Events_Submission_MarkdownSupported" xml:space="preserve"><value>Se admite formato Markdown</value></data>
   <data name="Events_Submission_FieldTitle" xml:space="preserve"><value>Título</value></data>
@@ -114,9 +114,9 @@
   <data name="Events_Submission_FieldPriorityRank" xml:space="preserve"><value>Prioridad</value></data>
   <data name="Events_Submission_SelectCategory" xml:space="preserve"><value>— Selecciona una categoría —</value></data>
   <data name="Events_Submission_SelectVenue" xml:space="preserve"><value>— Selecciona un lugar —</value></data>
-  <data name="Events_Submission_AllDay" xml:space="preserve"><value>Evento de todo el día</value></data>
+  <data name="Events_Submission_AllDay" xml:space="preserve"><value>{Term:guide-entry} de todo el día</value></data>
   <data name="Events_Submission_SelectDay" xml:space="preserve"><value>— Selecciona un día —</value></data>
-  <data name="Events_Submission_Repeats" xml:space="preserve"><value>Este evento se repite varios días</value></data>
+  <data name="Events_Submission_Repeats" xml:space="preserve"><value>Este {term:guide-entry} se repite varios días</value></data>
   <data name="Events_Submission_RecurrenceDays" xml:space="preserve"><value>Días de repetición</value></data>
   <data name="Events_Submission_LocationPlaceholder" xml:space="preserve"><value>p. ej., cerca de la hoguera</value></data>
   <data name="Events_Submission_HostPlaceholder" xml:space="preserve"><value>p. ej., El Colectivo del Té</value></data>
@@ -124,22 +124,22 @@
   <data name="Events_Submission_Resubmit" xml:space="preserve"><value>Volver a enviar</value></data>
   <data name="Events_Submission_SubmitForReview" xml:space="preserve"><value>Enviar para revisión</value></data>
   <data name="Events_Submission_Cancel" xml:space="preserve"><value>Cancelar</value></data>
-  <data name="Events_Submission_BarrioEditTitle" xml:space="preserve"><value>Editar evento — {0}</value></data>
-  <data name="Events_Submission_BarrioSubmitTitle" xml:space="preserve"><value>Enviar evento — {0}</value></data>
-  <data name="Events_Submission_SubmitNew" xml:space="preserve"><value>Enviar nuevo evento</value></data>
+  <data name="Events_Submission_BarrioEditTitle" xml:space="preserve"><value>Editar {term:guide-entry} — {0}</value></data>
+  <data name="Events_Submission_BarrioSubmitTitle" xml:space="preserve"><value>Enviar {term:guide-entry} — {0}</value></data>
+  <data name="Events_Submission_SubmitNew" xml:space="preserve"><value>Enviar nuevo {term:guide-entry}</value></data>
   <data name="Events_Submission_BarrioHostPlaceholder" xml:space="preserve"><value>p. ej., Luna</value></data>
-  <data name="Events_Submission_BarrioHostHelp" xml:space="preserve"><value>Opcional; indica la persona que organiza este evento.</value></data>
+  <data name="Events_Submission_BarrioHostHelp" xml:space="preserve"><value>Opcional; indica la persona que organiza este {term:guide-entry}.</value></data>
   <data name="Events_Submission_PriorityHelp" xml:space="preserve"><value>1 = prioridad máxima para la selección de la guía impresa.</value></data>
-  <data name="Events_CardTitle" xml:space="preserve"><value>Eventos</value></data>
-  <data name="Events_RecurringEvent" xml:space="preserve"><value>Evento recurrente</value></data>
-  <data name="Events_NotEditable" xml:space="preserve"><value>Este evento no se puede editar en su estado actual.</value></data>
-  <data name="Events_NotWithdrawable" xml:space="preserve"><value>Este evento no se puede retirar en su estado actual.</value></data>
+  <data name="Events_CardTitle" xml:space="preserve"><value>{Term:guide-entry|other}</value></data>
+  <data name="Events_RecurringEvent" xml:space="preserve"><value>{Term:guide-entry} recurrente</value></data>
+  <data name="Events_NotEditable" xml:space="preserve"><value>Este {term:guide-entry} no se puede editar en su estado actual.</value></data>
+  <data name="Events_NotWithdrawable" xml:space="preserve"><value>Este {term:guide-entry} no se puede retirar en su estado actual.</value></data>
   <data name="Events_GuideSettingsUnavailable" xml:space="preserve"><value>Los ajustes de la guía no están configurados.</value></data>
-  <data name="Events_SubmittedForReview" xml:space="preserve"><value>Evento “{0}” enviado para revisión.</value><comment>{0} = event title</comment></data>
-  <data name="Events_ResubmittedForReview" xml:space="preserve"><value>Evento “{0}” reenviado para revisión.</value><comment>{0} = event title</comment></data>
-  <data name="Events_Withdrawn" xml:space="preserve"><value>Evento “{0}” retirado.</value><comment>{0} = event title</comment></data>
+  <data name="Events_SubmittedForReview" xml:space="preserve"><value>{Term:guide-entry} “{0}” enviado para revisión.</value><comment>{0} = event title</comment></data>
+  <data name="Events_ResubmittedForReview" xml:space="preserve"><value>{Term:guide-entry} “{0}” reenviado para revisión.</value><comment>{0} = event title</comment></data>
+  <data name="Events_Withdrawn" xml:space="preserve"><value>{Term:guide-entry} “{0}” retirado.</value><comment>{0} = event title</comment></data>
   <data name="Events_UploadSelectCsv" xml:space="preserve"><value>Selecciona un archivo CSV para subir.</value></data>
-  <data name="Events_UploadNoRows" xml:space="preserve"><value>El CSV no tenía filas de eventos. Añade al menos una fila debajo de la cabecera e inténtalo de nuevo.</value></data>
+  <data name="Events_UploadNoRows" xml:space="preserve"><value>El CSV no tenía filas de {term:guide-entry|other}. Añade al menos una fila debajo de la cabecera e inténtalo de nuevo.</value></data>
   <data name="Events_UploadComplete" xml:space="preserve"><value>Carga masiva completada: {0} creados, {1} actualizados.</value><comment>{0} = created count; {1} = updated count</comment></data>
   <data name="Events_Upload_TitleRequired" xml:space="preserve"><value>El campo Title es obligatorio.</value></data>
   <data name="Events_Upload_TitleTooLong" xml:space="preserve"><value>Title debe tener 80 caracteres como máximo.</value></data>
@@ -152,16 +152,16 @@
   <data name="Events_Upload_CategoryAmbiguous" xml:space="preserve"><value>La categoría '{0}' coincide con más de una categoría activa.</value></data>
   <data name="Events_Upload_DateRequired" xml:space="preserve"><value>El campo Date es obligatorio.</value></data>
   <data name="Events_Upload_DateFormat" xml:space="preserve"><value>Date debe tener el formato yyyy-MM-dd.</value></data>
-  <data name="Events_Upload_DateRange" xml:space="preserve"><value>El inicio y el final del evento deben estar entre los años 0001 y 9999, tanto en UTC como en la zona horaria del evento.</value></data>
+  <data name="Events_Upload_DateRange" xml:space="preserve"><value>El inicio y el final del {term:guide-entry} deben estar entre los años 0001 y 9999, tanto en UTC como en la zona horaria del evento.</value></data>
   <data name="Events_Upload_StartTimeRequired" xml:space="preserve"><value>El campo StartTime es obligatorio.</value></data>
   <data name="Events_Upload_StartTimeFormat" xml:space="preserve"><value>StartTime debe tener el formato HH:mm.</value></data>
   <data name="Events_Upload_DurationRange" xml:space="preserve"><value>DurationMinutes debe estar entre 15 y 480.</value></data>
   <data name="Events_Upload_DurationIncrement" xml:space="preserve"><value>DurationMinutes debe ser múltiplo de 15.</value></data>
   <data name="Events_Upload_PriorityRange" xml:space="preserve"><value>PriorityRank debe estar entre 1 y 100.</value></data>
   <data name="Events_Upload_RecurrenceDays" xml:space="preserve"><value>RecurrenceDays solo puede contener Mon Tue Wed Thu Fri Sat Sun.</value></data>
-  <data name="Events_Upload_DuplicateEventId" xml:space="preserve"><value>El evento {0} aparece más de una vez en la carga.</value></data>
-  <data name="Events_Upload_EventNotFound" xml:space="preserve"><value>No se encontró el evento {0} para este barrio.</value></data>
-  <data name="Events_Upload_WithdrawnEventCannotUpdate" xml:space="preserve"><value>Los eventos retirados no se pueden actualizar mediante una carga masiva.</value></data>
+  <data name="Events_Upload_DuplicateEventId" xml:space="preserve"><value>El {term:guide-entry} {0} aparece más de una vez en la carga.</value></data>
+  <data name="Events_Upload_EventNotFound" xml:space="preserve"><value>No se encontró el {term:guide-entry} {0} para este barrio.</value></data>
+  <data name="Events_Upload_WithdrawnEventCannotUpdate" xml:space="preserve"><value>Los {term:guide-entry|other} retirados no se pueden actualizar mediante una carga masiva.</value></data>
   <data name="Events_Upload_MissingRequiredColumns" xml:space="preserve"><value>Faltan columnas obligatorias en el CSV: {0}. Descarga una plantilla nueva para consultar las columnas esperadas.</value></data>
   <data name="Events_Upload_RowIdInvalidGuid" xml:space="preserve"><value>Fila {0}: Id no es un Guid válido.</value></data>
   <data name="Events_Upload_RowDurationNotInteger" xml:space="preserve"><value>Fila {0}: DurationMinutes no es un número entero.</value></data>
@@ -169,16 +169,16 @@
   <data name="Events_Upload_RowRecurringBoolean" xml:space="preserve"><value>Fila {0}: IsRecurring debe ser true o false.</value></data>
   <data name="Events_Upload_ParseFailed" xml:space="preserve"><value>No se pudo procesar el CSV. Descarga una plantilla nueva y comprueba el formato del archivo.</value></data>
   <data name="Events_Upload_ParseErrorDetail" xml:space="preserve"><value>No se pudo procesar el CSV: {0}</value></data>
-  <data name="Events_Email_Pending_Subject" xml:space="preserve"><value>Hemos recibido el envío de tu evento</value></data>
+  <data name="Events_Email_Pending_Subject" xml:space="preserve"><value>Hemos recibido el envío de tu {term:guide-entry}</value></data>
   <data name="Events_Email_Pending_Body" xml:space="preserve"><value>&lt;p&gt;Hola {0}:&lt;/p&gt;&lt;p&gt;Hemos recibido tu evento &lt;strong&gt;{1}&lt;/strong&gt; y ahora está en la cola de moderación. Te avisaremos cuando se haya revisado.&lt;/p&gt;&lt;p&gt;&lt;a href="{3}"&gt;Ver tus envíos&lt;/a&gt;&lt;/p&gt;</value></data>
-  <data name="Events_Email_Approved_Subject" xml:space="preserve"><value>Tu evento ha sido aprobado</value></data>
+  <data name="Events_Email_Approved_Subject" xml:space="preserve"><value>Tu {term:guide-entry} ha sido aprobado</value></data>
   <data name="Events_Email_Approved_Body" xml:space="preserve"><value>&lt;p&gt;Hola {0}:&lt;/p&gt;&lt;p&gt;Tu evento &lt;strong&gt;{1}&lt;/strong&gt; ha sido aprobado y aparecerá en la guía de eventos.&lt;/p&gt;</value></data>
-  <data name="Events_Email_Rejected_Subject" xml:space="preserve"><value>El envío de tu evento no fue aprobado</value></data>
+  <data name="Events_Email_Rejected_Subject" xml:space="preserve"><value>El envío de tu {term:guide-entry} no fue aprobado</value></data>
   <data name="Events_Email_Rejected_Body" xml:space="preserve"><value>&lt;p&gt;Hola {0}:&lt;/p&gt;&lt;p&gt;Tu evento &lt;strong&gt;{1}&lt;/strong&gt; no fue aprobado para la guía de eventos.&lt;/p&gt;&lt;p&gt;&lt;strong&gt;Motivo:&lt;/strong&gt; {2}&lt;/p&gt;&lt;p&gt;Puedes editar y volver a enviar tu evento aquí: &lt;a href="{3}"&gt;Editar evento&lt;/a&gt;&lt;/p&gt;</value></data>
-  <data name="Events_Email_ResubmitRequested_Subject" xml:space="preserve"><value>Se han solicitado cambios en el envío de tu evento</value></data>
+  <data name="Events_Email_ResubmitRequested_Subject" xml:space="preserve"><value>Se han solicitado cambios en el envío de tu {term:guide-entry}</value></data>
   <data name="Events_Email_ResubmitRequested_Body" xml:space="preserve"><value>&lt;p&gt;Hola {0}:&lt;/p&gt;&lt;p&gt;El equipo de moderación ha solicitado cambios en tu evento &lt;strong&gt;{1}&lt;/strong&gt; antes de poder aprobarlo.&lt;/p&gt;&lt;p&gt;&lt;strong&gt;Comentarios:&lt;/strong&gt; {2}&lt;/p&gt;&lt;p&gt;Actualízalo y vuelve a enviarlo aquí: &lt;a href="{3}"&gt;Editar evento&lt;/a&gt;&lt;/p&gt;</value></data>
   <data name="Events_RecurrenceDaysInvalid" xml:space="preserve"><value>Elige cada día de repetición una sola vez en el calendario de este evento.</value></data>
   <data name="Events_CategoryUnavailable" xml:space="preserve"><value>Elige una categoría activa. La categoría seleccionada ya no está disponible.</value></data>
   <data name="Events_VenueUnavailable" xml:space="preserve"><value>Elige un espacio activo. El espacio seleccionado ya no está disponible.</value></data>
-  <data name="Events_Search_Category" xml:space="preserve"><value>Eventos</value></data>
+  <data name="Events_Search_Category" xml:space="preserve"><value>{Term:guide-entry|other}</value></data>
 </root>

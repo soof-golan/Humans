@@ -145,8 +145,8 @@
                         <input type="checkbox" class="form-check-input" id="isPublic-@role.Id"
                                name="IsPublic" value="true" @(role.IsPublic ? "checked" : null) />
                         <input type="hidden" name="IsPublic" value="false" />
-                        <label class="form-check-label" for="isPublic-@role.Id">Visible to volunteers</label>
-                        <div class="form-text">When unchecked, this role is hidden from volunteer-facing views.</div>
+                        <label class="form-check-label" for="isPublic-@role.Id">@Html.Terms("Visible to volunteers")</label>
+                        <div class="form-text">@Html.Terms("When unchecked, this role is hidden from volunteer-facing views.")</div>
                     </div>
                     <div class="mb-3">
                         <label class="form-label">Description</label>
@@ -273,8 +273,8 @@ else
                 <input type="checkbox" class="form-check-input" id="isPublic-new"
                        name="IsPublic" value="true" checked />
                 <input type="hidden" name="IsPublic" value="false" />
-                <label class="form-check-label" for="isPublic-new">Visible to volunteers</label>
-                <div class="form-text">When unchecked, this role is hidden from volunteer-facing views.</div>
+                <label class="form-check-label" for="isPublic-new">@Html.Terms("Visible to volunteers")</label>
+                <div class="form-text">@Html.Terms("When unchecked, this role is hidden from volunteer-facing views.")</div>
             </div>
             <div class="mt-2">
                 <label class="form-label">Description</label>

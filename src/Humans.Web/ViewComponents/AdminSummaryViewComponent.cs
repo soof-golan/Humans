@@ -1,4 +1,5 @@
 using System.Globalization;
+using Humans.Base.Extensions;
 using Humans.Base.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -21,6 +22,7 @@ public sealed class AdminSummaryViewComponent(
     public async Task<IViewComponentResult> InvokeAsync()
     {
         var tiles = tileContributors
+            .SwitchedOn(HttpContext)
             .SelectMany(c => c.Tiles())
             .Concat(PresenceTiles())
             .OrderBy(t => t.Weight)
@@ -53,7 +55,7 @@ public sealed class AdminSummaryViewComponent(
             }
 
             if (value is not null)
-                rendered.Add(new AdminSummaryTileViewModel(tile.Label, value));
+                rendered.Add(new AdminSummaryTileViewModel(HttpContext.Terms(tile.Label), value));
         }
 
         var firstName = HttpContext.User.Identity?.Name?.Split(' ').FirstOrDefault() ?? "";

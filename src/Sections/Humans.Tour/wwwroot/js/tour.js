@@ -57,6 +57,7 @@
         var particles = [];
         var COUNT = 45;
         var raf;
+        var spark = getComputedStyle(document.documentElement).getPropertyValue('--tour-spark').trim() || '#d79b41';
 
         function resize() {
             canvas.width = canvas.offsetWidth;
@@ -89,7 +90,8 @@
                 var breathe = 1 + 0.15 * Math.sin(tick * 0.018 + p.pulse);
                 ctx.beginPath();
                 ctx.arc(p.x * w, p.y * h, p.r, 0, Math.PI * 2);
-                ctx.fillStyle = 'rgba(215, 155, 65, ' + (p.opacity * breathe) + ')';
+                ctx.globalAlpha = p.opacity * breathe;
+                ctx.fillStyle = spark;
                 ctx.fill();
 
                 p.x += p.vx;

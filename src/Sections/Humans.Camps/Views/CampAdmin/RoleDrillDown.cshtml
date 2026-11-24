@@ -39,7 +39,7 @@
     <div class="card-body py-2">
         <div class="row align-items-center">
             <div class="col-md-3 small text-muted">Slot count</div>
-            <div class="col-md-3"><strong>@Model.SlotCount</strong> per camp</div>
+            <div class="col-md-3"><strong>@Model.SlotCount</strong> @Html.Terms("per camp")</div>
             <div class="col-md-3 small text-muted">Minimum required</div>
             <div class="col-md-3"><strong>@Model.MinimumRequired</strong></div>
         </div>
@@ -61,12 +61,12 @@
 
 <div class="card">
     <div class="card-header">
-        <i class="fa-solid fa-table-list me-2"></i>Roster (@Model.Camps.Count camp(s) for @Model.Event.EventName)
+        <i class="fa-solid fa-table-list me-2"></i>Roster (@Model.Camps.Count @Html.Terms("camp(s) for") @Model.Event.EventName)
     </div>
     @if (Model.Camps.Count == 0)
     {
         <div class="card-body">
-            <empty-state class="mb-0">No camps participate in @Model.Event.EventName.</empty-state>
+            <empty-state class="mb-0">@Html.Terms("No camps participate in") @Model.Event.EventName.</empty-state>
         </div>
     }
     else
@@ -87,7 +87,7 @@
             }
         </text>;
         var rosterTable = TableModel.For(Model.Camps)
-            .Link("Barrio", r => r.CampName, r => Url.Action("Details", "Camp", new { slug = r.CampSlug }))
+            .Link(Html.Terms("Barrio"), r => r.CampName, r => Url.Action("Details", "Camp", new { slug = r.CampSlug }))
             .Template("Assignees", assigneesCell)
             .Build();
         <partial name="_Table" model="rosterTable" />

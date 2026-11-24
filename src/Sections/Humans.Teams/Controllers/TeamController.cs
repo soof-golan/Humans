@@ -561,11 +561,15 @@ internal sealed class TeamController(
             return NotFound();
         }
 
+        // The form saves what it shows, so it shows the stored text: a system team's name and description read
+        // through the deployment's terminology everywhere else.
+        var stored = (await teamService.GetTeamSnapshotsAsync(cancellationToken)).GetValueOrDefault(id)?.Team ?? team;
+
         var viewModel = new EditTeamViewModel
         {
             Id = team.Id,
-            Name = team.Name,
-            Description = team.Description,
+            Name = stored.Name,
+            Description = stored.Description,
             GoogleGroupPrefix = team.GoogleGroupPrefix,
             GoogleGroupEmail = team.GoogleGroupEmail,
             Slug = team.Slug,

@@ -70,6 +70,9 @@ namespace Humans.Settings.Data.Migrations
                     b.Property<int>("StrikeEndOffset")
                         .HasColumnType("integer");
 
+                    b.Property<string>("SwitchedOffSections")
+                        .HasColumnType("jsonb");
+
                     b.Property<string>("TimeZoneId")
                         .IsRequired()
                         .HasMaxLength(100)

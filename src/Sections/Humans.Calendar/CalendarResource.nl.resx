@@ -159,7 +159,7 @@
     <value>Deze reeks bevat gewijzigde herhalingen. Behoud het type (hele dag of met tijd) of maak een nieuwe reeks aan.</value>
   </data>
   <data name="Calendar_IcalFeedTitle" xml:space="preserve"><value>iCal-feed</value></data>
-  <data name="Calendar_IcalFeedHelp" xml:space="preserve"><value>Abonneer je in je agenda-app op je diensten en opgeslagen evenementen:</value></data>
+  <data name="Calendar_IcalFeedHelp" xml:space="preserve"><value>Abonneer je in je agenda-app op je diensten en opgeslagen {term:guide-entry|other}:</value></data>
   <data name="Calendar_IcalCopy" xml:space="preserve"><value>Kopiëren</value></data>
   <data name="Calendar_IcalRegenerateConfirm" xml:space="preserve"><value>Hierdoor wordt de huidige URL ongeldig. Doorgaan?</value></data>
   <data name="Calendar_IcalRegenerate" xml:space="preserve"><value>URL opnieuw genereren</value></data>

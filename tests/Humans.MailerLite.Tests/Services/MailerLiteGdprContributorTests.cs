@@ -50,7 +50,24 @@ public class MailerLiteGdprContributorTests
     }
 
     private Task EraseAsync() =>
-        new MailerLiteGdprContributor(_mailerLite, _users).EraseForUserAsync(_userId, Ct);
+        EraseAsync(apiKey: "key");
+
+    private Task EraseAsync(string apiKey) =>
+        new MailerLiteGdprContributor(
+            _mailerLite, _users,
+            Microsoft.Extensions.Options.Options.Create(new MailerLiteOptions { ApiKey = apiKey }))
+            .EraseForUserAsync(_userId, Ct);
+
+    /// <summary>Without it, a deployment that has no MailerLite account could never finish an account deletion.</summary>
+    [HumansFact]
+    public async Task WithNoApiKey_ErasureCallsNothing()
+    {
+        Emails("a@example.org", "a@example.org");
+
+        await EraseAsync(apiKey: "");
+
+        await _mailerLite.DidNotReceiveWithAnyArgs().DeleteSubscriberAsync(default!, default);
+    }
 
     [HumansFact]
     public async Task EraseForUserAsync_ArchivedId_DoesNotDeleteTheLivingSurvivorsSubscriptions()
@@ -180,7 +197,9 @@ public class MailerLiteGdprContributorTests
                 await cancellation.CancelAsync();
             });
 
-        var contributor = new MailerLiteGdprContributor(_mailerLite, _users);
+        var contributor = new MailerLiteGdprContributor(
+            _mailerLite, _users,
+            Microsoft.Extensions.Options.Options.Create(new MailerLiteOptions { ApiKey = "key" }));
 
         var action = () => contributor.EraseForUserAsync(_userId, cancellation.Token);
         await action.Should().ThrowAsync<OperationCanceledException>();
@@ -195,7 +214,9 @@ public class MailerLiteGdprContributorTests
     {
         using var cancellation = new CancellationTokenSource();
         await cancellation.CancelAsync();
-        var contributor = new MailerLiteGdprContributor(_mailerLite, _users);
+        var contributor = new MailerLiteGdprContributor(
+            _mailerLite, _users,
+            Microsoft.Extensions.Options.Options.Create(new MailerLiteOptions { ApiKey = "key" }));
         _users.GetRawUserInfoAsync(_userId, Arg.Any<CancellationToken>())
             .Returns(new ValueTask<UserInfo?>(Task.FromCanceled<UserInfo?>(cancellation.Token)));
 

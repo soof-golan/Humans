@@ -294,10 +294,10 @@
     <value>El plano de la ciudad y la ubicación.</value>
   </data>
   <data name="LinkPreview_Events_Title" xml:space="preserve">
-    <value>Eventos</value>
+    <value>{Term:guide-entry|other}</value>
   </data>
   <data name="LinkPreview_Events_Description" xml:space="preserve">
-    <value>Eventos de Nobodies: qué hay y quién va.</value>
+    <value>{Term:guide-entry|other} de Nobodies: qué hay y quién va.</value>
   </data>
   <data name="LinkPreview_Expenses_Title" xml:space="preserve">
     <value>Gastos</value>
@@ -872,6 +872,12 @@
   </data>
   <data name="GoogleSync_Details" xml:space="preserve">
     <value>Detalles</value>
+  </data>
+  <data name="Nav_Wiki" xml:space="preserve">
+    <value>Wiki</value>
+  </data>
+  <data name="Nav_Map" xml:space="preserve">
+    <value>Mapa</value>
   </data>
   <data name="Nav_City" xml:space="preserve">
     <value>Mapa</value>
@@ -1475,7 +1481,7 @@
     <value>Barrios</value>
   </data>
   <data name="Settings_TabEventGuide" xml:space="preserve">
-    <value>Guía de eventos</value>
+    <value>Guía de {term:guide-entry|other}</value>
   </data>
   <data name="Settings_TabShifts" xml:space="preserve">
     <value>Turnos</value>
@@ -1507,4 +1513,11 @@
   <data name="Todo_Medical_Title" xml:space="preserve"><value>¿Algo de tu salud que deban saber los coordinadores?</value></data>
   <data name="Todo_Medical_Pending" xml:space="preserve"><value>Opcional. Solo lo veis tú y los No-Info Admins.</value></data>
   <data name="Nav_Roles" xml:space="preserve"><value>Roles</value></data>
+  <data name="Nav_Events" xml:space="preserve"><value>{Term:guide-entry|other}</value></data>
+  <data name="Nav_Events_Browse" xml:space="preserve"><value>Explorar {term:guide-entry|other}</value></data>
+  <data name="Nav_Events_MySubmissions" xml:space="preserve"><value>Mis propuestas</value></data>
+  <data name="Nav_Events_MySchedule" xml:space="preserve"><value>Mi agenda</value></data>
+  <data name="ProfileEdit_TierColaborador" xml:space="preserve"><value>Colaborador</value></data>
+  <data name="ProfileEdit_TierAsociado" xml:space="preserve"><value>Asociado</value></data>
+  <data name="Settings_TabTerminology" xml:space="preserve"><value>Terminología</value></data>
 </root>

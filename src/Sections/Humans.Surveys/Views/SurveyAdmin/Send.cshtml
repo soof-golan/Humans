@@ -9,14 +9,14 @@
     string FormatInstant(Instant? instant) =>
         instant is null ? "—" : instant.Value.ToDateTime(orgZone);
 
-    static string AudienceLabel(SurveyAudienceType audience) => audience switch
+    string AudienceLabel(SurveyAudienceType audience) => audience switch
     {
         SurveyAudienceType.Team => "Team",
         SurveyAudienceType.AllActiveMembers => "All active humans",
         SurveyAudienceType.TicketHolders => "Current ticket holders",
         SurveyAudienceType.ShiftParticipants => "Humans with shifts",
         SurveyAudienceType.LoggedInSince => "Humans logged in since a date",
-        SurveyAudienceType.Asociados => "All active Asociados",
+        SurveyAudienceType.Asociados => Html.Terms("All active Asociados"),
         _ => audience.ToString(),
     };
 }
@@ -73,7 +73,7 @@
             <p class="text-muted">The survey must be <strong>Open</strong> before invitations can be sent.</p>
             @if (Model.Status == SurveyStatus.Closed && Model.IsAsociadoVote)
             {
-                <p class="text-muted mb-0">A closed Asociado vote cannot be reopened.</p>
+                <p class="text-muted mb-0">@Html.Terms("A closed Asociado vote cannot be reopened.")</p>
             }
             else if (Model.CanManage && Model.AudienceType is not null && Model.NewRecipientCount > 0)
             {
@@ -82,7 +82,7 @@
                     <input type="hidden" name="continueToSend" value="true" />
                     <button type="submit" class="btn btn-success"
                             data-confirm="@(Model.IsAsociadoVote
-                                ? "Open this binding Asociado vote? Once opened, its definition and audience cannot be edited; once closed, it cannot be reopened."
+                                ? Html.Terms("Open this binding Asociado vote? Once opened, its definition and audience cannot be edited; once closed, it cannot be reopened.")
                                 : "Open this survey so it can receive responses?")">
                         Open survey
                     </button>

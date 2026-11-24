@@ -14,6 +14,46 @@
         <button type="submit" class="btn btn-outline-primary">Save timezone</button>
     </div>
 </form>
+<form method="post" asp-controller="SettingsAdmin" asp-action="Wiki" class="row g-2 align-items-end mb-4">
+    @Html.AntiForgeryToken()
+    <div class="col-md-6">
+        <label for="wikiUrl" class="form-label">Wiki link, shown in the top menu (leave empty to hide it)</label>
+        <input id="wikiUrl" name="wikiUrl" type="url" value="@Model.WikiUrl" class="form-control" placeholder="https://wiki.example.org" />
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-outline-primary">Save wiki link</button>
+    </div>
+</form>
+<form method="post" asp-controller="SettingsAdmin" asp-action="PrivacyPolicy" class="row g-2 align-items-end mb-4">
+    @Html.AntiForgeryToken()
+    <div class="col-md-6">
+        <label for="privacyPolicyUrl" class="form-label">Your organisation's privacy policy (leave empty to show the built-in policy page). Every privacy-policy link on the site then goes there.</label>
+        <input id="privacyPolicyUrl" name="privacyPolicyUrl" type="url" value="@Model.PrivacyPolicyUrl" class="form-control" placeholder="https://example.org/privacy" />
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-outline-primary">Save privacy policy link</button>
+    </div>
+</form>
+<form method="post" asp-controller="SettingsAdmin" asp-action="Map" class="row g-2 align-items-end mb-4">
+    @Html.AntiForgeryToken()
+    <div class="col-md-6">
+        <label for="mapEmbedUrl" class="form-label">Map shown inside Humans (leave empty to hide it). While set, it replaces the built-in City Planning map.</label>
+        <input id="mapEmbedUrl" name="mapEmbedUrl" type="url" value="@Model.MapEmbedUrl" class="form-control" placeholder="https://map.example.org" />
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-outline-primary">Save map address</button>
+    </div>
+</form>
+<form method="post" asp-controller="SettingsAdmin" asp-action="MapSignIn" class="row g-2 align-items-end mb-4">
+    @Html.AntiForgeryToken()
+    <div class="col-md-6">
+        <label for="mapSignInUrl" class="form-label">Map sign-in address (optional). Opening the map sends the browser through it once per session, so the embedded map is signed in without a click. It is called with <code>?return_to=</code> this site's <code>/Map</code> page.</label>
+        <input id="mapSignInUrl" name="mapSignInUrl" type="url" value="@Model.MapSignInUrl" class="form-control" placeholder="https://api.map.example.org/auth/ensure" />
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-outline-primary">Save sign-in address</button>
+    </div>
+</form>
 <div class="d-flex align-items-center justify-content-between mb-2">
     <h5 class="mb-0">Events</h5>
     <a class="btn btn-sm btn-outline-primary" href="/Settings?event=new#event">

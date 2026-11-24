@@ -38,7 +38,8 @@ public sealed class Section :
     ISectionHelp,
     ISectionNav,
     ISectionPolicies,
-    ISectionSettings
+    ISectionSettings,
+    Humans.Settings.Contracts.IReplacedByExternalMap
 {
     IEnumerable<CampPart> ICampPart.Parts() => [new(typeof(CampPlacementPhaseViewComponent))];
 

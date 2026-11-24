@@ -89,6 +89,7 @@ builder.Services.AddSingleton<GateLoginThrottle>();
 builder.Services.AddSingleton<LoginMethodCounter>();
 var shellChrome = new Humans.Web.ShellChrome();
 builder.Services.AddSingleton<ISectionChrome>(shellChrome);
+builder.Services.AddSingleton<Humans.Base.Hosting.SectionRoutes>();
 
 builder.Services.ConfigureHttpJsonOptions(options =>
 {
@@ -422,6 +423,15 @@ builder.Services.AddSession(options =>
 
 builder.Services.AddLocalization();
 
+// Branding:Terminology swaps the stock vocabulary for the deployment's own words (Terminology/{name}.json).
+if (builder.Services.AddTerminology(builder.Configuration, builder.Environment.ContentRootPath) is { } terminologyProblem)
+{
+    Log.Warning("{TerminologyProblem}", terminologyProblem);
+}
+
+// Its "paths": the deployment's own first path segments, a map over the unchanged routes.
+builder.Services.AddDeploymentPaths();
+
 // BarriosPublic: nobodies.team + localhost dev for /api/barrios. EventsApi: open for PWA /api/events.
 builder.Services.AddCors(options =>
 {
@@ -448,6 +458,7 @@ var mvcBuilder = builder.Services.AddControllersWithViews(options =>
     {
         // Name-gate runs before the membership gate: a fresh OAuth or imported account with a blank BurnerName goes
         // to the name form before MembershipRequiredFilter routes it by state.
+        options.Filters.Add<Humans.Web.Filters.SectionSwitchFilter>();
         options.Filters.Add<NameRequiredFilter>();
         options.Filters.Add<MembershipRequiredFilter>();
         options.Filters.Add<Humans.Web.Filters.AuthorizationPillFilter>();
@@ -683,11 +694,14 @@ app.Use(async (context, next) =>
     context.Response.Headers.XFrameOptions = "DENY";
     context.Response.Headers.XContentTypeOptions = "nosniff";
     context.Response.Headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
-    context.Response.Headers["Permissions-Policy"] = "geolocation=(), microphone=(), camera=(self)";
+    context.Response.Headers["Permissions-Policy"] = FrameOrigins.PermissionsPolicy(context.RequestServices);
     await next();
 });
 
 app.UseMiddleware<CspNonceMiddleware>();
+
+// Before routing: /Kieze/… reaches the routes as /Barrios/….
+app.UseMiddleware<Humans.Web.Hosting.DeploymentPathMiddleware>();
 
 app.UseRouting();
 

@@ -46,6 +46,13 @@ public class HomeController(
     [AllowAnonymous]
     public IActionResult Privacy()
     {
+        // An organisation with its own policy sets its address, and every link to this page lands there instead.
+        if (HttpContext.RequestServices?.GetService(typeof(Humans.Settings.Contracts.IPrivacyPolicyLink))
+            is Humans.Settings.Contracts.IPrivacyPolicyLink { Url: { } ownPolicy })
+        {
+            return Redirect(ownPolicy);
+        }
+
         ViewData["DpoEmail"] = configuration.GetOptionalSetting(
             configRegistry, "Email:DpoAddress", "Email", importance: ConfigurationImportance.Recommended);
         return View();

@@ -67,7 +67,7 @@
     <value>Je e-mailadres blijft privé.</value>
   </data>
   <data name="Camps_ContactLoginDetailOpenSeason" xml:space="preserve">
-    <value>Als je inlogt, kun je vastleggen dat je bij dit kamp hoort en zien welke evenementen het organiseert. Je e-mailadres blijft privé.</value>
+    <value>Als je inlogt, kun je vastleggen dat je bij dit kamp hoort en zien welke {term:guide-entry|other} het organiseert. Je e-mailadres blijft privé.</value>
   </data>
   <data name="Camps_Contact_Title" xml:space="preserve">
     <value>Contact opnemen met {0}</value>
@@ -309,7 +309,7 @@
   <data name="Camps_Flash_RequestAlreadyActive" xml:space="preserve"><value>Je bent al een actief lid van dit kamp.</value></data>
   <data name="Camps_Flash_RequestAlreadyPending" xml:space="preserve"><value>Je hebt al een verzoek in afwachting voor dit kamp.</value></data>
   <data name="Camps_Details_EditAndAssignRoles" xml:space="preserve"><value>{0} bewerken / Rollen toewijzen</value></data>
-  <data name="Camps_Details_ManageEvents" xml:space="preserve"><value>Evenementen beheren</value></data>
+  <data name="Camps_Details_ManageEvents" xml:space="preserve"><value>{Term:guide-entry|other} beheren</value></data>
   <data name="Camps_Details_WithdrawSeasonConfirm" xml:space="preserve"><value>Weet je zeker dat je je uit dit seizoen wilt terugtrekken?</value></data>
   <data name="Camps_Details_WithdrawSeason" xml:space="preserve"><value>Seizoen intrekken</value></data>
   <data name="Camps_Details_MarkFullConfirm" xml:space="preserve"><value>Dit seizoen als vol markeren? Hiermee laat je bezoekers alleen weten dat jullie vol lijken — mensen kunnen nog steeds een verzoek indienen om lid te worden.</value></data>

@@ -79,4 +79,7 @@
   <data name="Settings_NoStrike" xml:space="preserve">
     <value>Keine Abbautage</value>
   </data>
+  <data name="Settings_MapOpenInNewTab" xml:space="preserve">
+    <value>In neuem Tab öffnen</value>
+  </data>
 </root>

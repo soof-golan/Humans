@@ -44,7 +44,124 @@ public sealed class ServiceTests
 
     private readonly CachingSettingsService _cache;
 
-    private Service BuildSut() => new(_repository, _auditLog, [_listenerOne, _listenerTwo], _cache, _clock,
+    private readonly Humans.Base.Interfaces.ISectionCatalog _sectionCatalog =
+        Substitute.For<Humans.Base.Interfaces.ISectionCatalog>();
+
+    private readonly ExternalLinks _links = new(
+        Substitute.For<Microsoft.Extensions.DependencyInjection.IServiceScopeFactory>(),
+        Microsoft.Extensions.Logging.Abstractions.NullLogger<ExternalLinks>.Instance);
+
+    [HumansTheory]
+    [Xunit.InlineData("http://map.example.org")]
+    [Xunit.InlineData("map.example.org")]
+    [Xunit.InlineData("javascript:alert(1)")]
+    public async Task SaveMapEmbedUrlAsync_RefusesAnythingButAnHttpsAddress(string url)
+    {
+        var result = await BuildSut().SaveMapEmbedUrlAsync(url, Actor, TestContext.Current.CancellationToken);
+
+        result.Succeeded.Should().BeFalse();
+        _links.MapEmbedUrl.Should().BeNull();
+        await _repository.DidNotReceiveWithAnyArgs().SetValueAsync(default!, default!, default);
+    }
+
+    [HumansFact]
+    public async Task SavePrivacyPolicyUrlAsync_StoresAnHttpsAddress_ThatThePolicyPageThenRedirectsTo()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var sut = BuildSut();
+        IPrivacyPolicyLink link = _links;
+        link.Url.Should().BeNull("the built-in page shows until one is set");
+
+        (await sut.SavePrivacyPolicyUrlAsync("example.org/privacy", Actor, ct)).Succeeded.Should().BeFalse();
+        link.Url.Should().BeNull();
+
+        (await sut.SavePrivacyPolicyUrlAsync("https://example.org/privacy", Actor, ct)).Succeeded.Should().BeTrue();
+        link.Url.Should().Be("https://example.org/privacy");
+
+        (await sut.SavePrivacyPolicyUrlAsync(" ", Actor, ct)).Succeeded.Should().BeTrue();
+        link.Url.Should().BeNull();
+    }
+
+    [HumansFact]
+    public async Task SaveMapSignInUrlAsync_StoresAnHttpsAddress_AndRefusesAnythingElse()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var sut = BuildSut();
+
+        (await sut.SaveMapSignInUrlAsync("http://api.map.example.org/auth/ensure", Actor, ct)).Succeeded.Should().BeFalse();
+        _links.MapSignInUrl.Should().BeNull();
+
+        (await sut.SaveMapSignInUrlAsync("https://api.map.example.org/auth/ensure", Actor, ct)).Succeeded.Should().BeTrue();
+        _links.MapSignInUrl.Should().Be("https://api.map.example.org/auth/ensure");
+        _links.MapEmbedUrl.Should().BeNull("the sign-in address is not the framed address");
+        await _repository.Received(1).SetValueAsync(
+            SettingKeys.MapSignInUrl, "https://api.map.example.org/auth/ensure", ct);
+
+        (await sut.SaveMapSignInUrlAsync("", Actor, ct)).Succeeded.Should().BeTrue();
+        _links.MapSignInUrl.Should().BeNull();
+    }
+
+    [HumansFact]
+    public async Task SaveMapEmbedUrlAsync_StoresTheAddress_AllowsItsFrame_AndAudits()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var sut = BuildSut();
+        var services = new Microsoft.Extensions.DependencyInjection.ServiceCollection();
+        Microsoft.Extensions.DependencyInjection.ServiceCollectionServiceExtensions.AddSingleton(services, _links);
+        using var provider =
+            Microsoft.Extensions.DependencyInjection.ServiceCollectionContainerBuilderExtensions.BuildServiceProvider(services);
+        var frames = (Humans.Base.Interfaces.ISectionFrameSources)new Section();
+        frames.FrameSources(provider).Should().BeEmpty("no map is set");
+
+        (await sut.SaveMapEmbedUrlAsync(" https://map.example.org/site ", Actor, ct)).Succeeded.Should().BeTrue();
+
+        _links.MapEmbedUrl.Should().Be("https://map.example.org/site");
+        _links.WikiUrl.Should().BeNull("the two addresses are separate");
+        frames.FrameSources(provider).Should().Equal("https://map.example.org/site");
+        await _repository.Received(1).SetValueAsync(SettingKeys.MapEmbedUrl, "https://map.example.org/site", ct);
+        await _auditLog.Received(1).LogAsync(
+            SettingsAuditActions.EventSettingsUpdated, AuditEntityTypes.MapEmbed, Guid.Empty,
+            "Map address set to https://map.example.org/site.",
+            Actor, Arg.Any<Guid?>(), Arg.Any<string?>());
+
+        (await sut.SaveMapEmbedUrlAsync("", Actor, ct)).Succeeded.Should().BeTrue();
+        _links.MapEmbedUrl.Should().BeNull("an empty address hides the page and its nav entry");
+        frames.FrameSources(provider).Should().BeEmpty();
+    }
+
+    [HumansTheory]
+    [Xunit.InlineData("http://wiki.example.org")]
+    [Xunit.InlineData("wiki.example.org")]
+    [Xunit.InlineData("javascript:alert(1)")]
+    public async Task SaveWikiUrlAsync_RefusesAnythingButAnHttpsAddress(string url)
+    {
+        var result = await BuildSut().SaveWikiUrlAsync(url, Actor, TestContext.Current.CancellationToken);
+
+        result.Succeeded.Should().BeFalse();
+        _links.WikiUrl.Should().BeNull();
+        await _repository.DidNotReceiveWithAnyArgs().SetValueAsync(default!, default!, default);
+    }
+
+    [HumansFact]
+    public async Task SaveWikiUrlAsync_StoresTheAddress_ShowsTheNavEntry_AndAudits()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var sut = BuildSut();
+
+        (await sut.SaveWikiUrlAsync(" https://wiki.example.org/start ", Actor, ct)).Succeeded.Should().BeTrue();
+
+        _links.WikiUrl.Should().Be("https://wiki.example.org/start");
+        await _repository.Received(1).SetValueAsync(SettingKeys.WikiUrl, "https://wiki.example.org/start", ct);
+        await _auditLog.Received(1).LogAsync(
+            SettingsAuditActions.EventSettingsUpdated, AuditEntityTypes.WikiLink, Guid.Empty,
+            Arg.Is<string>(d => d.Contains("https://wiki.example.org/start")),
+            Actor, Arg.Any<Guid?>(), Arg.Any<string?>());
+
+        (await sut.SaveWikiUrlAsync("", Actor, ct)).Succeeded.Should().BeTrue();
+        _links.WikiUrl.Should().BeNull("an empty address hides the nav entry");
+    }
+
+    private Service BuildSut() => new(_repository, _auditLog, _sectionCatalog, _links, [_listenerOne, _listenerTwo], _cache, _clock,
         Microsoft.Extensions.Logging.Abstractions.NullLogger<Service>.Instance);
 
     [HumansFact]
@@ -138,7 +255,7 @@ public sealed class ServiceTests
         var writeOptions = new DbContextOptionsBuilder<SettingsDbContext>(options)
             .AddInterceptors(new LostSettingsSaveAcknowledgement(failure, failedSave)).Options;
         var service = new Service(new Repository(new TestDbContextFactory<SettingsDbContext>(writeOptions)),
-            _auditLog, [_listenerOne, _listenerTwo], _cache, _clock,
+            _auditLog, _sectionCatalog, _links, [_listenerOne, _listenerTwo], _cache, _clock,
             Microsoft.Extensions.Logging.Abstractions.NullLogger<Service>.Instance);
         var draft = MakeDto(next.Id, EventSettingsStatus.Inactive) with
         { GateOpeningDate = next.GateOpeningDate, EventName = "Revised" };
@@ -534,6 +651,45 @@ public sealed class ServiceTests
 
         await _repository.Received(1).UpsertEventSettingsAsync(
             Arg.Is<EventSettings>(e => e.EarlyEntryStartOffset == -7), Now, Arg.Any<CancellationToken>());
+    }
+
+    [HumansFact]
+    public async Task SaveEventSettingsAsync_RefusesASectionThatCannotBeSwitchedOff()
+    {
+        _sectionCatalog.Sections.Returns([
+            new Humans.Base.Interfaces.SectionInfo("Cantina", IsActive: true) { CanBeSwitchedOff = true },
+            new Humans.Base.Interfaces.SectionInfo("Settings", IsActive: true),
+        ]);
+
+        var result = await BuildSut().SaveEventSettingsAsync(
+            MakeDto(Guid.NewGuid(), EventSettingsStatus.Inactive) with { SwitchedOffSections = ["Cantina", "Settings", "Typo"] },
+            Actor, TestContext.Current.CancellationToken);
+
+        result.Succeeded.Should().BeFalse();
+        result.ErrorMessage.Should().Be("These sections cannot be switched off: Settings, Typo.");
+        await _repository.DidNotReceive().UpsertEventSettingsAsync(
+            Arg.Any<EventSettings>(), Arg.Any<Instant>(), Arg.Any<CancellationToken>());
+    }
+
+    [HumansFact]
+    public async Task SaveEventSettingsAsync_StoresSwitchedOffSectionsAndAuditsThem()
+    {
+        _sectionCatalog.Sections.Returns([
+            new Humans.Base.Interfaces.SectionInfo("Cantina", IsActive: true) { CanBeSwitchedOff = true },
+        ]);
+        var id = Guid.NewGuid();
+
+        await BuildSut().SaveEventSettingsAsync(
+            MakeDto(id, EventSettingsStatus.Inactive) with { SwitchedOffSections = ["Cantina"] },
+            Actor, TestContext.Current.CancellationToken);
+
+        await _repository.Received(1).UpsertEventSettingsAsync(
+            Arg.Is<EventSettings>(e => e.SwitchedOffSections!.SequenceEqual(new[] { "Cantina" })),
+            Now, Arg.Any<CancellationToken>());
+        await _auditLog.Received(1).LogAsync(
+            SettingsAuditActions.EventSettingsUpdated, AuditEntityTypes.EventSettings, id,
+            Arg.Is<string>(d => d.Contains("sections switched off: Cantina")),
+            Actor, Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
     [HumansFact]

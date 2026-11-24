@@ -5,6 +5,9 @@ namespace Humans.Base.Interfaces;
 /// <summary>Well-known chrome slot names. A slot with nothing in it renders nothing.</summary>
 public static class ChromeSlots
 {
+    /// <summary>Left of the member top nav, between the brand and the links.</summary>
+    public const string HeaderBrand = "header-brand";
+
     /// <summary>Right of the member top nav, beside the language and login partials.</summary>
     public const string HeaderRight = "header-right";
 

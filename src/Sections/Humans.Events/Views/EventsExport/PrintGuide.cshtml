@@ -36,7 +36,7 @@
 
     @if (Model.DayGroups.Count == 0)
     {
-        <p>No approved events to display.</p>
+        <p>@Html.Terms("No approved {term:guide-entry|other} to display.")</p>
     }
 
     @foreach (var day in Model.DayGroups)
