@@ -1,12 +1,14 @@
 using System.Globalization;
 using System.Text;
 using Humans.Base.Extensions;
+using Humans.Base.Interfaces;
 using Humans.Agent.Models;
 using Humans.Agent.Services.Anthropic;
 
 namespace Humans.Agent.Services;
 
-internal sealed class AgentPromptAssembler : IAgentPromptAssembler
+// The deployment's terminology, so the helper names the organisation and its event as the app does.
+internal sealed class AgentPromptAssembler(ITerminology? terminology = null) : IAgentPromptAssembler
 {
     /// <summary>
     /// Rows beyond this render as "+N more", keeping the prompt bounded; the agent gets the rest through
@@ -41,7 +43,7 @@ internal sealed class AgentPromptAssembler : IAgentPromptAssembler
 
     public string BuildSystemPrompt(string preloadCorpus)
     {
-        return SystemPromptHeader + "\n\n" + preloadCorpus;
+        return (terminology?.Apply(SystemPromptHeader) ?? SystemPromptHeader) + "\n\n" + preloadCorpus;
     }
 
     public string BuildUserContextTail(AgentUserSnapshot snapshot)
