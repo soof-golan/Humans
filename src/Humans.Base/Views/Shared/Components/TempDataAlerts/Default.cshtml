@@ -2,7 +2,8 @@
 
 @foreach (var alert in Model)
 {
-    <div class="alert alert-@alert.CssClass alert-dismissible fade show" role="alert">
+    @* data-flash tells a palette script the outcome of the action that led here. *@
+    <div class="alert alert-@alert.CssClass alert-dismissible fade show" role="alert" data-flash="@alert.CssClass">
         @alert.Message
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="@Localizer["Common_Close"]"></button>
     </div>

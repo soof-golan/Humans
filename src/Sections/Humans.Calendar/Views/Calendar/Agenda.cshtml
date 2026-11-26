@@ -52,7 +52,8 @@
                 {
                     var localStart = o.OccurrenceStartUtc?.InZone(zone).LocalDateTime;
                     var isCommunityItem = o.IsCommunityContribution();
-                    <li class="mb-2">
+                    @* data-source is a palette hook (docs/features/global/deployment-palette.md). *@
+                    <li class="mb-2" data-source="@o.Source">
                         <span class="badge bg-light text-dark me-2">
                             @switch (o.TimeLabelFor(day, zone))
                             {

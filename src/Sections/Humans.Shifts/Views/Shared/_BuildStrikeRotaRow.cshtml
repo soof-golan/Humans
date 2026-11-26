@@ -5,9 +5,9 @@
     var isFull = item.RemainingSlots <= 0;
     var understaffed = item.ConfirmedCount < item.Shift.MinVolunteers;
 }
-<tr class="@(isFull ? "table-secondary" : "")">
-    <td>@es.GateOpeningDate.PlusDays(item.Shift.DayOffset).ToWeekdayDayMonth()</td>
-    <td style="min-width: 120px;">
+<tr class="@(isFull ? "table-secondary" : "")" data-blocks>
+    <td data-block="name">@es.GateOpeningDate.PlusDays(item.Shift.DayOffset).ToWeekdayDayMonth()</td>
+    <td style="min-width: 120px;" data-block="fill">
         @{
             var singleFillPercent = item.Shift.MaxVolunteers > 0 ? (int)Math.Round(100.0 * item.ConfirmedCount / item.Shift.MaxVolunteers) : 0;
             var singleFillColor = singleFillPercent >= 80 ? "bg-success" : singleFillPercent >= 40 ? "bg-warning" : "bg-danger";
@@ -19,7 +19,7 @@
             <span class="shift-fill-count text-nowrap @(understaffed ? "text-danger" : "")">@item.ConfirmedCount/@item.Shift.MaxVolunteers</span>
         </div>
     </td>
-    <td>
+    <td data-block="act">
         @if (Model.Interaction == ShiftSignupInteraction.InstantToggle)
         {
             @await Html.PartialAsync("_ShiftToggleButton", new ShiftToggleButtonModel
@@ -35,7 +35,7 @@
         {
             @if (Model.IsSignedUp)
             {
-                <span class="badge bg-info">@Localizer["Shifts_SignedUp"]</span>
+                <span class="badge bg-info" data-thread="bow" data-thread-key="shift:@item.Shift.Id" data-thread-state="@(Model.SignupStatus == SignupStatus.Pending ? "pending" : "done")">@Localizer["Shifts_SignedUp"]</span>
             }
             else if (isFull)
             {
@@ -49,7 +49,7 @@
     </td>
     @if (item.Signups.Count > 0)
     {
-        <td>
+        <td data-block="people">
             <div class="d-flex flex-wrap gap-1">
                 @foreach (var signup in item.Signups)
                 {

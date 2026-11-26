@@ -11,6 +11,11 @@ public class ThingsToDoViewModel
 
 public class TodoItem
 {
+    /// <summary>
+    /// The contributing entry's key, stable across visits and through the done state, which drops
+    /// the action URL. The view writes it out for a palette script to recognise the item by.
+    /// </summary>
+    public required string Key { get; set; }
     public required string Title { get; set; }
     public required string Description { get; set; }
     public required bool IsDone { get; set; }

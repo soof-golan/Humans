@@ -91,7 +91,8 @@ else
             else
             {
                 <button type="button" class="btn btn-sm btn-success js-open-confirm-signup"
-                        data-bs-toggle="modal" data-bs-target="#confirmSignup-@rotaGroup.Rota.Id">
+                        data-bs-toggle="modal" data-bs-target="#confirmSignup-@rotaGroup.Rota.Id"
+                        data-thread="bow" data-thread-key="rota:@rotaGroup.Rota.Id" data-thread-state="open">
                     @string.Format(Localizer["Shifts_SignUpForDates"].Value, rotaGroup.Rota.Period == RotaPeriod.Build ? SharedLocalizer["Shifts_SetUp"].Value.ToLowerInvariant() : SharedLocalizer["Shifts_Strike"].Value.ToLowerInvariant())
                 </button>
             }
@@ -313,13 +314,13 @@ else if (allDayShifts.All(s => s.RemainingSlots <= 0) && allDayShifts.Any(s => s
                     var userSignedUpDays = range.Count(x => Model.UserSignupShiftIds.Contains(x.Shift.Id));
                     var rangeStart = es.GateOpeningDate.PlusDays(range.First().Shift.DayOffset);
                     var rangeEnd = es.GateOpeningDate.PlusDays(range.Last().Shift.DayOffset);
-                    <tr class="@(allRangeFull ? "table-secondary" : "") shift-range-header" role="button" data-range="@rangeKey" style="cursor: pointer;">
-                        <td>
+                    <tr class="@(allRangeFull ? "table-secondary" : "") shift-range-header" role="button" data-range="@rangeKey" style="cursor: pointer;" data-blocks>
+                        <td data-block="name">
                             <i class="fa-solid fa-chevron-right fa-xs me-1 range-icon"></i>
                             @rangeStart.ToWeekdayDayMonth()–@rangeEnd.ToWeekdayDayMonth()
                             <small class="text-muted">(@range.Count @Localizer["Shifts_Days"])</small>
                         </td>
-                        <td style="min-width: 120px;">
+                        <td style="min-width: 120px;" data-block="fill">
                             @{
                                 var rangeFillPercent = totalMax > 0 ? (int)Math.Round(100.0 * totalConfirmed / totalMax) : 0;
                                 var rangeFillColor = rangeFillPercent >= 80 ? "bg-success" : rangeFillPercent >= 40 ? "bg-warning" : "bg-danger";
@@ -331,7 +332,7 @@ else if (allDayShifts.All(s => s.RemainingSlots <= 0) && allDayShifts.Any(s => s
                                 <span class="shift-fill-count text-nowrap @(anyUnderstaffed ? "text-danger" : "")">@totalConfirmed/@totalMax</span>
                             </div>
                         </td>
-                        <td>
+                        <td data-block="act">
                             @if (userSignedUpDays == range.Count)
                             {
                                 <span class="badge bg-info">@string.Format(Localizer["Shifts_SignedUpAllDays"].Value, range.Count)</span>
@@ -349,15 +350,15 @@ else if (allDayShifts.All(s => s.RemainingSlots <= 0) && allDayShifts.Any(s => s
                                 <span class="badge bg-warning text-dark">@string.Format((daysNeedingHelp == 1 ? Localizer["Shifts_DayNeedsHelp"] : Localizer["Shifts_DaysNeedHelp"]).Value, daysNeedingHelp)</span>
                             }
                         </td>
-                        <td><small class="text-muted fst-italic">@Localizer["Shifts_ClickToExpand"]</small></td>
+                        <td data-block="note"><small class="text-muted fst-italic">@Localizer["Shifts_ClickToExpand"]</small></td>
                     </tr>
                     @foreach (var item in range)
                     {
                         var isFull = item.RemainingSlots <= 0;
                         var understaffed = item.ConfirmedCount < item.Shift.MinVolunteers;
-                        <tr class="d-none range-detail-@rangeKey @(isFull ? "table-secondary" : "")">
-                            <td class="ps-4">@es.GateOpeningDate.PlusDays(item.Shift.DayOffset).ToWeekdayDayMonth()</td>
-                            <td style="min-width: 120px;">
+                        <tr class="d-none range-detail-@rangeKey @(isFull ? "table-secondary" : "")" data-blocks>
+                            <td class="ps-4" data-block="name">@es.GateOpeningDate.PlusDays(item.Shift.DayOffset).ToWeekdayDayMonth()</td>
+                            <td style="min-width: 120px;" data-block="fill">
                                 @{
                                     var dayFillPercent = item.Shift.MaxVolunteers > 0 ? (int)Math.Round(100.0 * item.ConfirmedCount / item.Shift.MaxVolunteers) : 0;
                                     var dayFillColor = dayFillPercent >= 80 ? "bg-success" : dayFillPercent >= 40 ? "bg-warning" : "bg-danger";
@@ -369,10 +370,10 @@ else if (allDayShifts.All(s => s.RemainingSlots <= 0) && allDayShifts.Any(s => s
                                     <span class="shift-fill-count text-nowrap @(understaffed ? "text-danger" : "")">@item.ConfirmedCount/@item.Shift.MaxVolunteers</span>
                                 </div>
                             </td>
-                            <td>
+                            <td data-block="act">
                                 @if (Model.UserSignupShiftIds.Contains(item.Shift.Id))
                                 {
-                                    <span class="badge bg-info">@Localizer["Shifts_SignedUp"]</span>
+                                    <span class="badge bg-info" data-thread="bow" data-thread-key="shift:@item.Shift.Id" data-thread-state="@(Model.UserSignupStatuses.GetValueOrDefault(item.Shift.Id) == SignupStatus.Pending ? "pending" : "done")">@Localizer["Shifts_SignedUp"]</span>
                                 }
                                 else if (isFull)
                                 {
@@ -385,7 +386,7 @@ else if (allDayShifts.All(s => s.RemainingSlots <= 0) && allDayShifts.Any(s => s
                             </td>
                             @if (item.Signups.Count > 0)
                             {
-                                <td>
+                                <td data-block="people">
                                     <div class="d-flex flex-wrap gap-1">
                                         @foreach (var signup in item.Signups)
                                         {
@@ -402,8 +403,8 @@ else if (allDayShifts.All(s => s.RemainingSlots <= 0) && allDayShifts.Any(s => s
                         </tr>
                         @if (!string.IsNullOrEmpty(item.Shift.Description))
                         {
-                            <tr class="d-none range-detail-@rangeKey @(isFull ? "table-secondary" : "")">
-                                <td colspan="4" class="shift-description pt-0 pb-1 border-0">
+                            <tr class="d-none range-detail-@rangeKey @(isFull ? "table-secondary" : "")" data-blocks>
+                                <td colspan="4" class="shift-description pt-0 pb-1 border-0" data-block="note">
                                     @Html.SanitizedMarkdown(item.Shift.Description)
                                 </td>
                             </tr>
@@ -415,9 +416,9 @@ else if (allDayShifts.All(s => s.RemainingSlots <= 0) && allDayShifts.Any(s => s
                     var item = range[0];
                     var isFull = item.RemainingSlots <= 0;
                     var understaffed = item.ConfirmedCount < item.Shift.MinVolunteers;
-                    <tr class="@(isFull ? "table-secondary" : "")">
-                        <td>@es.GateOpeningDate.PlusDays(item.Shift.DayOffset).ToWeekdayDayMonth()</td>
-                        <td style="min-width: 120px;">
+                    <tr class="@(isFull ? "table-secondary" : "")" data-blocks>
+                        <td data-block="name">@es.GateOpeningDate.PlusDays(item.Shift.DayOffset).ToWeekdayDayMonth()</td>
+                        <td style="min-width: 120px;" data-block="fill">
                             @{
                                 var singleFillPercent = item.Shift.MaxVolunteers > 0 ? (int)Math.Round(100.0 * item.ConfirmedCount / item.Shift.MaxVolunteers) : 0;
                                 var singleFillColor = singleFillPercent >= 80 ? "bg-success" : singleFillPercent >= 40 ? "bg-warning" : "bg-danger";
@@ -429,10 +430,10 @@ else if (allDayShifts.All(s => s.RemainingSlots <= 0) && allDayShifts.Any(s => s
                                 <span class="shift-fill-count text-nowrap @(understaffed ? "text-danger" : "")">@item.ConfirmedCount/@item.Shift.MaxVolunteers</span>
                             </div>
                         </td>
-                        <td>
+                        <td data-block="act">
                             @if (Model.UserSignupShiftIds.Contains(item.Shift.Id))
                             {
-                                <span class="badge bg-info">@Localizer["Shifts_SignedUp"]</span>
+                                <span class="badge bg-info" data-thread="bow" data-thread-key="shift:@item.Shift.Id" data-thread-state="@(Model.UserSignupStatuses.GetValueOrDefault(item.Shift.Id) == SignupStatus.Pending ? "pending" : "done")">@Localizer["Shifts_SignedUp"]</span>
                             }
                             else if (isFull)
                             {
@@ -445,7 +446,7 @@ else if (allDayShifts.All(s => s.RemainingSlots <= 0) && allDayShifts.Any(s => s
                         </td>
                         @if (item.Signups.Count > 0)
                         {
-                            <td>
+                            <td data-block="people">
                                 <div class="d-flex flex-wrap gap-1">
                                     @foreach (var signup in item.Signups)
                                     {
@@ -462,8 +463,8 @@ else if (allDayShifts.All(s => s.RemainingSlots <= 0) && allDayShifts.Any(s => s
                     </tr>
                     @if (!string.IsNullOrEmpty(item.Shift.Description))
                     {
-                        <tr class="@(isFull ? "table-secondary" : "")">
-                            <td colspan="4" class="shift-description pt-0 pb-1 border-0">
+                        <tr class="@(isFull ? "table-secondary" : "")" data-blocks>
+                            <td colspan="4" class="shift-description pt-0 pb-1 border-0" data-block="note">
                                 @Html.SanitizedMarkdown(item.Shift.Description)
                             </td>
                         </tr>

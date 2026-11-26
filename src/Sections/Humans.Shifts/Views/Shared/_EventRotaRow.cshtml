@@ -8,13 +8,13 @@
     var isFull = item.RemainingSlots <= 0;
     var understaffed = item.ConfirmedCount < shift.MinVolunteers;
 }
-<tr class="@(isFull ? "table-secondary" : "")">
-    <td>@(shift.IsAllDay ? Localizer["Shifts_AllDay"].Value : $"{shift.StartTime.ToTime()}–{shift.StartTime.PlusMinutes((int)(shift.DurationHours * 60)).ToTime()}")</td>
-    <td><status-badge value="@item.Period" text="@ShiftDisplayItem.PeriodLabel(item.Period, SharedLocalizer)" /></td>
-    <td>@es.GateOpeningDate.PlusDays(shift.DayOffset).ToWeekdayDayMonth()</td>
-    <td>@item.AbsoluteStart.ToTime(tz)</td>
-    <td>@(shift.IsAllDay ? Localizer["Shifts_FullDay"].Value : $"{shift.DurationHours}h")</td>
-    <td style="min-width: 130px;">
+<tr class="@(isFull ? "table-secondary" : "")" data-blocks>
+    <td data-block="name">@(shift.IsAllDay ? Localizer["Shifts_AllDay"].Value : $"{shift.StartTime.ToTime()}–{shift.StartTime.PlusMinutes((int)(shift.DurationHours * 60)).ToTime()}")</td>
+    <td data-block="eyebrow"><status-badge value="@item.Period" text="@ShiftDisplayItem.PeriodLabel(item.Period, SharedLocalizer)" /></td>
+    <td data-block="meta">@es.GateOpeningDate.PlusDays(shift.DayOffset).ToWeekdayDayMonth()</td>
+    <td data-block="meta">@item.AbsoluteStart.ToTime(tz)</td>
+    <td data-block="meta">@(shift.IsAllDay ? Localizer["Shifts_FullDay"].Value : $"{shift.DurationHours}h")</td>
+    <td style="min-width: 130px;" data-block="fill">
         @{
             var fillPercent = shift.MaxVolunteers > 0 ? (int)Math.Round(100.0 * item.ConfirmedCount / shift.MaxVolunteers) : 0;
             var fillColor = fillPercent >= 80 ? "bg-success" : fillPercent >= 40 ? "bg-warning" : "bg-danger";
@@ -28,7 +28,7 @@
     </td>
     @if (item.Signups.Count > 0)
     {
-        <td>
+        <td data-block="people">
             <div class="d-flex flex-wrap gap-1">
                 @foreach (var signup in item.Signups)
                 {
@@ -42,7 +42,7 @@
     {
         <td></td>
     }
-    <td>
+    <td data-block="act">
         @if (Model.Interaction == ShiftSignupInteraction.InstantToggle)
         {
             @await Html.PartialAsync("_ShiftToggleButton", new ShiftToggleButtonModel
@@ -59,7 +59,7 @@
             @if (Model.IsSignedUp)
             {
                 var status = Model.SignupStatus;
-                <span class="badge bg-info">@status</span>
+                <span class="badge bg-info" data-thread="bow" data-thread-key="shift:@shift.Id" data-thread-state="@(status == SignupStatus.Pending ? "pending" : "done")">@status</span>
             }
             else if (isFull)
             {
@@ -87,7 +87,7 @@
                     @foreach (var p in Model.FilterPeriods) { <input type="hidden" name="periods" value="@p" /> }
                     @foreach (var tagId in Model.FilterTagIds) { <input type="hidden" name="tags" value="@tagId" /> }
                     @if (!string.IsNullOrEmpty(Model.Sort)) { <input type="hidden" name="sort" value="@Model.Sort" /> }
-                    <button type="submit" class="btn btn-sm btn-success">@Localizer["Shifts_SignUpButton"]</button>
+                    <button type="submit" class="btn btn-sm btn-success" data-thread="bow" data-thread-key="shift:@shift.Id" data-thread-state="open">@Localizer["Shifts_SignUpButton"]</button>
                 </form>
             }
         }
@@ -95,8 +95,8 @@
 </tr>
 @if (!string.IsNullOrEmpty(shift.Description))
 {
-    <tr class="@(isFull ? "table-secondary" : "")">
-        <td colspan="8" class="shift-description pt-0 pb-1 border-0">
+    <tr class="@(isFull ? "table-secondary" : "")" data-blocks>
+        <td colspan="8" class="shift-description pt-0 pb-1 border-0" data-block="note">
             @Html.SanitizedMarkdown(shift.Description)
         </td>
     </tr>

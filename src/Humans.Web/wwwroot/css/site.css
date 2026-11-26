@@ -94,12 +94,14 @@ html { scrollbar-gutter: stable; }
 }
 
 /* --- Base --- */
+/* No sideways scroll. clip, where supported, keeps the body from becoming a scroll container of its
+   own, so the window does the scrolling and a sticky element sticks to it. hidden is the fallback. */
 html, body {
     overflow-x: hidden;
+    overflow-x: clip;
 }
 
 body {
-    overflow-y: auto;
     font-family: var(--h-font-body);
     color: var(--h-text);
     background-color: var(--h-bg);
