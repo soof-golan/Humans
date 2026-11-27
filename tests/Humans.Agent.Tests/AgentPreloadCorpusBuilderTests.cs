@@ -160,14 +160,25 @@ public class AgentPreloadCorpusBuilderTests
             .Should().Contain("Fresh community").And.NotContain("Old community");
     }
 
-    private static IAgentPreloadCorpusBuilder MakeBuilder(IReadOnlyList<string>? communityFiles = null, IGuideContentSource? source = null)
+    [HumansFact]
+    public async Task Build_HeadingNamesConfiguredOrganisation()
+    {
+        var builder = MakeBuilder(terminology: new RenamingTerminology());
+
+        var text = await builder.BuildAsync(Xunit.TestContext.Current.CancellationToken);
+
+        text.Should().StartWith("# Kiez Burn e.V. — System Knowledge");
+    }
+
+    private static IAgentPreloadCorpusBuilder MakeBuilder(
+        IReadOnlyList<string>? communityFiles = null, IGuideContentSource? source = null, ITerminology? terminology = null)
     {
         var cache = new MemoryCache(new MemoryCacheOptions());
         source ??= new StubSource { CommunityFiles = communityFiles ?? [] };
         var reader = new AgentSectionDocReader(
             source, cache, NullLogger<AgentSectionDocReader>.Instance);
         var community = new CommunityFaqReader(source, cache, NullLogger<CommunityFaqReader>.Instance);
-        return new AgentPreloadCorpusBuilder(reader, community, cache, new StubAugmentor());
+        return new AgentPreloadCorpusBuilder(reader, community, cache, new StubAugmentor(), terminology);
     }
 
     /// <summary>

@@ -20,6 +20,7 @@ Section-doc, feature-spec and Community FAQ readers log expected GitHub API/tran
 
 - **Turn** — one question + one streamed assistant response (may include tool calls). A turn ends in an answer or in one of the outcomes in `AgentTurnOutcome`.
 - **Preload corpus** — cacheable markdown prefix containing the section *index* (one line per section: key + tagline), help glossaries, access matrix, and route map. Section invariant bodies are NOT preloaded; the model fetches them on demand via the `fetch_section_doc` tool. Help glossaries are keyed by help-widget page, so the corpus regroups them under the `fetch_section_doc` key that covers each one — the model treats any heading it sees here as a tool argument.
+- **The helper names the deployment, not Nobodies.** The system prompt header, the corpus heading and intro, and the `fetch_community_faq` description are written with Nobodies' stock names. They pass through `ITerminology` in English whatever the caller's culture (a startup warm-up has none and would cache the stock names), and the header's event name is the active event's `EventName` (stock "Elsewhere" while none is active). The docs and the Community FAQ it fetches are separate content: `Guide:*` and `CommunityFaq:*` point them at a deployment's own repositories.
 - **One preload** — the index lists every key in `AgentSectionKeys.All`. Section bodies are fetched through tool calls, so the index is one tagline per section and stays far under Anthropic ITPM caps.
 
 ## Data Model

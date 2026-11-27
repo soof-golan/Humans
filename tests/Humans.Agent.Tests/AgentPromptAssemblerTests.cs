@@ -189,6 +189,60 @@ public class AgentPromptAssemblerTests
         tail.Should().Contain("+2 more");
     }
 
+    [HumansFact]
+    public void BuildSystemPrompt_WithOrganisationConfigured_NamesIt()
+    {
+        var assembler = new AgentPromptAssembler(new RenamingTerminology(), new ActiveEventSettings("BurnHalla 2027"));
+
+        var prompt = assembler.BuildSystemPrompt("corpus");
+
+        prompt.Should().Contain("You are the Kiez Burn e.V. in-app helper")
+            .And.Contain("its BurnHalla 2027 event")
+            .And.NotContain("Nobodies").And.NotContain("Elsewhere");
+    }
+
+    [HumansFact]
+    public void BuildSystemPrompt_WithNothingConfigured_KeepsStockWording()
+    {
+        var prompt = new AgentPromptAssembler().BuildSystemPrompt("corpus");
+
+        prompt.Should().Contain("You are the Nobodies Collective in-app helper")
+            .And.Contain("and its Elsewhere event");
+    }
+
+    [HumansFact]
+    public void BuildSystemPrompt_WithoutActiveEvent_UsesStockEventName()
+    {
+        var prompt = new AgentPromptAssembler(settings: new ActiveEventSettings(null)).BuildSystemPrompt("corpus");
+
+        prompt.Should().Contain("and its Elsewhere event");
+    }
+
+    [HumansFact]
+    public void BuildSystemPrompt_InAnotherCulture_StillNamesTheOrganisation()
+    {
+        var before = System.Globalization.CultureInfo.CurrentUICulture;
+        System.Globalization.CultureInfo.CurrentUICulture = System.Globalization.CultureInfo.GetCultureInfo("es");
+        try
+        {
+            var prompt = new AgentPromptAssembler(new RenamingTerminology()).BuildSystemPrompt("corpus");
+
+            prompt.Should().NotContain("Nobodies");
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentUICulture = before;
+        }
+    }
+
+    [HumansFact]
+    public void BuildToolDefinitions_WithEventRenamed_HoldNoStockName()
+    {
+        var tools = new AgentPromptAssembler(new RenamingTerminology()).BuildToolDefinitions();
+
+        tools.Should().NotContain(t => t.Description.Contains("Elsewhere", StringComparison.Ordinal));
+    }
+
     private static AgentUserContext MakeSnapshot(params UpcomingShiftEntry[] upcoming) =>
         new(
             DisplayName: "Test",
