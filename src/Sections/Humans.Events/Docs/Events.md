@@ -190,11 +190,12 @@ Adding a favourite requires a currently approved event. A supplied day on a recu
 ### Programme and the `Events/Submissions` part (Kiez Burn fork)
 
 The section splits into the **programme** (Browse, Schedule, `EventsApiController`, the profile/camp cards,
-search and the widget) and the **`Events/Submissions` part** (`EventsParts.Submissions`, `KiezBurn.cs`):
-every `EventsController` action but Browse and Schedule, and the moderation, dashboard, import, admin
-(categories, venues, guide settings) and export controllers, plus the `/Settings#event-guide` tab. An admin who ticks
-`Events/Submissions` on the event form gets a read-only programme: those actions answer 404, their nav and
-admin entries, buttons and links drop, and the programme keeps answering. Ticking `Events` takes both.
+search and the widget) and the **`Events/Submissions` part** (`EventsParts.Submissions`, `KiezBurn.cs`): what
+members do to put entries in, i.e. every `EventsController` action but Browse and Schedule (submit, edit, withdraw,
+My Submissions, a camp's submissions and bulk upload). An admin who ticks `Events/Submissions` on the event form gets
+a read-only programme for members: those actions answer 404 and their nav entries, buttons and links drop. The
+admin tools are not in the part, so they keep working: moderation, the dashboard, the import, admin (categories,
+venues, guide settings), export and the `/Settings#event-guide` tab. Ticking `Events` takes everything.
 A new action is in the programme until it carries `[SectionPart(EventsParts.Submissions)]`
 ([section activation](../../../../docs/features/global/section-activation.md#per-event-switches)).
 

@@ -67,12 +67,8 @@ public sealed class EventsSubmissionsSwitchTests(NoDatabaseFactory factory) : IC
     public async Task OnResourceExecution_SubmissionsOff_ProgrammeStillRuns(string controller, string action) =>
         (await RunsAsync(controller, action, Submissions)).Should().BeTrue();
 
+    /// <summary>Closing submissions must leave the admins their tools, the import among them.</summary>
     [HumansTheory]
-    [InlineData("EventsController", "MySubmissions")]
-    [InlineData("EventsController", "Submit")]
-    [InlineData("EventsController", "Edit")]
-    [InlineData("EventsController", "BarrioSubmit")]
-    [InlineData("EventsController", "BulkUploadImport")]
     [InlineData("EventsModerationController", "Index")]
     [InlineData("EventsAdminController", "Categories")]
     [InlineData("EventsDashboardController", "Index")]
@@ -80,6 +76,21 @@ public sealed class EventsSubmissionsSwitchTests(NoDatabaseFactory factory) : IC
     [InlineData("EventsImportController", "Index")]
     [InlineData("EventsImportController", "Example")]
     [InlineData("EventsImportController", "Import")]
+    public async Task OnResourceExecution_SubmissionsOff_AdminToolsStillRun(string controller, string action) =>
+        (await RunsAsync(controller, action, Submissions)).Should().BeTrue();
+
+    [HumansTheory]
+    [InlineData("EventsModerationController", "Index")]
+    [InlineData("EventsImportController", "Import")]
+    public async Task OnResourceExecution_EventsOff_AdminToolsAnswerNotFound(string controller, string action) =>
+        (await RunsAsync(controller, action, Events)).Should().BeFalse();
+
+    [HumansTheory]
+    [InlineData("EventsController", "MySubmissions")]
+    [InlineData("EventsController", "Submit")]
+    [InlineData("EventsController", "Edit")]
+    [InlineData("EventsController", "BarrioSubmit")]
+    [InlineData("EventsController", "BulkUploadImport")]
     public async Task OnResourceExecution_SubmissionsOff_ManageAnswersNotFound(string controller, string action) =>
         (await RunsAsync(controller, action, Submissions)).Should().BeFalse();
 
@@ -94,9 +105,9 @@ public sealed class EventsSubmissionsSwitchTests(NoDatabaseFactory factory) : IC
     [InlineData("/Events/MySubmissions", Submissions)]
     [InlineData("/Events/Submit", Submissions)]
     [InlineData("/Events/Barrio/kitchen/Submit", Submissions)]
-    [InlineData("/Events/Moderate", Submissions)]
-    [InlineData("/Events/Admin/Categories", Submissions)]
-    [InlineData("/Events/Import", Submissions)]
+    [InlineData("/Events/Moderate", Events)]
+    [InlineData("/Events/Admin/Categories", Events)]
+    [InlineData("/Events/Import", Events)]
     public void SectionOfUrl_EventsRoute_MapsToItsSwitch(string url, string expected)
     {
         using var client = factory.CreateClient();
@@ -106,7 +117,7 @@ public sealed class EventsSubmissionsSwitchTests(NoDatabaseFactory factory) : IC
 
     /// <summary>The member and admin nav entries name their target by controller and action.</summary>
     [HumansFact]
-    public void IsSwitchedOff_SubmissionsOff_DropsOnlyManageNavEntries()
+    public void IsSwitchedOff_SubmissionsOff_DropsOnlyMemberSubmissionEntries()
     {
         using var client = factory.CreateClient();
         var request = new DefaultHttpContext { RequestServices = factory.Services };
@@ -115,12 +126,12 @@ public sealed class EventsSubmissionsSwitchTests(NoDatabaseFactory factory) : IC
         SectionRoutes.IsSwitchedOff(request, "Events", "Browse").Should().BeFalse();
         SectionRoutes.IsSwitchedOff(request, "Events", "Schedule").Should().BeFalse();
         SectionRoutes.IsSwitchedOff(request, "Events", "MySubmissions").Should().BeTrue();
-        SectionRoutes.IsSwitchedOff(request, "EventsModeration", "Index").Should().BeTrue();
+        SectionRoutes.IsSwitchedOff(request, "EventsModeration", "Index").Should().BeFalse();
     }
 
     [HumansFact]
-    public void SwitchNameOf_GuideSettingsTab_IsInSubmissionsPart() =>
-        SectionSwitchboard.SwitchNameOf(EventsType("EventGuideSettingsTabViewComponent")).Should().Be(Submissions);
+    public void SwitchNameOf_GuideSettingsTab_IsEventsItself() =>
+        SectionSwitchboard.SwitchNameOf(EventsType("EventGuideSettingsTabViewComponent")).Should().Be(Events);
 
     /// <summary>The event form offers the part, and the save accepts it, because the catalog lists it.</summary>
     [HumansFact]
