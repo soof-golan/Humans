@@ -1,3 +1,4 @@
+using System.Reflection;
 using Humans.Base.Attributes;
 using Microsoft.AspNetCore.Http;
 
@@ -11,7 +12,10 @@ namespace Humans.Base.Interfaces;
 /// <remarks>Settings owns the list, because it owns the event row the list is stored on.</remarks>
 public interface ISectionSwitches
 {
-    /// <summary>Section names as <see cref="ISectionCatalog"/> spells them. Empty with no active event.</summary>
+    /// <summary>
+    /// Section names as <see cref="ISectionCatalog"/> spells them, and section parts as
+    /// <c>&lt;Section&gt;/&lt;Part&gt;</c> (<see cref="SectionPartAttribute"/>). Empty with no active event.
+    /// </summary>
     ValueTask<IReadOnlySet<string>> GetSwitchedOffAsync(CancellationToken cancellationToken = default);
 }
 
@@ -39,7 +43,37 @@ public static class SectionSwitchboard
         var switchedOff = httpContext.SwitchedOffSections();
         return switchedOff.Count == 0
             ? contributions
-            : contributions.Where(c => !switchedOff.Contains(SectionNameOf(c.GetType())));
+            : contributions.Where(c => !switchedOff.IsSwitchedOff(SwitchNameOf(c.GetType())));
+    }
+
+    /// <summary>Separates a section from its part in a switch name: <c>Events/Submissions</c>.</summary>
+    public const char PartSeparator = '/';
+
+    /// <summary>
+    /// The switch that turns a type, or one of its actions, off: its section's name (<see cref="SectionNameOf"/>), or
+    /// <c>&lt;Section&gt;/&lt;Part&gt;</c> when the action or the type is in a <see cref="SectionPartAttribute"/> part.
+    /// </summary>
+    public static string SwitchNameOf(Type type, MethodInfo? action = null)
+    {
+        var section = SectionNameOf(type);
+        if (type.IsDefined(typeof(StaysOnWhenSectionIsOffAttribute), inherit: false))
+            return section;
+
+        var part = action?.GetCustomAttribute<SectionPartAttribute>(inherit: false)
+                   ?? type.GetCustomAttribute<SectionPartAttribute>(inherit: false);
+        return part is null ? section : $"{section}{PartSeparator}{part.Name}";
+    }
+
+    /// <summary>Whether a switch name is off: switched off itself, or a part of a switched-off section.</summary>
+    public static bool IsSwitchedOff(this IReadOnlySet<string> switchedOff, string? switchName)
+    {
+        if (switchName is null || switchedOff.Count == 0)
+            return false;
+        if (switchedOff.Contains(switchName))
+            return true;
+
+        var separator = switchName.IndexOf(PartSeparator, StringComparison.Ordinal);
+        return separator > 0 && switchedOff.Contains(switchName[..separator]);
     }
 
     /// <summary>

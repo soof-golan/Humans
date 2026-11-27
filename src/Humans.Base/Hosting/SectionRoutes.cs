@@ -19,8 +19,33 @@ public sealed class SectionRoutes(EndpointDataSource endpoints, IDeploymentPaths
     /// <summary>Lazy because endpoints are only mapped after the container is built.</summary>
     private readonly Lazy<Map> _map = new(() => Map.Build(endpoints.Endpoints));
 
-    /// <summary>Null for an unknown controller, and for a name two sections both use.</summary>
+    /// <summary>
+    /// Null for an unknown controller, and for a name two sections, or a section and one of its parts
+    /// (<see cref="Humans.Base.Attributes.SectionPartAttribute"/>), both use.
+    /// </summary>
     public string? SectionOfController(string controller) => _map.Value.ByController.GetValueOrDefault(controller);
+
+    /// <summary>The section, or section part, serving one action; null for an unknown action.</summary>
+    public string? SectionOfAction(string controller, string action) =>
+        _map.Value.ByAction.GetValueOrDefault(ActionKey(controller, action));
+
+    /// <summary>
+    /// Whether this request has the action switched off, for a contribution that names its target by controller and
+    /// action (a nav entry) rather than rendering a link the tag helper sees. False with nothing switched off.
+    /// </summary>
+    public static bool IsSwitchedOff(HttpContext httpContext, string? controller, string? action)
+    {
+        var switchedOff = httpContext.SwitchedOffSections();
+        if (switchedOff.Count == 0 || controller is null
+            || httpContext.RequestServices?.GetService(typeof(SectionRoutes)) is not SectionRoutes routes)
+            return false;
+
+        var section = (action is null ? null : routes.SectionOfAction(controller, action))
+                      ?? routes.SectionOfController(controller);
+        return switchedOff.IsSwitchedOff(section);
+    }
+
+    private static string ActionKey(string controller, string action) => $"{controller}/{action}";
 
     /// <summary>
     /// The section whose action a local URL routes to; null for anything else. Route constraints and HTTP methods are
@@ -68,25 +93,25 @@ public sealed class SectionRoutes(EndpointDataSource endpoints, IDeploymentPaths
     /// <summary>Routes bucketed by the first path segment they can only match, so a lookup tries a handful.</summary>
     private sealed record Map(
         Dictionary<string, string?> ByController,
+        Dictionary<string, string?> ByAction,
         Dictionary<string, List<Route>> ByFirstSegment,
         List<Route> AnyFirstSegment)
     {
         public static Map Build(IReadOnlyList<Endpoint> endpoints)
         {
             var map = new Map(
-                new(StringComparer.OrdinalIgnoreCase), new(StringComparer.OrdinalIgnoreCase), []);
+                new(StringComparer.OrdinalIgnoreCase), new(StringComparer.OrdinalIgnoreCase),
+                new(StringComparer.OrdinalIgnoreCase), []);
 
             foreach (var endpoint in endpoints.OfType<RouteEndpoint>())
             {
                 if (endpoint.Metadata.GetMetadata<ControllerActionDescriptor>() is not { } action)
                     continue;
 
-                var section = SectionSwitchboard.SectionNameOf(action.ControllerTypeInfo);
-                map.ByController[action.ControllerName] =
-                    map.ByController.TryGetValue(action.ControllerName, out var known)
-                    && !string.Equals(known, section, StringComparison.Ordinal)
-                        ? null
-                        : section;
+                var section = SectionSwitchboard.SwitchNameOf(action.ControllerTypeInfo, action.MethodInfo);
+                Claim(map.ByController, action.ControllerName, section);
+                if (action.ActionName is { Length: > 0 } actionName)
+                    Claim(map.ByAction, ActionKey(action.ControllerName, actionName), section);
 
                 var pattern = endpoint.RoutePattern;
                 var route = new Route(
@@ -107,6 +132,12 @@ public sealed class SectionRoutes(EndpointDataSource endpoints, IDeploymentPaths
 
             return map;
         }
+
+        /// <summary>A key two switches both serve maps to neither.</summary>
+        private static void Claim(Dictionary<string, string?> names, string key, string section) =>
+            names[key] = names.TryGetValue(key, out var known) && !string.Equals(known, section, StringComparison.Ordinal)
+                ? null
+                : section;
 
         public string? SectionOf(PathString path)
         {

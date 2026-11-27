@@ -26,6 +26,12 @@ public sealed record SectionInfo(string Name, bool IsActive)
     /// <summary><see cref="ISection.CanBeSwitchedOff"/>, and only ever true for an active section.</summary>
     public bool CanBeSwitchedOff { get; init; }
 
+    /// <summary>
+    /// The section's parts an admin can switch off on their own, as <c>&lt;Section&gt;/&lt;Part&gt;</c>
+    /// (<see cref="Humans.Base.Attributes.SectionPartAttribute"/>). Empty unless <see cref="CanBeSwitchedOff"/>.
+    /// </summary>
+    public IReadOnlyList<string> SwitchableParts { get; init; } = [];
+
     /// <summary>Sections this one consumes, from its real assembly references.</summary>
     public IReadOnlyList<string> DependsOn { get; init; } = [];
 
