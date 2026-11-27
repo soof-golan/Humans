@@ -151,6 +151,7 @@ internal sealed class WorkgroupsAdminController(
 
     [HttpPost("{id:guid}/GoogleGroup")]
     [ValidateAntiForgeryToken]
+    [Humans.Base.Attributes.SwitchedOffWith(typeof(Humans.Google.Contracts.IGoogleService))]
     public Task<IActionResult> GoogleGroup(Guid id, string? prefix, string? slug, CancellationToken ct) =>
         ActAsync(actor => workgroups.SetGoogleGroupAsync(id, actor, prefix, ct), "Email group saved", ct, id, slug);
 

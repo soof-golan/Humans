@@ -39,9 +39,9 @@
                             <th>@Localizer["Teams_AdminTeams_Members"]</th>
                             <th>@Localizer["Teams_AdminTeams_PendingJoins"]</th>
                             <th>@Localizer["Teams_AdminTeams_PendingShifts"]</th>
-                            <th>@Localizer["Teams_AdminTeams_MailGroup"]</th>
+                            <th hide-with-section="@typeof(Humans.Google.Contracts.IGoogleService)">@Localizer["Teams_AdminTeams_MailGroup"]</th>
                             <th>Slots</th>
-                            <th>@Localizer["Teams_AdminTeams_DriveResources"]</th>
+                            <th hide-with-section="@typeof(Humans.Google.Contracts.IGoogleService)">@Localizer["Teams_AdminTeams_DriveResources"]</th>
                             <th>@SharedLocalizer["Common_Status"]</th>
                             <th>@Localizer["Teams_AdminTeams_Created"]</th>
                             <th authorize-policy="@TeamsPolicies.Read">@Localizer["Teams_MyTeams_Actions"]</th>

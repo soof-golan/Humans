@@ -106,6 +106,7 @@ internal static class SectionCatalogBuilder
             .SelectMany(t => t.GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly)
                 .Select(m => SectionSwitchboard.SwitchNameOf(t, m))
                 .Prepend(SectionSwitchboard.SwitchNameOf(t)))
+            .Select(name => name.Split(SectionSwitchboard.WithSeparator)[0])
             .Where(name => name.Contains(SectionSwitchboard.PartSeparator, StringComparison.Ordinal))
             .Distinct(StringComparer.Ordinal)
             .Order(StringComparer.Ordinal)

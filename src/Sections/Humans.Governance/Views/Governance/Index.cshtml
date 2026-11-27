@@ -196,7 +196,7 @@
             </div>
             @if (Model.YourAccess.Count > 0)
             {
-                <div class="border-top">
+                <div class="border-top" hide-with-section="@typeof(Humans.Google.Contracts.IGoogleService)">
                     <div class="card-body pb-0 small fw-semibold">@Localizer["Governance_YourAccess"]</div>
                     @foreach (var links in Model.YourAccess)
                     {

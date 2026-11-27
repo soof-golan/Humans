@@ -92,17 +92,20 @@ internal sealed class GovernanceController(
 
     [HttpPost("{body:regex(^(Asociados|Colaboradores|Board)$)}/Group")]
     [ValidateAntiForgeryToken]
+    [Humans.Base.Attributes.SwitchedOffWith(typeof(IGoogleService))]
     public Task<IActionResult> SetGroup(string body, string? prefix) =>
         ManageLinksAsync(body, (parsed, actorId, ct) => bodyLinks.SetGroupAsync(parsed, prefix, actorId, ct), "Governance_Manage_GroupSaved");
 
     [HttpPost("{body:regex(^(Asociados|Colaboradores|Board)$)}/Files/Add")]
     [ValidateAntiForgeryToken]
+    [Humans.Base.Attributes.SwitchedOffWith(typeof(IGoogleService))]
     public Task<IActionResult> AddFile(string body, string url, DrivePermissionLevel level) =>
         ManageLinksAsync(body, (parsed, actorId, ct) => bodyLinks.AddFileAsync(parsed, url ?? string.Empty, level, actorId, ct),
             "Governance_Manage_FileAdded");
 
     [HttpPost("{body:regex(^(Asociados|Colaboradores|Board)$)}/Files/{fileId:guid}/Remove")]
     [ValidateAntiForgeryToken]
+    [Humans.Base.Attributes.SwitchedOffWith(typeof(IGoogleService))]
     public Task<IActionResult> RemoveFile(string body, Guid fileId) =>
         ManageLinksAsync(body, (parsed, actorId, ct) => bodyLinks.RemoveFileAsync(parsed, fileId, actorId, ct), "Governance_Manage_FileRemoved");
 

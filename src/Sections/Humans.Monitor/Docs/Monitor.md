@@ -31,6 +31,9 @@ pages and data.
 
 ## Invariants
 
+- The manual check answers 404, and its button on the audit log drops, while Google or Monitor is switched off for
+  the event (`[SwitchedOffWith]`).
+
 - The manual check honours request cancellation during the account lookup before
   scanning. Once started, the scan runs independently of the browser request.
 

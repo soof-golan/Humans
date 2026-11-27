@@ -5,7 +5,12 @@
     var googleGroupEmail = ViewData["GoogleGroupEmail"] as string;
 }
 
-<div class="mb-3">
+@if (!isReadOnly && !Humans.Base.Interfaces.SectionSwitchboard.IsSwitchedOn(Context, typeof(Humans.Google.Contracts.IGoogleService)))
+{
+    @* The field below is gone: post the stored prefix back, so saving the team never unlinks its group. *@
+    <input type="hidden" asp-for="GoogleGroupPrefix" />
+}
+<div class="mb-3" hide-with-section="@typeof(Humans.Google.Contracts.IGoogleService)">
     <label asp-for="GoogleGroupPrefix" class="form-label">Google Group</label>
     <div class="input-group">
         <input asp-for="GoogleGroupPrefix" class="form-control" placeholder="e.g., design-crew" disabled="@(isReadOnly ? "disabled" : null)" />
@@ -34,7 +39,7 @@
         <div class="form-text">Place this team under an existing team as a sub-team.</div>
     </div>
 
-    <div id="parentResourceWarning" class="alert alert-warning d-none">
+    <div id="parentResourceWarning" class="alert alert-warning d-none" hide-with-section="@typeof(Humans.Google.Contracts.IGoogleService)">
         <i class="fa-solid fa-triangle-exclamation me-1"></i>
         <strong>Department resource inheritance:</strong>
         Humans in this team will be included in the selected department and will inherit access to its Google resources.

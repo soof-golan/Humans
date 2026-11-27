@@ -9,6 +9,9 @@
   src/Humans.Base/Hosting/SectionRoutes.cs
   src/Humans.Base/TagHelpers/SectionLinkTagHelper.cs
   src/Humans.Base/Attributes/SectionPartAttribute.cs
+  src/Humans.Base/Attributes/SwitchedOffWithAttribute.cs
+  src/Humans.Base/TagHelpers/HideWithSectionTagHelper.cs
+  src/Humans.Web/Hosting/SwitchedOffViewComponents.cs
 -->
 <!-- freshness:flag-on-change
   What startup validates and which sections Shell itself pins — review whenever activation, discovery, or a Shell-to-section reference changes. Describe the pinned set qualitatively; never write its count (memory/process/no-derived-aggregates-in-docs.md).
@@ -172,6 +175,26 @@ items are dropped when their controller and action are in a switched-off part (`
 dividers left with nothing between them go too), and a settings tab when its component is in one. A link with
 `asp-controller` into a controller split across parts falls back to its generated URL. A nav entry with a raw
 `href`, and a section's other contributions (cards, chrome, search), stay with the section.
+
+**Another section's feature hosted here.** Some sections render a feature that belongs to another: Teams
+provisions Google Workspace accounts on its Manage Members page. `[SwitchedOffWith(typeof(IGoogleService))]` (Base)
+on the action, or the controller, joins its switch to that section's (`Teams+Google`): it answers 404 and loses its
+links while either is off, and `hide-with-links` around it works as usual. Markup with no link to drop it by — a
+column, a card of Google resources — takes `hide-with-section="@typeof(IGoogleService)"`, and C# in a view asks
+`SectionSwitchboard.IsSwitchedOn(Context, typeof(IGoogleService))`. The type names the section, so no view spells it.
+A form that posts a value from a field so hidden must post the stored value back instead (Teams'
+`_TeamGoogleAndParentFields` keeps a team's group prefix).
+
+**View components.** A switched-off section's view components render nothing wherever a view invokes them, by tag
+or by `Component.InvokeAsync` (`SwitchedOffViewComponents` wraps MVC's invoker factory), so Users' email grid loses
+Google's `<vc:workspace-identity>` without knowing whose it is.
+
+**Switching Google Workspace off.** Tick Google and Monitor (the Drive watchdog, whose page also goes with Google).
+Google's pages, admin nav, settings tab and parts go as a section's do; the Google features other sections host go
+through the seams above: Teams' Workspace account column and its provisioning, the team form's Google Group field and
+inherited-resources warning, the Teams Summary mail group and Drive columns, the Manage Members resource card,
+Governance's group and Drive files cards, Workgroups' email group form, Users' Google column and the
+Google-rejected filter.
 
 **What it does not cover.**
 

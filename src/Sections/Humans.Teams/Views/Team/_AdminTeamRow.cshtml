@@ -43,7 +43,7 @@
             @await Component.InvokeAsync(part.AdminRowCell, new TeamAdminRowShiftsArgs(Model.Id, Model.Slug))
         }
     </td>
-    <td>
+    <td hide-with-section="@typeof(Humans.Google.Contracts.IGoogleService)">
         @if (Model.GoogleGroupEmail != null)
         {
             <small>@(Model.GoogleGroupEmail.Split('@')[0])@@</small>
@@ -54,7 +54,7 @@
         }
     </td>
     <td>@Model.RoleSlotCount</td>
-    <td>
+    <td hide-with-section="@typeof(Humans.Google.Contracts.IGoogleService)">
         @if (Model.DriveResourceCount > 0)
         {
             <span>@Model.DriveResourceCount</span>

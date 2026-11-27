@@ -103,7 +103,7 @@
                                 <th>@Localizer["Users_EmailGrid_Email"]</th>
                                 <th>@Localizer["Users_EmailGrid_Status"]</th>
                                 <th>@Localizer["Users_EmailGrid_Primary"]</th>
-                                <th title="@Localizer["Users_EmailGrid_GoogleColumnTooltip"]">@Localizer["Users_EmailGrid_Google"]</th>
+                                <th title="@Localizer["Users_EmailGrid_GoogleColumnTooltip"]" hide-with-section="@typeof(Humans.Google.Contracts.IGoogleService)">@Localizer["Users_EmailGrid_Google"]</th>
                                 <th>@Localizer["Users_EmailGrid_Visibility"]</th>
                                 <th class="text-end">@Localizer["Users_EmailGrid_Actions"]</th>
                             </tr>
@@ -198,7 +198,7 @@
                                         <span class="text-muted small">@Localizer["Users_Emails_VerifyFirst"]</span>
                                     }
                                 </td>
-                                <td>
+                                <td hide-with-section="@typeof(Humans.Google.Contracts.IGoogleService)">
                                     <vc:workspace-identity user-id="@Model.TargetUserId" mode="cell" email-id="@row.Id" admin-context="@Model.IsAdminContext" />
                                 </td>
                                 <td>

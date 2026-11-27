@@ -24,6 +24,7 @@ A fork migration is generated after merging upstream, never before, so it sorts 
 | Settings: section switches, external links, terminology editor | `Humans.Settings/KiezBurn.cs` (services and contributions, discovered like any `ISectionContribution`), `SettingsLinksController`, `SettingsTerminologyController` |
 | Each event's map and map sign-in address | Two nullable columns on upstream's `settings_events` (a fork migration), carried through `EventSettingsInfo`, the event form and `Service`; not behind a seam, so an upstream edit to those files can conflict |
 | Section switches | `ISectionSwitches`, `SectionSwitchFilter`, `SectionLinkTagHelper`, `SwitchedOffSectionJobs` |
+| No Google Workspace (tick Google and Monitor) | `[SwitchedOffWith]` on the Google actions other sections host, `hide-with-section` on their Google markup, `SwitchedOffViewComponents` for Google's view components ([section activation](features/global/section-activation.md#per-event-switches)) |
 | Words (camps → Kieze, events → workshops) | `Branding:Terminology` with `Terminology/kiezburn.json`; views wrap hard-coded admin text in `Html.Terms` |
 | Look | `Branding:Palette` with `css/palettes/kiezburn.css`; section CSS reads `--h-*` tokens |
 | Our own copy of a stock page (the Tour) | `Branding:Views` with `Views/Branding/kiezburn/<Controller>/<View>.cshtml`, found before the section's view (`DeploymentViews`); the stock file is never edited |
@@ -35,5 +36,5 @@ Terminology words are refused on save if they hold `<` or `>`, so a view that pa
 ## Worth sending upstream
 
 Each of these is generic, and once upstream it stops being a fork edit: pretix as a sign-in provider and the
-sign-in-link switch, section switches, terminology and palettes, and the `IStringLocalizer` exemption in
+sign-in-link switch, section switches (with `[SwitchedOffWith]` and `hide-with-section`), terminology and palettes, and the `IStringLocalizer` exemption in
 `LocalizedFormatAnalyzer`.

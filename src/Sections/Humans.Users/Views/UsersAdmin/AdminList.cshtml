@@ -65,7 +65,8 @@
                 @Localizer["Users_AdminHumans_Deleted"]
             </a>
             <a asp-action="AdminList" asp-route-filter="googlerejected" asp-route-search="@Model.SearchTerm" asp-route-sort="@Model.SortBy" asp-route-dir="@Model.SortDir"
-               class="btn @(Model.StatusFilter == "googlerejected" ? "btn-danger" : "btn-outline-danger")">
+               class="btn @(Model.StatusFilter == "googlerejected" ? "btn-danger" : "btn-outline-danger")"
+               hide-with-section="@typeof(Humans.Google.Contracts.IGoogleService)">
                 Google: Rejected
             </a>
         </div>
