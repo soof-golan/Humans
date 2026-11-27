@@ -25,6 +25,7 @@ A fork migration is generated after merging upstream, never before, so it sorts 
 | Section switches | `ISectionSwitches`, `SectionSwitchFilter`, `SectionLinkTagHelper`, `SwitchedOffSectionJobs` |
 | Words (camps → Kieze, events → workshops) | `Branding:Terminology` with `Terminology/kiezburn.json`; views wrap hard-coded admin text in `Html.Terms` |
 | Look | `Branding:Palette` with `css/palettes/kiezburn.css`; section CSS reads `--h-*` tokens |
+| Our own copy of a stock page (the Tour) | `Branding:Views` with `Views/Branding/kiezburn/<Controller>/<View>.cshtml`, found before the section's view (`DeploymentViews`); the stock file is never edited |
 | Fly.io image | the `fly` target in the `Dockerfile` and `fly-entrypoint.sh` |
 
 Terminology words are refused on save if they hold `<` or `>`, so a view that passes a localized string to

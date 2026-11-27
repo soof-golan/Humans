@@ -42,7 +42,10 @@ internal sealed class KiezBurnContributions : ISectionNav, ISectionFrameSources,
         new("Nav_Map", Controller: "Map", Action: "Index", Weight: 40,
             Visible: (services, _) => services.GetRequiredService<ExternalLinks>().MapEmbedUrl is not null),
         new("Nav_Wiki", Controller: "Wiki", Action: "Index", Weight: 900,
-            Visible: (services, _) => services.GetRequiredService<ExternalLinks>().WikiUrl is not null)
+            Visible: (services, _) => services.GetRequiredService<ExternalLinks>().WikiUrl is not null),
+        // The Tour section lists itself for signed-out visitors only; Kiez Burn's tour is for members too.
+        new("Tour", Controller: "Tour", Action: "Index", Weight: 1000,
+            Visible: (_, user) => user.Identity?.IsAuthenticated == true)
     ];
 
     IEnumerable<string> ISectionFrameSources.FrameSources(IServiceProvider services) =>

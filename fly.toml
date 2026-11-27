@@ -25,6 +25,8 @@ primary_region = "fra"
   Branding__Palette = "kiezburn"
   # Co-creators, Kieze, Workshops and Verein members instead of the stock words (Terminology/kiezburn.json).
   Branding__Terminology = "kiezburn"
+  # Kiez Burn's own copies of stock pages (Views/Branding/kiezburn), the Tour among them.
+  Branding__Views = "kiezburn"
   # No commit-hash tooltip on the logo for Admins; /api/version still names the build.
   Branding__ShowBuildHash = "false"
   # Preview only: enables the admin-only /demo/seed page. Remove when the database is dropped for real use.

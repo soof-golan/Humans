@@ -35,6 +35,7 @@ public class TerminologyLiteralTests
     private static readonly (string PathPart, string Why)[] SkippedViews =
     [
         ("/Humans.Tour/", "the public tour describes the stock product, Nobodies Collective's words included"),
+        ("/Views/Branding/", "a deployment's own copy of a page is already written in its own words"),
         ("/Humans.Debug/", "developer pages: the widget and colour galleries print sample and reference text"),
         ("/Humans.Development/", "development-only seeding and persona pages"),
         ("Gallery/", "a section's widget-gallery card: developer reference text"),
