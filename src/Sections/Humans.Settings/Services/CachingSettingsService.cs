@@ -79,6 +79,10 @@ internal sealed class CachingSettingsService(
         string? url, Guid actorUserId, CancellationToken cancellationToken = default) =>
         WithInnerAsync(inner => inner.SavePrivacyPolicyUrlAsync(url, actorUserId, cancellationToken));
 
+    public Task<EventSettingsSaveResult> SaveRetentionDaysAsync(
+        int days, Guid actorUserId, CancellationToken cancellationToken = default) =>
+        WithInnerAsync(inner => inner.SaveRetentionDaysAsync(days, actorUserId, cancellationToken));
+
     public Task<EventSettingsSaveResult> ActivateEventSettingsAsync(
         Guid eventSettingsId, Guid actorUserId, CancellationToken cancellationToken = default) =>
         WithInnerAsync(inner => inner.ActivateEventSettingsAsync(eventSettingsId, actorUserId, cancellationToken));

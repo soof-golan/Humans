@@ -1,6 +1,5 @@
 @* The schedule's calendar days (event time zone), each null when unset. A tuple so Camps' Details page,
    which sees only CityPlanning's contracts, can render this partial too. *@
-@inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CityPlanningResource> HtmlLocalizer
 @model (NodaTime.LocalDate? OpensOn, NodaTime.LocalDate? ClosesOn, NodaTime.LocalDate? ChangeableUntilOn)
 <div class="modal fade" id="placement-help-modal" tabindex="-1">
     <div class="modal-dialog modal-xl">
@@ -40,7 +39,7 @@
                             <img src="~/_content/Humans.CityPlanning/img/city-planning/barrio-draw.png" class="card-img-top city-map-help-image" alt="@Localizer["CityPlanning_Help_PlacingImageAlt"]" />
                             <div class="card-body p-2">
                                 <h6 class="card-title mb-1">@Localizer["CityPlanning_Help_PlacingTitle"]</h6>
-                                <p class="card-text text-muted small mb-0">@Html.Raw(string.Format(HtmlLocalizer["CityPlanning_Help_PlacingBody"].Value, $"<strong>{HtmlLocalizer["CityPlanning_AddMyBarrioButton"].Value}</strong>"))</p>
+                                <p class="card-text text-muted small mb-0">@Html.Raw(Localizer["CityPlanning_Help_PlacingBody", $"<strong>{Localizer["CityPlanning_AddMyBarrioButton"]}</strong>"])</p>
                             </div>
                         </div>
                     </div>
@@ -87,7 +86,7 @@
                             <img src="~/_content/Humans.CityPlanning/img/city-planning/barrio-overlap.png" class="card-img-top city-map-help-image" alt="@Localizer["CityPlanning_Help_OverlapsImageAlt"]" />
                             <div class="card-body p-2">
                                 <h6 class="card-title mb-1">@Localizer["CityPlanning_Help_OverlapsTitle"]</h6>
-                                <p class="card-text text-muted small mb-0">@Html.Raw(string.Format(HtmlLocalizer["CityPlanning_Help_OverlapsBody"].Value, $"<a href=\"https://discord.com/channels/1462886445583962245/1467793922074873896\" target=\"_blank\" class=\"text-decoration-none\">{HtmlLocalizer["CityPlanning_Help_OverlapsDiscordChannel"].Value}</a>"))</p>
+                                <p class="card-text text-muted small mb-0">@Html.Raw(Localizer["CityPlanning_Help_OverlapsBody", $"<a href=\"https://discord.com/channels/1462886445583962245/1467793922074873896\" target=\"_blank\" class=\"text-decoration-none\">{Localizer["CityPlanning_Help_OverlapsDiscordChannel"]}</a>"])</p>
                             </div>
                         </div>
                     </div>

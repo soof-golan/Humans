@@ -63,7 +63,7 @@ public sealed class DeploymentPathsTests(NoDatabaseFactory factory) : IClassFixt
     }
 
     [HumansFact]
-    public void TheShippedKiezburnMapKeepsEveryRule()
+    public void ShippedKiezburnMap_KeepsEveryRule()
     {
         PathRules.Problems(Kiezburn, Routes, StaticRoots).Should().BeEmpty();
         var shipped = Terminology.Load(
@@ -88,7 +88,7 @@ public sealed class DeploymentPathsTests(NoDatabaseFactory factory) : IClassFixt
     [InlineData("Shifts", "signin-google", "is reserved")]
     [InlineData("Shifts", "Teams", "already the address of other pages")]
     [InlineData("Shifts", "Workshops", "cannot stand for both")]
-    public void AMappingThatWouldBreakNavigationIsRefused(string canonical, string target, string reason)
+    public void NavigationBreakingMapping_IsRefused(string canonical, string target, string reason)
     {
         var map = new Dictionary<string, string>(Kiezburn, StringComparer.OrdinalIgnoreCase) { [canonical] = target };
 
@@ -96,7 +96,7 @@ public sealed class DeploymentPathsTests(NoDatabaseFactory factory) : IClassFixt
     }
 
     [HumansFact]
-    public void ABadStoredEntryIsLeftOut_SoItCannotLockAnyoneOutOfSettings()
+    public void BadStoredEntry_IsLeftOut()
     {
         var (paths, _) = Build(Map(("Settings", "Gone"), ("Account", "Gone2"), ("Shifts", "Settings"), ("Events", "Workshops")));
 
@@ -115,7 +115,7 @@ public sealed class DeploymentPathsTests(NoDatabaseFactory factory) : IClassFixt
     [InlineData("/Barrios/the-camp/Edit", "/Kieze/the-camp/Edit")]
     [InlineData("/Camps", "/Kieze")]
     [InlineData("/Events?day=1", "/Workshops?day=1")]
-    public void OutboundTheFirstSegmentBecomesTheDeployments(string url, string expected)
+    public void Outbound_FirstSegmentBecomesTheDeployments(string url, string expected)
     {
         var (paths, _) = Build(Kiezburn);
 
@@ -134,7 +134,7 @@ public sealed class DeploymentPathsTests(NoDatabaseFactory factory) : IClassFixt
     [InlineData("https://example.org/Shifts")]
     [InlineData("Shifts")]
     [InlineData("/Kieze/the-camp")]
-    public void OutboundAnythingElseIsLeftAlone(string url)
+    public void Outbound_OtherPathsAreLeftAlone(string url)
     {
         var (paths, _) = Build(Kiezburn);
 
@@ -142,7 +142,7 @@ public sealed class DeploymentPathsTests(NoDatabaseFactory factory) : IClassFixt
     }
 
     [HumansFact]
-    public void TheMapFollowsTheTerminology_AndCostsNothingWhileEmpty()
+    public void Map_FollowsTheTerminology()
     {
         var (paths, terminology) = Build([]);
         paths.IsEmpty.Should().BeTrue();
@@ -176,7 +176,7 @@ public sealed class DeploymentPathsTests(NoDatabaseFactory factory) : IClassFixt
     [InlineData("GET", "/kieze", "/Barrios")]
     [InlineData("POST", "/CO-CREATE/SignUp", "/Shifts/SignUp")]
     [InlineData("GET", "/Workshops", "/Events")]
-    public async Task InboundADeploymentSegmentIsRewrittenToTheCanonicalOne(string method, string path, string routed)
+    public async Task Inbound_DeploymentSegment_IsRewrittenToCanonical(string method, string path, string routed)
     {
         var (context, served) = await RequestAsync(method, path, "?a=1&b=2");
 
@@ -195,7 +195,7 @@ public sealed class DeploymentPathsTests(NoDatabaseFactory factory) : IClassFixt
     [InlineData("GET", "/")]
     [InlineData("POST", "/Shifts/SignUp")]
     [InlineData("PUT", "/Barrios/the-camp")]
-    public async Task InboundEverythingElseIsServedAsItCame(string method, string path)
+    public async Task Inbound_OtherPathsAreServedAsTheyCame(string method, string path)
     {
         var (context, served) = await RequestAsync(method, path);
 
@@ -204,7 +204,7 @@ public sealed class DeploymentPathsTests(NoDatabaseFactory factory) : IClassFixt
     }
 
     [HumansFact]
-    public async Task AGetForTheCanonicalAddressIsSentToTheDeploymentsOne_TemporarilyAndWithItsQuery()
+    public async Task CanonicalGet_RedirectsTemporarilyKeepingItsQuery()
     {
         var (context, served) = await RequestAsync("GET", "/Barrios/the-camp", "?tab=1");
 
@@ -216,7 +216,7 @@ public sealed class DeploymentPathsTests(NoDatabaseFactory factory) : IClassFixt
     }
 
     [HumansFact]
-    public void TheLinkGeneratorWritesTheDeploymentsSegment_ForPathsAndForFullAddresses()
+    public void LinkGenerator_WritesTheDeploymentsSegment()
     {
         var inner = new FixedLinkGenerator("/humans/Shifts/Mine?week=2");
         var generator = new DeploymentPathLinkGenerator(inner, Build(Kiezburn).Paths);
@@ -248,7 +248,7 @@ public sealed class DeploymentPathsTests(NoDatabaseFactory factory) : IClassFixt
     }
 
     [HumansFact]
-    public async Task ThroughTheRealPipeline_APageIsReachableAtBothAddresses_AndLinksCarryTheDeploymentsOne()
+    public async Task RealPipeline_PageIsReachableAtBothAddresses()
     {
         using var app = App();
         using var client = app.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
@@ -269,7 +269,7 @@ public sealed class DeploymentPathsTests(NoDatabaseFactory factory) : IClassFixt
     }
 
     [HumansFact]
-    public async Task ThroughTheRealPipeline_UrlActionWritesTheDeploymentsSegment_AndTheSectionIsStillKnown()
+    public async Task RealPipeline_UrlActionWritesTheDeploymentsSegment()
     {
         using var app = App();
         using var client = app.CreateClient();
@@ -286,7 +286,7 @@ public sealed class DeploymentPathsTests(NoDatabaseFactory factory) : IClassFixt
     }
 
     [HumansFact]
-    public async Task ThroughTheRealPipeline_ALinkIntoASwitchedOffSectionIsStillHidden()
+    public async Task RealPipeline_SwitchedOffSectionLink_IsHidden()
     {
         using var app = App(SectionSwitchboard.SectionNameOf(typeof(Humans.Consent.Section)));
         using var client = app.CreateClient();

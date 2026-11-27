@@ -14,7 +14,7 @@ public class TerminologyWordsTests
         """);
 
     [HumansFact]
-    public void Layer_AnEditReplacesAddsOrRemoves_AndTheRestOfBothListsStays()
+    public void Layer_EditReplacesAddsOrRemovesLeavingRestIntact()
     {
         var edits = TerminologyWords.Parse("""
             {
@@ -34,7 +34,7 @@ public class TerminologyWordsTests
     }
 
     [HumansFact]
-    public void Layer_OfNothing_IsEmpty_AndACultureWhoseEveryEntryIsRemovedDisappears()
+    public void Layer_FullyRemovedCulture_Disappears()
     {
         TerminologyWords.Layer(TerminologyWords.Empty, TerminologyWords.Empty).IsEmpty.Should().BeTrue();
         TerminologyWords.Layer(Shipped, TerminologyWords.Parse("""{ "de": { "terms": { "barrio": "" } } }"""))
@@ -58,7 +58,7 @@ public class TerminologyWordsTests
     }
 
     [HumansFact]
-    public void ANamedTermsFormsLayerAsOneEntry_AnEditReplacesTheSetWhole_AndAnEmptySetRemovesIt()
+    public void Layer_NamedTermForms_ReplacedAsOneEntry()
     {
         var shipped = TerminologyWords.Parse("""
             {
@@ -94,7 +94,7 @@ public class TerminologyWordsTests
     [InlineData("""{ "en": { "named": { "guide-entry": { "One!": "workshop" } } } }""")]
     [InlineData("""{ "en": { "named": { "guide-entry": { "one": 3 } } } }""")]
     [InlineData("""{ "en": { "named": { "guide-entry": "workshop" } } }""")]
-    public void Parse_RefusesANamedBlockThatIsNotTermsOfForms(string json)
+    public void Parse_RefusesNamedBlockWithoutTermForms(string json)
     {
         var parse = () => TerminologyWords.Parse(json);
 
@@ -102,7 +102,7 @@ public class TerminologyWordsTests
     }
 
     [HumansFact]
-    public void With_ReplacesOneCulture_AndDropsItWhenItHasNoEntries()
+    public void With_ReplacesOneCultureDroppingEmptyOnes()
     {
         var changed = Shipped.With("de", TerminologyEntries.Empty);
 

@@ -50,7 +50,7 @@ public sealed class TerminologyEditorTests
         new(_repository, terminology ?? _terminology, _paths, _auditLog);
 
     [HumansFact]
-    public async Task SavePathsAsync_KeepsOnlyWhatDiffersFromTheShippedMap_ChecksTheWholeMap_AndAuditsIt()
+    public async Task SavePathsAsync_KeepsOnlyDifferencesFromShippedMap()
     {
         IReadOnlyDictionary<string, string>? checkedMap = null;
         _paths.Problems(Arg.Do<IReadOnlyDictionary<string, string>>(map => checkedMap = map)).Returns([]);
@@ -80,7 +80,7 @@ public sealed class TerminologyEditorTests
     }
 
     [HumansFact]
-    public async Task SavePathsAsync_IsRefusedWhole_WhenAnyEntryOfTheMapBreaksARule()
+    public async Task SavePathsAsync_AnyBadEntry_RefusesWholeMap()
     {
         _paths.Problems(Arg.Any<IReadOnlyDictionary<string, string>>())
             .Returns(["/Settings → /Gone: /Settings cannot be renamed."]);
@@ -93,7 +93,7 @@ public sealed class TerminologyEditorTests
     }
 
     [HumansFact]
-    public async Task ResetPathsAsync_AndRemovingAShippedRow_ChangeOnlyTheAddresses()
+    public async Task ResetPathsAsync_ChangesOnlyTheAddresses()
     {
         var ct = TestContext.Current.CancellationToken;
         _paths.Problems(Arg.Any<IReadOnlyDictionary<string, string>>()).Returns([]);
@@ -117,7 +117,7 @@ public sealed class TerminologyEditorTests
     private static readonly List<TerminologyEntryInput> ShippedKeys = Rows(("Nav_Shifts", "Co-create"));
 
     [HumansFact]
-    public async Task SaveAsync_KeepsOnlyWhatDiffersFromTheShippedFile_AndAuditsIt()
+    public async Task SaveAsync_KeepsOnlyDifferencesFromShippedFile()
     {
         var ct = TestContext.Current.CancellationToken;
 
@@ -140,7 +140,7 @@ public sealed class TerminologyEditorTests
     }
 
     [HumansFact]
-    public async Task SaveAsync_AnEmptyTextSwitchesAShippedEntryOff_AndDropsARowOfTheEditorsOwn()
+    public async Task SaveAsync_EmptyText_SwitchesShippedEntryOff()
     {
         var ct = TestContext.Current.CancellationToken;
 
@@ -152,7 +152,7 @@ public sealed class TerminologyEditorTests
     }
 
     [HumansFact]
-    public async Task ASaveIsLiveBeforeItReturns_AndRemovingTheEditRevertsIt()
+    public async Task SaveAsync_IsLiveBeforeItReturns()
     {
         var ct = TestContext.Current.CancellationToken;
         var sut = Sut();
@@ -171,7 +171,7 @@ public sealed class TerminologyEditorTests
     }
 
     [HumansFact]
-    public async Task SaveAsync_WithNothingChanged_WritesAndAuditsNothing()
+    public async Task SaveAsync_NothingChanged_WritesNothing()
     {
         var result = await Sut().SaveAsync("en", ShippedTerms, ShippedKeys, [], Actor, TestContext.Current.CancellationToken);
 
@@ -181,7 +181,7 @@ public sealed class TerminologyEditorTests
     }
 
     [HumansFact]
-    public async Task TheStoredEditsSurviveARestart_SplitAcrossValuesOfAtMostAThousandCharacters()
+    public async Task StoredEdits_SurviveRestartSplitIntoThousandCharValues()
     {
         var ct = TestContext.Current.CancellationToken;
         var terms = Enumerable.Range(0, 150).Select(i => new TerminologyEntryInput($"word{i}", $"Wört {i} & \"co\"")).ToList();
@@ -239,7 +239,7 @@ public sealed class TerminologyEditorTests
     }
 
     [HumansFact]
-    public async Task SaveAsync_AcceptsAnOverrideThatKeepsItsPlaceholders_AndOrdinaryPunctuation()
+    public async Task SaveAsync_AcceptsOverrideKeepingItsPlaceholders()
     {
         var result = await Sut().SaveAsync(
             "en", [.. ShippedTerms, new("camp", "Ana's \"village\" & co")],
@@ -251,7 +251,7 @@ public sealed class TerminologyEditorTests
     }
 
     [HumansFact]
-    public async Task SaveAsync_RefusesTooManyRows_TooLongATextAndAnUnknownLanguage()
+    public async Task SaveAsync_RefusesOversizedOrUnknownLanguageInput()
     {
         var ct = TestContext.Current.CancellationToken;
         var tooMany = Enumerable.Range(0, TerminologyEditor.MaxRows + 1)
@@ -265,7 +265,7 @@ public sealed class TerminologyEditorTests
     }
 
     [HumansFact]
-    public async Task Describe_MarksWhereEachRowComesFrom_AndShowsTheStockTextOfAnOverride()
+    public async Task Describe_MarksEachRowsSource()
     {
         var ct = TestContext.Current.CancellationToken;
         await Sut().SaveAsync(
@@ -297,7 +297,7 @@ public sealed class TerminologyEditorTests
         [.. forms.Select(f => new TerminologyNamedInput("guide-entry", f.Form, f.Text))];
 
     [HumansFact]
-    public async Task Describe_ListsEveryNamedTermTheCodeKnows_WithItsStockFormsAsHints()
+    public async Task Describe_ListsEveryNamedTermWithStockHints()
     {
         var stock = Sut().Describe("de").Named.Should().ContainSingle(t => t.Name == "guide-entry").Subject;
         stock.Source.Should().Be(TerminologyRowSource.Stock);
@@ -318,7 +318,7 @@ public sealed class TerminologyEditorTests
     }
 
     [HumansFact]
-    public async Task SaveAsync_StoresANamedTermOnlyWhenItDiffersFromTheShippedOne_AndEmptyFormsSwitchItOff()
+    public async Task SaveAsync_StoresNamedTermOnlyWhenChanged()
     {
         var ct = TestContext.Current.CancellationToken;
         var terminology = new FakeTerminology(ShippedNamed);

@@ -6,10 +6,11 @@ namespace Humans.Settings.Tests;
 public sealed class SectionChromeTests
 {
     [HumansFact]
-    public void Components_ReturnsTheUserMenuLinkAndTheActiveEventName()
+    public void Components_ReturnsTheSettingsUserMenuLinkInTheUserMenuSlot()
     {
         var components = ((ISectionChrome)new Section()).Components().ToList();
 
-        components.Select(c => c.Slot).Should().BeEquivalentTo([ChromeSlots.UserMenu, ChromeSlots.HeaderBrand]);
+        var component = components.Should().ContainSingle().Which;
+        component.Slot.Should().Be(ChromeSlots.UserMenu);
     }
 }

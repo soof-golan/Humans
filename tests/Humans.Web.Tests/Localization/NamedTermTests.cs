@@ -212,7 +212,7 @@ public class NamedTermTests
     }
 
     [HumansFact]
-    public void WithNoTerminology_AConvertedTextRendersExactlyAsItDidBefore_InEveryCulture()
+    public void NoTerminology_ConvertedText_RendersUnchanged()
     {
         Cultures.Should().BeEquivalentTo(CultureCatalog.SupportedCultureCodes, "the table below has one text per supported culture");
         var terminology = Unconfigured();
@@ -243,7 +243,7 @@ public class NamedTermTests
     }
 
     [HumansFact]
-    public void WithNoTerminology_ALiteralGetsItsStockWord_AndPlainTextIsReturnedAsIs()
+    public void NoTerminology_Literal_GetsItsStockWord()
     {
         ITerminology terminology = Unconfigured();
         const string plain = "Nothing to rename here";
@@ -256,7 +256,7 @@ public class NamedTermTests
     }
 
     [HumansFact]
-    public void ADeploymentsFormsReplaceTheStockOnes_InTheFormAndCaseEachTextAsksFor()
+    public void DeploymentForms_ReplaceStockOnesInRequestedFormCase()
     {
         var localizer = Plain(Named("workshop", "workshops"));
 
@@ -272,7 +272,7 @@ public class NamedTermTests
     }
 
     [HumansFact]
-    public void OrderOfOperations_AnOverrideWins_ThenTokens_ThenWordRulesOnTheRest()
+    public void Resolve_AppliesOverrideThenTokensThenWordRules()
     {
         var terminology = Named(
             "camp session", "camp sessions",
@@ -290,7 +290,7 @@ public class NamedTermTests
     }
 
     [HumansFact]
-    public void AWordRuleDoesNotRenameANamedTerm_StockFormIncluded()
+    public void WordRule_LeavesNamedTermsAlone()
     {
         var terminology = New("""{ "en": { "terms": { "events": "gatherings", "event": "gathering" } } }""");
 
@@ -301,7 +301,7 @@ public class NamedTermTests
     }
 
     [HumansFact]
-    public void ThePlainLocalizerReturnsAFormVerbatim_ForRazorToEncode()
+    public void PlainLocalizer_ReturnsAFormVerbatim()
     {
         var value = In("en", () => Plain(Named(Payload, Payload))["Events_BrowseTitle"].Value);
 
@@ -311,7 +311,7 @@ public class NamedTermTests
     }
 
     [HumansFact]
-    public void TheHtmlLocalizerEmitsAFormEncoded()
+    public void HtmlLocalizer_EmitsAFormEncoded()
     {
         var localizer = Html(Named(Payload, Payload));
 
@@ -325,7 +325,7 @@ public class NamedTermTests
     }
 
     [HumansFact]
-    public void ATextThatCarriesMarkupGetsItsFormsEncoded_WhicheverLocalizerReadsIt_AndASubjectStaysPlainText()
+    public void MarkupText_GetsItsFormsEncoded()
     {
         var terminology = Named(Payload, Payload);
 
@@ -345,7 +345,7 @@ public class NamedTermTests
     }
 
     [HumansFact]
-    public void BracesInAFormCannotBreakTheFormattingOfATextItLandsIn()
+    public void BracesInAForm_CannotBreakFormatting()
     {
         var localizer = Plain(Named("work{0}shop {", "work}shops"));
 
@@ -354,7 +354,7 @@ public class NamedTermTests
     }
 
     [HumansFact]
-    public void AnEditLayersOverTheShippedTerm_AndAnEmptyOneBringsTheStockWordBack()
+    public void Edit_LayersOverTheShippedTerm()
     {
         var terminology = Kiezburn();
         var localizer = Plain(terminology);
@@ -370,7 +370,7 @@ public class NamedTermTests
     }
 
     [HumansFact]
-    public void TheShippedKiezburnFileSaysWorkshop_WhereverTheGuideEntryIsMeant()
+    public void ShippedKiezburnFile_SaysWorkshopForGuideEntry()
     {
         var terminology = Kiezburn();
         var (events, shared) = (Plain(terminology), Plain(terminology, "SharedResource"));
@@ -404,7 +404,7 @@ public class NamedTermTests
     }
 
     [HumansFact]
-    public void TextThatIsNotAResourceString_CannotFillTheCache_OrCrowdTheResourceTextsOut()
+    public void NonResourceText_CannotFillTheCache()
     {
         var terminology = New("""{ "en": { "terms": { "volunteer": "co-creator" } } }""");
         var terms = terminology.Terms(CultureInfo.GetCultureInfo("en"));
@@ -434,7 +434,7 @@ public class NamedTermTests
     /// both are caught here, in every resx of every culture and in every literal.
     /// </summary>
     [HumansFact]
-    public void EveryTokenInEveryShippedTextNamesAKnownTermAndAKnownForm()
+    public void ShippedTokens_NameOnlyKnownTermForms()
     {
         var root = RatchetTestRunner.LocateRepoRoot();
         var knownForms = NamedTerms.Names.ToDictionary(
@@ -493,7 +493,7 @@ public class NamedTermTests
     /// them the token resolver: a key it reads must not carry a token.
     /// </summary>
     [HumansFact]
-    public void NoTextReadPastTheLocalizersCarriesAToken()
+    public void LocalizedText_NeverCarriesAToken()
     {
         var root = RatchetTestRunner.LocateRepoRoot();
         var resx = Sources(root, "*Resource.resx").ToDictionary(f => Path.GetFileNameWithoutExtension(f), f => f, StringComparer.Ordinal);

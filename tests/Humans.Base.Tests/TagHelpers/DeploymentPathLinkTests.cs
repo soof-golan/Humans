@@ -62,7 +62,7 @@ public class DeploymentPathLinkTests
     }
 
     [HumansFact]
-    public void MarkupStaysMarkup_AndAnythingElseIsLeftAsWritten()
+    public void NonLinkMarkup_IsLeftAsWritten()
     {
         var encoded = Link(new HtmlString("/Teams?a=1&amp;b=2")).Attributes["href"].Value;
         encoded.Should().BeOfType<HtmlString>().Which.Value.Should().Be("/Crews?a=1&amp;b=2");
@@ -74,7 +74,7 @@ public class DeploymentPathLinkTests
     }
 
     [HumansFact]
-    public void ALinkCarryingTheDeploymentsSegment_StillResolvesToItsSection()
+    public void DeploymentSegmentLink_ResolvesToItsSection()
     {
         Routes.SectionOfUrl("/Crews/kitchen").Should().Be(Section);
         Routes.SectionOfUrl("/humans/crews", "/humans").Should().Be(Section);
@@ -83,7 +83,7 @@ public class DeploymentPathLinkTests
     }
 
     [HumansFact]
-    public void ALinkIntoASwitchedOffSection_IsStillDropped_HoweverItIsWritten()
+    public void SwitchedOffSectionLink_IsDroppedHoweverWritten()
     {
         Link("/Teams/kitchen", sectionOff: true).TagName.Should().BeNull();
         Link("/Crews/kitchen", sectionOff: true).TagName.Should().BeNull();

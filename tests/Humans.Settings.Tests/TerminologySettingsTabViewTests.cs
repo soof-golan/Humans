@@ -59,7 +59,7 @@ public sealed class TerminologySettingsTabViewTests
     ]);
 
     [HumansFact]
-    public async Task EveryStoredValueIsRenderedEncoded()
+    public async Task StoredValues_AreRenderedEncoded()
     {
         var html = await RenderAsync(Model());
 
@@ -68,7 +68,7 @@ public sealed class TerminologySettingsTabViewTests
     }
 
     [HumansFact]
-    public async Task TheTabShowsEachLanguage_WithItsRowsTheirSourceAndAPostBackPerLanguage()
+    public async Task Tab_ShowsEachLanguageWithItsRows()
     {
         var html = await RenderAsync(Model(germanOpen: true));
 
@@ -94,7 +94,7 @@ public sealed class TerminologySettingsTabViewTests
     }
 
     [HumansFact]
-    public void TheComponent_OpensEnglishGermanAndTheLanguageJustSaved()
+    public void Component_OpensTheLanguageJustSaved()
     {
         var editor = Substitute.For<ITerminologyEditService>();
         editor.Describe(Arg.Any<string>()).Returns(call => new TerminologyLanguage(call.Arg<string>(), [], [], []));

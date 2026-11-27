@@ -23,7 +23,7 @@ namespace Humans.Users.Tests.Controllers;
 public class ProfileInterfaceLanguageViewTests
 {
     [HumansFact]
-    public async Task TheField_OffersEverySupportedCulture_WithTheCurrentOneSelected()
+    public async Task Field_OffersEveryCulture_CurrentOneSelected()
     {
         using var culture = new CultureScope("de");
 
@@ -38,7 +38,7 @@ public class ProfileInterfaceLanguageViewTests
     }
 
     [HumansFact]
-    public async Task TheForm_PostsToTheExistingLanguageEndpoint_AndComesBackToThePage()
+    public async Task Form_PostsToTheExistingLanguageEndpoint()
     {
         var (html, url) = await RenderAsync();
 

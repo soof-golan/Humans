@@ -25,7 +25,7 @@ public sealed class CspNonceMiddlewareTests
     }
 
     [HumansFact]
-    public async Task NoEmbeddedSite_SendsNoFrameSrc_AndKeepsGeolocationOff()
+    public async Task NoEmbeddedSite_SendsNoFrameSrc()
     {
         var context = await RunAsync();
 
@@ -48,7 +48,7 @@ public sealed class CspNonceMiddlewareTests
     }
 
     [HumansFact]
-    public async Task SeveralSites_AreListedOnce_AndBadOnesDropped()
+    public async Task SeveralSites_AreListedOnce()
     {
         var context = await RunAsync(
             "https://a.example.org/x", "http://plain.example.org", "https://A.example.org:443/y", "https://b.example.org:8443");

@@ -1,5 +1,4 @@
 @using Humans.Governance.ViewComponents
-@inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<Humans.Base.SharedResource> SharedHtmlLocalizer
 @model MemberTermStatusViewModel
 
 <div class="row justify-content-center mb-4">
@@ -15,7 +14,14 @@
                         <strong>@SharedLocalizer["Dashboard_TermExpired"]</strong>
                         <br /><small class="text-muted">@SharedLocalizer["Dashboard_MembershipTier"]: @Model.MembershipTier</small>
                     </div>
-                    <a asp-controller="GovernanceApplications" asp-action="Create" class="btn btn-sm btn-primary ms-3">@SharedLocalizer["Dashboard_RenewNow"]</a>
+                    @if (Model.HasPendingApplication)
+                    {
+                        <span class="small text-muted ms-3">@SharedLocalizer["Dashboard_TierApplicationPending"]</span>
+                    }
+                    else
+                    {
+                        <a asp-controller="GovernanceApplications" asp-action="Create" class="btn btn-sm btn-primary ms-3">@SharedLocalizer["Dashboard_RenewNow"]</a>
+                    }
                 </div>
             </div>
         }
@@ -27,10 +33,17 @@
                         <i class="fa-solid fa-clock"></i>
                     </div>
                     <div class="flex-grow-1">
-                        @Html.Raw(string.Format(SharedHtmlLocalizer["Dashboard_TermExpiresSoon"].Value, Model.TermExpiresAt?.ToDate()))
+                        @Html.Raw(SharedLocalizer["Dashboard_TermExpiresSoon", Model.TermExpiresAt?.ToDate() ?? string.Empty])
                         <br /><small class="text-muted">@SharedLocalizer["Dashboard_MembershipTier"]: @Model.MembershipTier</small>
                     </div>
-                    <a asp-controller="GovernanceApplications" asp-action="Create" class="btn btn-sm btn-warning ms-3">@SharedLocalizer["Dashboard_RenewNow"]</a>
+                    @if (Model.HasPendingApplication)
+                    {
+                        <span class="small text-muted ms-3">@SharedLocalizer["Dashboard_TierApplicationPending"]</span>
+                    }
+                    else
+                    {
+                        <a asp-controller="GovernanceApplications" asp-action="Create" class="btn btn-sm btn-warning ms-3">@SharedLocalizer["Dashboard_RenewNow"]</a>
+                    }
                 </div>
             </div>
         }
@@ -60,7 +73,7 @@
                         <span class="badge bg-primary ms-2">@Model.MembershipTier</span>
                         @if (Model.TermExpiresAt.HasValue)
                         {
-                            <br /><small class="text-muted">@Html.Raw(string.Format(SharedHtmlLocalizer["Dashboard_TermExpires"].Value, Model.TermExpiresAt.Value.ToDate()))</small>
+                            <br /><small class="text-muted">@Html.Raw(SharedLocalizer["Dashboard_TermExpires", Model.TermExpiresAt.Value.ToDate()])</small>
                         }
                     </div>
                 </div>

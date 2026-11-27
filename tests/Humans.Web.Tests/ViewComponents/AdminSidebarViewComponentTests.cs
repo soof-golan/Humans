@@ -184,7 +184,7 @@ public class AdminSidebarViewComponentTests
     }
 
     [HumansFact]
-    public async Task Labels_Are_Shown_In_The_Deployments_Terminology_And_Stay_The_Groups_Identity()
+    public async Task Labels_ShowDeploymentTerminology()
     {
         var services = RequestServices();
         services.AddTerminology(
@@ -210,7 +210,7 @@ public class AdminSidebarViewComponentTests
     }
 
     [HumansFact]
-    public async Task Without_A_Terminology_Labels_Read_As_Declared_In_Every_Culture()
+    public async Task NoTerminology_LabelsReadAsDeclared()
     {
         var services = RequestServices();
         services.AddTerminology(new ConfigurationBuilder().Build(), AppContext.BaseDirectory);

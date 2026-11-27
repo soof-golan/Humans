@@ -58,7 +58,7 @@ public sealed class MapControllerTests
     }
 
     [HumansFact]
-    public void TheFirstVisit_GoesThroughTheMapsSignIn_NamingThisPageToComeBackTo()
+    public void FirstVisit_RedirectsThroughMapSignIn_WithReturnAddress()
     {
         _links.Set(SettingKeys.MapEmbedUrl, Map);
         _links.Set(SettingKeys.MapSignInUrl, SignIn);
@@ -78,7 +78,7 @@ public sealed class MapControllerTests
     [Xunit.InlineData("?sso=1", null)]
     [Xunit.InlineData("", "map-sso=1")]
     [Xunit.InlineData("?error=cancelled", "map-sso=1")]
-    public void ComingBack_OrHavingTriedThisSession_OpensTheMapWithoutAnotherBounce(string query, string? cookie)
+    public void TriedThisSession_OpensMapWithoutBounce(string query, string? cookie)
     {
         _links.Set(SettingKeys.MapEmbedUrl, Map);
         _links.Set(SettingKeys.MapSignInUrl, SignIn);
@@ -87,7 +87,7 @@ public sealed class MapControllerTests
     }
 
     [HumansFact]
-    public void ASignInAddressThatAlreadyHasAQuery_GetsTheReturnAddressAppended()
+    public void SignInAddressWithQuery_GetsReturnAddressAppended()
     {
         _links.Set(SettingKeys.MapEmbedUrl, Map);
         _links.Set(SettingKeys.MapSignInUrl, SignIn + "?site=kb");

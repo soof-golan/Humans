@@ -35,7 +35,7 @@ public sealed class SectionSwitchesTests
 
     /// <summary>One map, not two: the external map switches the built-in one's section off, and clearing it brings it back.</summary>
     [HumansFact]
-    public async Task AnExternalMap_SwitchesOffTheSectionItReplaces_WhileItsAddressIsSet()
+    public async Task ExternalMap_SwitchesOffReplacedSection()
     {
         var ct = TestContext.Current.CancellationToken;
         _settings.GetActiveEventSettings().Returns(Event("Cantina"));
@@ -50,7 +50,7 @@ public sealed class SectionSwitchesTests
     }
 
     [HumansFact]
-    public async Task AnExternalMap_ReplacesTheBuiltInOne_EvenWithNoActiveEvent()
+    public async Task ExternalMap_NoActiveEvent_StillReplacesBuiltIn()
     {
         _settings.GetActiveEventSettings().Returns((EventSettingsInfo?)null);
         _links.Set(SettingKeys.MapEmbedUrl, "https://map.example.org");
@@ -61,7 +61,7 @@ public sealed class SectionSwitchesTests
 
     /// <summary>Sign-in and the error pages ask too, and must render with the database down.</summary>
     [HumansFact]
-    public async Task AFailedRead_SwitchesNothingOff_AndIsNotCached()
+    public async Task FailedRead_SwitchesNothingOff()
     {
         var ct = TestContext.Current.CancellationToken;
         _settings.GetActiveEventSettings()
@@ -95,7 +95,7 @@ public sealed class SectionSwitchesTests
     }
 
     [HumansFact]
-    public async Task TheActiveEventsList_IsReadOnceAndMatchedIgnoringCase()
+    public async Task ActiveEventsList_IsMatchedIgnoringCase()
     {
         var ct = TestContext.Current.CancellationToken;
         _settings.GetActiveEventSettings().Returns(Event("Cantina", "Rideshare"));
@@ -153,7 +153,7 @@ public sealed class SectionSwitchesTests
     }
 
     [HumansFact]
-    public async Task NoActiveEvent_HasNoName_AndIsCached()
+    public async Task NoActiveEvent_CachesNoName()
     {
         var ct = TestContext.Current.CancellationToken;
         _settings.GetActiveEventSettings().Returns((EventSettingsInfo?)null);
@@ -166,7 +166,7 @@ public sealed class SectionSwitchesTests
     }
 
     [HumansFact]
-    public async Task AFailedRead_HasNoName_AndIsNotCached()
+    public async Task FailedRead_NameIsNotCached()
     {
         var ct = TestContext.Current.CancellationToken;
         _settings.GetActiveEventSettings()
@@ -178,7 +178,7 @@ public sealed class SectionSwitchesTests
     }
 
     [HumansFact]
-    public void TheForm_RoundTripsTheListSortedAndDeduplicated()
+    public void Form_RoundTripsListSortedDeduplicated()
     {
         var model = EventSettingsFormMapper.ToViewModel(Event("Rideshare", "Cantina"));
         model.SwitchedOffSections.Add("Cantina");
