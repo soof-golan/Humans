@@ -428,6 +428,7 @@ mvcBuilder.ConfigureApplicationPartManager(apm =>
 // equally public-only convention (Notifications' bell).
 mvcBuilder.ConfigureApplicationPartManager(apm =>
     apm.FeatureProviders.Add(new SectionViewComponentFeatureProvider()));
+SwitchedOffViewComponents.Register(builder.Services);
 
 // DevLoginController depends on DevPersonaSeeder (non-Production only); exclude in Prod so
 // ValidateOnBuild passes and /dev/login/* 404s cleanly. Must be added after

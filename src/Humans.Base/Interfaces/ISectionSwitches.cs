@@ -50,8 +50,14 @@ public static class SectionSwitchboard
     public const char PartSeparator = '/';
 
     /// <summary>
+    /// Joins the switches that each turn one thing off (<see cref="SwitchedOffWithAttribute"/>): <c>Teams+Google</c>.
+    /// </summary>
+    public const char WithSeparator = '+';
+
+    /// <summary>
     /// The switch that turns a type, or one of its actions, off: its section's name (<see cref="SectionNameOf"/>), or
-    /// <c>&lt;Section&gt;/&lt;Part&gt;</c> when the action or the type is in a <see cref="SectionPartAttribute"/> part.
+    /// <c>&lt;Section&gt;/&lt;Part&gt;</c> when the action or the type is in a <see cref="SectionPartAttribute"/> part,
+    /// followed by <c>+&lt;Section&gt;</c> when it is also <see cref="SwitchedOffWithAttribute"/> another section.
     /// </summary>
     public static string SwitchNameOf(Type type, MethodInfo? action = null)
     {
@@ -61,14 +67,33 @@ public static class SectionSwitchboard
 
         var part = action?.GetCustomAttribute<SectionPartAttribute>(inherit: false)
                    ?? type.GetCustomAttribute<SectionPartAttribute>(inherit: false);
-        return part is null ? section : $"{section}{PartSeparator}{part.Name}";
+        var own = part is null ? section : $"{section}{PartSeparator}{part.Name}";
+
+        var with = action?.GetCustomAttribute<SwitchedOffWithAttribute>(inherit: false)
+                   ?? type.GetCustomAttribute<SwitchedOffWithAttribute>(inherit: false);
+        return with is null ? own : $"{own}{WithSeparator}{SectionNameOf(with.Section)}";
     }
 
-    /// <summary>Whether a switch name is off: switched off itself, or a part of a switched-off section.</summary>
+    /// <summary>
+    /// Whether the section <paramref name="section"/> ships in is on for this request, for markup that belongs to
+    /// another section's feature (Teams' column of Google Workspace accounts). True when nothing loaded a set.
+    /// </summary>
+    public static bool IsSwitchedOn(this HttpContext? httpContext, Type section) =>
+        !httpContext.SwitchedOffSections().IsSwitchedOff(SwitchNameOf(section));
+
+    /// <summary>
+    /// Whether a switch name is off: switched off itself, a part of a switched-off section, or joined
+    /// (<see cref="WithSeparator"/>) to a switch that is off.
+    /// </summary>
     public static bool IsSwitchedOff(this IReadOnlySet<string> switchedOff, string? switchName)
     {
         if (switchName is null || switchedOff.Count == 0)
             return false;
+
+        var with = switchName.IndexOf(WithSeparator, StringComparison.Ordinal);
+        if (with > 0)
+            return switchedOff.IsSwitchedOff(switchName[..with]) || switchedOff.IsSwitchedOff(switchName[(with + 1)..]);
+
         if (switchedOff.Contains(switchName))
             return true;
 
