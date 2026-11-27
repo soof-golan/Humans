@@ -49,6 +49,9 @@ internal sealed class EventSettingsConfiguration : IEntityTypeConfiguration<Even
                     v => v == null ? 0 : v.Aggregate(0, (hash, name) => HashCode.Combine(hash, name)),
                     v => v == null ? null : new List<string>(v)));
 
+        builder.Property(e => e.MapEmbedUrl).HasMaxLength(1000);
+        builder.Property(e => e.MapSignInUrl).HasMaxLength(1000);
+
         builder.HasIndex(e => e.Status);
     }
 

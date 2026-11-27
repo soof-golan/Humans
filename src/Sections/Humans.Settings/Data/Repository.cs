@@ -123,6 +123,8 @@ internal sealed class Repository(IDbContextFactory<SettingsDbContext> factory)
             existing.EarlyEntryStartOffset = settings.EarlyEntryStartOffset;
             existing.IsOffSeason = settings.IsOffSeason;
             existing.SwitchedOffSections = settings.SwitchedOffSections;
+            existing.MapEmbedUrl = settings.MapEmbedUrl;
+            existing.MapSignInUrl = settings.MapSignInUrl;
             existing.Status = settings.Status;
             existing.UpdatedAt = now;
         }

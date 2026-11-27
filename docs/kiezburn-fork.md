@@ -22,6 +22,7 @@ A fork migration is generated after merging upstream, never before, so it sorts 
 | Sign-in through pretix | `PretixSignInExtensions.AddPretixSignIn`, chained after upstream's `AddSignInProviders` in `Program.cs`; the login page lists it like any provider |
 | No email sign-in links with pretix | `SignInLinksOffFilter`, registered by `AddPretixSignIn`; `IsSignInLinkEnabled` hides the form on `Login.cshtml` |
 | Settings: section switches, external links, terminology editor | `Humans.Settings/KiezBurn.cs` (services and contributions, discovered like any `ISectionContribution`), `SettingsLinksController`, `SettingsTerminologyController` |
+| Each event's map and map sign-in address | Two nullable columns on upstream's `settings_events` (a fork migration), carried through `EventSettingsInfo`, the event form and `Service`; not behind a seam, so an upstream edit to those files can conflict |
 | Section switches | `ISectionSwitches`, `SectionSwitchFilter`, `SectionLinkTagHelper`, `SwitchedOffSectionJobs` |
 | Words (camps → Kieze, events → workshops) | `Branding:Terminology` with `Terminology/kiezburn.json`; views wrap hard-coded admin text in `Html.Terms` |
 | Look | `Branding:Palette` with `css/palettes/kiezburn.css`; section CSS reads `--h-*` tokens |

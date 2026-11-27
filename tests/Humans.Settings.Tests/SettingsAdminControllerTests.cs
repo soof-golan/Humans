@@ -129,6 +129,8 @@ public sealed class SettingsAdminControllerTests
     [Xunit.InlineData("EarlyEntryStartOffset", false)]
     [Xunit.InlineData("IsActive", false)]
     [Xunit.InlineData("IsOffSeason", false)]
+    [Xunit.InlineData("MapEmbedUrl", false)]
+    [Xunit.InlineData("MapSignInUrl", false)]
     [Xunit.InlineData("", false)]
     [Xunit.InlineData("", true)]
     public async Task Event_form_requires_posted_values_before_replacing_cycle_settings(string omitted, bool blankOptional)
@@ -152,7 +154,9 @@ public sealed class SettingsAdminControllerTests
             ["EarlyEntryClose"] = blankOptional ? "" : "2026-07-01T12:00:00Z",
             ["EarlyEntryStartOffset"] = blankOptional ? "" : "-7",
             ["IsActive"] = blankOptional ? "false" : "true",
-            ["IsOffSeason"] = blankOptional ? "false" : "true"
+            ["IsOffSeason"] = blankOptional ? "false" : "true",
+            ["MapEmbedUrl"] = blankOptional ? "" : "https://placement.example.org/burn-2026",
+            ["MapSignInUrl"] = blankOptional ? "" : "https://api.placement.example.org/auth/ensure"
         };
         if (omitted.Length > 0) fields.Remove(omitted);
         var metadata = services.GetRequiredService<IModelMetadataProvider>().GetMetadataForType(typeof(EventSettingsViewModel));
@@ -191,6 +195,8 @@ public sealed class SettingsAdminControllerTests
             saved.EarlyEntryStartOffset.Should().Be(blankOptional ? null : -7);
             saved.Status.Should().Be(blankOptional ? EventSettingsStatus.Inactive : EventSettingsStatus.Active);
             saved.IsOffSeason.Should().Be(!blankOptional);
+            saved.MapEmbedUrl.Should().Be(blankOptional ? null : "https://placement.example.org/burn-2026");
+            saved.MapSignInUrl.Should().Be(blankOptional ? null : "https://api.placement.example.org/auth/ensure");
         }
     }
 

@@ -6,6 +6,8 @@ namespace Humans.Settings.Contracts;
 /// Shifts' knobs (browsing switch, volunteer cap, reminder lead time) are not here: they stay on the Shifts-owned
 /// row. <see cref="Id"/> is what a section stores to point at a cycle. <see cref="Status"/> is here so a save
 /// round-trips; active-event readers can ignore it. <see cref="IsOffSeason"/> hides the dashboard's in-season cards.
+/// <see cref="MapEmbedUrl"/> and <see cref="MapSignInUrl"/> are the event's external map and its sign-in step; only the
+/// active event's are used.
 /// </summary>
 public sealed record EventSettingsInfo(
     Guid Id,
@@ -22,7 +24,9 @@ public sealed record EventSettingsInfo(
     EventSettingsStatus Status = EventSettingsStatus.Active,
     int? EarlyEntryStartOffset = null,
     bool IsOffSeason = false,
-    IReadOnlyList<string>? SwitchedOffSections = null) : IEventSettingsInfo
+    IReadOnlyList<string>? SwitchedOffSections = null,
+    string? MapEmbedUrl = null,
+    string? MapSignInUrl = null) : IEventSettingsInfo
 {
     /// <inheritdoc cref="IEventSettingsInfo.TimeZone" />
     public DateTimeZone TimeZone => ((IEventSettingsInfo)this).TimeZone;

@@ -42,6 +42,12 @@ internal sealed class EventSettings : IEventSettingsInfo
     /// </summary>
     public List<string>? SwitchedOffSections { get; set; }
 
+    /// <summary>Absolute https address of the external map shown at <c>/Map</c> while this event is active; null hides it.</summary>
+    public string? MapEmbedUrl { get; set; }
+
+    /// <summary>Absolute https address on the map's own server that <c>/Map</c> signs the visitor in through; null skips it.</summary>
+    public string? MapSignInUrl { get; set; }
+
     /// <summary>Step function: DayOffset → cumulative EE headcount allowed from that day.</summary>
     public Dictionary<int, int> EarlyEntryCapacity { get; set; } = new();
 

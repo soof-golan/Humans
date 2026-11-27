@@ -33,30 +33,69 @@ public sealed class SectionSwitchesTests
 
     private static readonly string BuiltInMapSection = SectionSwitchboard.SectionNameOf(typeof(BuiltInMap));
 
-    /// <summary>One map, not two: the external map switches the built-in one's section off, and clearing it brings it back.</summary>
+    private const string Map = "https://placement.example.org/burn-2027";
+
+    /// <summary>
+    /// One map, not two: the active event's map shows the nav entry, is allowed to be framed and switches the built-in
+    /// one's section off; an edit clearing it brings all three back.
+    /// </summary>
     [HumansFact]
-    public async Task ExternalMap_SwitchesOffReplacedSection()
+    public async Task ActiveEventsMap_ReplacesBuiltInMap()
     {
         var ct = TestContext.Current.CancellationToken;
-        _settings.GetActiveEventSettings().Returns(Event("Cantina"));
+        _settings.GetActiveEventSettings().Returns(
+            Event("Cantina") with { MapEmbedUrl = Map, MapSignInUrl = "https://api.placement.example.org/auth/ensure" },
+            Event("Cantina"));
         var sut = BuildSut();
-        (await sut.GetSwitchedOffAsync(ct)).Should().BeEquivalentTo(["Cantina"]);
+        using var provider = new ServiceCollection().AddSingleton(sut).BuildServiceProvider();
+        var contributions = new KiezBurnContributions();
+        var mapEntry = ((ISectionNav)contributions).Items().Single(item => string.Equals(item.Label, "Nav_Map", StringComparison.Ordinal));
+        var user = new System.Security.Claims.ClaimsPrincipal();
 
-        _links.Set(SettingKeys.MapEmbedUrl, "https://map.example.org");
         (await sut.GetSwitchedOffAsync(ct)).Should().BeEquivalentTo(["Cantina", BuiltInMapSection]);
+        sut.MapSignInUrl.Should().Be("https://api.placement.example.org/auth/ensure");
+        mapEntry.Visible!(provider, user).Should().BeTrue();
+        ((ISectionFrameSources)contributions).FrameSources(provider).Should().Equal(Map);
 
-        _links.Set(SettingKeys.MapEmbedUrl, null);
+        sut.EventSettingsChanged(Guid.NewGuid());
+
         (await sut.GetSwitchedOffAsync(ct)).Should().BeEquivalentTo(["Cantina"]);
+        mapEntry.Visible!(provider, user).Should().BeFalse();
+        ((ISectionFrameSources)contributions).FrameSources(provider).Should().BeEmpty();
     }
 
     [HumansFact]
-    public async Task ExternalMap_NoActiveEvent_StillReplacesBuiltIn()
+    public async Task NoActiveEvent_HasNoMap()
     {
         _settings.GetActiveEventSettings().Returns((EventSettingsInfo?)null);
-        _links.Set(SettingKeys.MapEmbedUrl, "https://map.example.org");
+        _links.Set(ExternalLinks.LegacyMapEmbedUrlKey, Map);
+        var sut = BuildSut();
 
-        (await BuildSut().GetSwitchedOffAsync(TestContext.Current.CancellationToken))
-            .Should().BeEquivalentTo([BuiltInMapSection]);
+        (await sut.GetSwitchedOffAsync(TestContext.Current.CancellationToken)).Should().BeEmpty();
+        sut.MapEmbedUrl.Should().BeNull();
+    }
+
+    /// <summary>Until the data migration moves them, the app-wide addresses stand in for an active event's empty ones.</summary>
+    [HumansFact]
+    public async Task ActiveEventWithoutMap_FallsBackToLegacyAddresses()
+    {
+        _settings.GetActiveEventSettings().Returns(Event());
+        _links.Set(ExternalLinks.LegacyMapEmbedUrlKey, Map);
+        _links.Set(ExternalLinks.LegacyMapSignInUrlKey, "https://api.placement.example.org/auth/ensure");
+        var sut = BuildSut();
+
+        (await sut.GetSwitchedOffAsync(TestContext.Current.CancellationToken)).Should().BeEquivalentTo([BuiltInMapSection]);
+        sut.MapEmbedUrl.Should().Be(Map);
+        sut.MapSignInUrl.Should().Be("https://api.placement.example.org/auth/ensure");
+    }
+
+    [HumansFact]
+    public void ActiveEventsOwnMap_WinsOverLegacyAppWideAddress()
+    {
+        _settings.GetActiveEventSettings().Returns(Event() with { MapEmbedUrl = Map });
+        _links.Set(ExternalLinks.LegacyMapEmbedUrlKey, "https://old.example.org/map");
+
+        BuildSut().MapEmbedUrl.Should().Be(Map);
     }
 
     /// <summary>Sign-in and the error pages ask too, and must render with the database down.</summary>
