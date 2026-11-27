@@ -207,6 +207,25 @@ public sealed class RepositoryTests : IDisposable
     }
 
     [HumansFact]
+    public async Task UpsertEventSettingsAsync_UpdatesMapAddressesOnAnExistingRow()
+    {
+        var ct = Xunit.TestContext.Current.CancellationToken;
+        var id = Guid.NewGuid();
+        _seedContext.EventSettings.Add(MakeEvent(id, EventSettingsStatus.Active));
+        await _seedContext.SaveChangesAsync(ct);
+
+        var edited = MakeEvent(id, EventSettingsStatus.Active);
+        edited.MapEmbedUrl = "https://placement.example.org/burn-2027";
+        edited.MapSignInUrl = "https://api.placement.example.org/auth/ensure";
+
+        await _repository.UpsertEventSettingsAsync(edited, NodaTime.Instant.FromUtc(2026, 11, 27, 4, 5), ct);
+
+        var row = await _seedContext.EventSettings.AsNoTracking().SingleAsync(e => e.Id == id, ct);
+        row.MapEmbedUrl.Should().Be("https://placement.example.org/burn-2027");
+        row.MapSignInUrl.Should().Be("https://api.placement.example.org/auth/ensure");
+    }
+
+    [HumansFact]
     public async Task UpsertEventSettingsAsync_UpdatesIsOffSeasonOnAnExistingRow()
     {
         var id = Guid.NewGuid();

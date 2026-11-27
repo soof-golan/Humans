@@ -75,6 +75,24 @@
             </div>
 
             <div class="card mb-4">
+                <div class="card-header"><h5 class="mb-0">Map</h5></div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label asp-for="MapEmbedUrl" class="form-label">Map shown inside Humans (optional)</label>
+                        <input asp-for="MapEmbedUrl" type="url" class="form-control" placeholder="https://placement.example.org/burn-2027" />
+                        <span asp-validation-for="MapEmbedUrl" class="text-danger"></span>
+                        <small class="form-text text-muted">While this event is active and an address is set, the top menu shows Map and it replaces the built-in City Planning map. Leave empty to hide it.</small>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="MapSignInUrl" class="form-label">Map sign-in address (optional)</label>
+                        <input asp-for="MapSignInUrl" type="url" class="form-control" placeholder="https://api.placement.example.org/auth/ensure" />
+                        <span asp-validation-for="MapSignInUrl" class="text-danger"></span>
+                        <small class="form-text text-muted">Opening the map sends the browser through it once per session, so the embedded map is signed in without a click. It is called with <code>?return_to=</code> this site's <code>/Map</code> page.</small>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card mb-4">
                 <div class="card-body">
                     <div class="form-check">
                         <input asp-for="IsActive" type="checkbox" class="form-check-input" />

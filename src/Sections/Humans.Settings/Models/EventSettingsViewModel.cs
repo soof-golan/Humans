@@ -44,6 +44,12 @@ internal sealed class EventSettingsViewModel
     /// <summary>Not <c>BindRequired</c>: with no box ticked the browser posts nothing, which means none.</summary>
     public List<string> SwitchedOffSections { get; set; } = [];
 
+    [BindRequired]
+    public string? MapEmbedUrl { get; set; }
+
+    [BindRequired]
+    public string? MapSignInUrl { get; set; }
+
     /// <summary>Maps to Active/Inactive only; this form never withdraws a cycle.</summary>
     [BindRequired]
     public bool IsActive { get; set; }
@@ -78,11 +84,14 @@ internal static class EventSettingsFormMapper
         EarlyEntryStartOffset = src.EarlyEntryStartOffset,
         IsOffSeason = src.IsOffSeason,
         SwitchedOffSections = [.. src.SwitchedOffSections ?? []],
+        MapEmbedUrl = src.MapEmbedUrl,
+        MapSignInUrl = src.MapSignInUrl,
     };
 
     /// <summary>
     /// A blank form for a new event, shaped like <paramref name="previous"/> one year on: offsets and early-entry
-    /// capacity carry over, the gate date and the name's year move forward, and the instant-valued close is cleared.
+    /// capacity carry over, the gate date and the name's year move forward, and the instant-valued close and the
+    /// map address (each event has its own placement site) are cleared. The map's sign-in address carries over.
     /// </summary>
     internal static EventSettingsViewModel NextEvent(EventSettingsInfo? previous)
     {
@@ -100,6 +109,7 @@ internal static class EventSettingsFormMapper
         next.EarlyEntryClose = null;
         next.IsActive = false;
         next.IsOffSeason = false;
+        next.MapEmbedUrl = null;
         return next;
     }
 
@@ -154,7 +164,10 @@ internal static class EventSettingsFormMapper
                     : EventSettingsStatus.Inactive,
                 EarlyEntryStartOffset: model.EarlyEntryStartOffset,
                 IsOffSeason: model.IsOffSeason,
-                SwitchedOffSections: [.. model.SwitchedOffSections.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)]),
+                SwitchedOffSections: [.. model.SwitchedOffSections.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)],
+                // The service trims these and refuses anything but https.
+                MapEmbedUrl: model.MapEmbedUrl,
+                MapSignInUrl: model.MapSignInUrl),
             []);
     }
 

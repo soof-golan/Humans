@@ -19,11 +19,23 @@ public sealed class MapControllerTests
     private const string Map = "https://map.example.org/dashboard";
     private const string SignIn = "https://api.map.example.org/auth/ensure";
 
-    private readonly ExternalLinks _links = new(
-        Substitute.For<IServiceScopeFactory>(), NullLogger<ExternalLinks>.Instance);
+    private readonly ISettingsService _settings = Substitute.For<ISettingsService>();
+
+    /// <summary>The active event, carrying the given addresses.</summary>
+    private void ActiveEvent(string? map, string? signIn = null) =>
+        _settings.GetActiveEventSettings().Returns(new EventSettingsInfo(
+            Guid.NewGuid(), "Kiez Burn 2027", 2027, "Europe/Berlin", new NodaTime.LocalDate(2027, 6, 22), -5, 6, 8,
+            new Dictionary<int, int>(), null, null, MapEmbedUrl: map, MapSignInUrl: signIn));
 
     private (IActionResult Result, HttpContext Http) Open(string query = "", string? cookie = null)
     {
+        var services = new ServiceCollection();
+        services.AddScoped(_ => _settings);
+        var activeEvent = new SectionSwitches(
+            services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>(),
+            new ExternalLinks(Substitute.For<IServiceScopeFactory>(), NullLogger<ExternalLinks>.Instance), [],
+            NullLogger<SectionSwitches>.Instance);
+
         var http = new DefaultHttpContext();
         http.Request.Scheme = "https";
         http.Request.Host = new HostString("humans.example.org");
@@ -31,7 +43,7 @@ public sealed class MapControllerTests
         if (cookie is not null)
             http.Request.Headers.Cookie = cookie;
 
-        var controller = new MapController(_links)
+        var controller = new MapController(activeEvent)
         {
             ControllerContext = new ControllerContext { HttpContext = http },
         };
@@ -41,7 +53,15 @@ public sealed class MapControllerTests
     [HumansFact]
     public void NoMapSet_IsNotFound()
     {
-        _links.Set(SettingKeys.MapSignInUrl, SignIn);
+        ActiveEvent(map: null, SignIn);
+
+        Open().Result.Should().BeOfType<NotFoundResult>();
+    }
+
+    [HumansFact]
+    public void NoActiveEvent_IsNotFound()
+    {
+        _settings.GetActiveEventSettings().Returns((EventSettingsInfo?)null);
 
         Open().Result.Should().BeOfType<NotFoundResult>();
     }
@@ -49,7 +69,7 @@ public sealed class MapControllerTests
     [HumansFact]
     public void WithNoSignInAddress_TheMapOpensAtOnce()
     {
-        _links.Set(SettingKeys.MapEmbedUrl, Map);
+        ActiveEvent(Map);
 
         var (result, http) = Open();
 
@@ -60,8 +80,7 @@ public sealed class MapControllerTests
     [HumansFact]
     public void FirstVisit_RedirectsThroughMapSignIn_WithReturnAddress()
     {
-        _links.Set(SettingKeys.MapEmbedUrl, Map);
-        _links.Set(SettingKeys.MapSignInUrl, SignIn);
+        ActiveEvent(Map, SignIn);
 
         var (result, http) = Open();
 
@@ -80,8 +99,7 @@ public sealed class MapControllerTests
     [Xunit.InlineData("?error=cancelled", "map-sso=1")]
     public void TriedThisSession_OpensMapWithoutBounce(string query, string? cookie)
     {
-        _links.Set(SettingKeys.MapEmbedUrl, Map);
-        _links.Set(SettingKeys.MapSignInUrl, SignIn);
+        ActiveEvent(Map, SignIn);
 
         Open(query, cookie).Result.Should().BeOfType<ViewResult>().Which.Model.Should().Be(Map);
     }
@@ -89,8 +107,7 @@ public sealed class MapControllerTests
     [HumansFact]
     public void SignInAddressWithQuery_GetsReturnAddressAppended()
     {
-        _links.Set(SettingKeys.MapEmbedUrl, Map);
-        _links.Set(SettingKeys.MapSignInUrl, SignIn + "?site=kb");
+        ActiveEvent(Map, SignIn + "?site=kb");
 
         Open().Result.Should().BeOfType<RedirectResult>().Which.Url.Should().StartWith(SignIn + "?site=kb&return_to=https%3A");
     }
