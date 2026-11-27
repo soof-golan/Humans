@@ -5,8 +5,9 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Humans.Settings.Services;
 
 /// <summary>
-/// What every page asks of the active event, held in memory from one read: its switched-off sections and its name.
-/// Flushed by every event-settings write, which covers both an edited row and a different event becoming active.
+/// What every page asks of the active event, held in memory from one read: its switched-off sections, its name and
+/// its map addresses. Flushed by every event-settings write, which covers both an edited row and a different event
+/// becoming active. Synchronous underneath, because the nav and the response headers ask synchronously.
 /// </summary>
 internal sealed class SectionSwitches(
     IServiceScopeFactory scopeFactory,
@@ -18,36 +19,30 @@ internal sealed class SectionSwitches(
     private readonly string[] _replacedByExternalMap =
         [.. replacedByExternalMap.Select(section => SectionSwitchboard.SectionNameOf(section.GetType()))];
 
-    // Keyed on the event's own set, so the union is built once per cached read, not per request.
-    private readonly System.Runtime.CompilerServices.ConditionalWeakTable<IReadOnlySet<string>, IReadOnlySet<string>>
-        _withMapReplaced = [];
-
     private static readonly IReadOnlySet<string> None = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-    private static readonly ActiveEvent NoEvent = new(None, null);
+    private static readonly ActiveEvent NoEvent = new(None, null, null, null);
 
     private readonly Lock _gate = new();
     private ActiveEvent? _active;
     private int _version;
 
-    private sealed record ActiveEvent(IReadOnlySet<string> SwitchedOff, string? Name);
+    private sealed record ActiveEvent(
+        IReadOnlySet<string> SwitchedOff, string? Name, string? MapEmbedUrl, string? MapSignInUrl);
 
-    public async ValueTask<IReadOnlySet<string>> GetSwitchedOffAsync(CancellationToken cancellationToken = default)
-    {
-        var switchedOff = (await GetAsync(cancellationToken)).SwitchedOff;
-
-        // An external map replaces the built-in one: read live, so saving or clearing the address needs no flush.
-        if (externalLinks.MapEmbedUrl is null || _replacedByExternalMap.Length == 0)
-            return switchedOff;
-
-        return _withMapReplaced.GetValue(switchedOff, own =>
-            own.Concat(_replacedByExternalMap).ToHashSet(StringComparer.OrdinalIgnoreCase));
-    }
+    public ValueTask<IReadOnlySet<string>> GetSwitchedOffAsync(CancellationToken cancellationToken = default) =>
+        ValueTask.FromResult(Get().SwitchedOff);
 
     /// <summary>Null with no active event, and when the read failed.</summary>
-    public async ValueTask<string?> GetActiveEventNameAsync(CancellationToken cancellationToken = default) =>
-        (await GetAsync(cancellationToken)).Name;
+    public ValueTask<string?> GetActiveEventNameAsync(CancellationToken cancellationToken = default) =>
+        ValueTask.FromResult(Get().Name);
 
-    private async ValueTask<ActiveEvent> GetAsync(CancellationToken cancellationToken)
+    /// <summary>The active event's embedded map; null with no active event, none set, or a failed read.</summary>
+    public string? MapEmbedUrl => Get().MapEmbedUrl;
+
+    /// <summary>The active event's map sign-in address; null when there is no sign-in step.</summary>
+    public string? MapSignInUrl => Get().MapSignInUrl;
+
+    private ActiveEvent Get()
     {
         int version;
         lock (_gate)
@@ -61,7 +56,7 @@ internal sealed class SectionSwitches(
         EventSettingsInfo? active;
         try
         {
-            await using var scope = scopeFactory.CreateAsyncScope();
+            using var scope = scopeFactory.CreateScope();
             active = scope.ServiceProvider.GetRequiredService<ISettingsService>().GetActiveEventSettings();
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -72,13 +67,7 @@ internal sealed class SectionSwitches(
             return NoEvent;
         }
 
-        var loaded = active is null
-            ? NoEvent
-            : new ActiveEvent(
-                active.SwitchedOffSections is { Count: > 0 } names
-                    ? names.ToHashSet(StringComparer.OrdinalIgnoreCase)
-                    : None,
-                active.EventName);
+        var loaded = active is null ? NoEvent : Load(active);
 
         lock (_gate)
         {
@@ -88,6 +77,23 @@ internal sealed class SectionSwitches(
         }
 
         return loaded;
+    }
+
+    private ActiveEvent Load(EventSettingsInfo active)
+    {
+        var mapEmbedUrl = active.MapEmbedUrl ?? externalLinks.LegacyMapEmbedUrl;
+        var switchedOff = (active.SwitchedOffSections ?? []).AsEnumerable();
+
+        // An external map replaces the built-in one: an organisation gets one map, not two.
+        if (mapEmbedUrl is not null)
+            switchedOff = switchedOff.Concat(_replacedByExternalMap);
+
+        var set = switchedOff.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return new ActiveEvent(
+            set.Count > 0 ? set : None,
+            active.EventName,
+            mapEmbedUrl,
+            mapEmbedUrl is null ? null : active.MapSignInUrl ?? externalLinks.LegacyMapSignInUrl);
     }
 
     public void EventSettingsChanged(Guid eventSettingsId)

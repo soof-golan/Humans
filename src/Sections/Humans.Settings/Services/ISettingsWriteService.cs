@@ -14,7 +14,8 @@ internal interface ISettingsWriteService : ISettingsService
     /// Upserts by <see cref="EventSettingsInfo.Id"/> (blank mints a new cycle) and audits every call, even an unchanged
     /// save, naming <paramref name="actorUserId"/>. The posted timezone is ignored: the row stores the global one.
     /// </summary>
-    /// <returns>An expected refusal when dates are invalid or another row is already active.</returns>
+    /// <returns>An expected refusal when dates are invalid, another row is already active, or a map address is not an
+    /// absolute https address.</returns>
     Task<EventSettingsSaveResult> SaveEventSettingsAsync(
         EventSettingsInfo settings, Guid actorUserId, CancellationToken cancellationToken = default);
 
@@ -37,28 +38,11 @@ internal interface ISettingsWriteService : ISettingsService
         string? url, Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Sets the address of the external map embedded at <c>/Map</c> and audits it, naming
-    /// <paramref name="actorUserId"/>. Blank clears it, which hides the nav entry and the page.
-    /// </summary>
-    /// <returns>An expected refusal when <paramref name="url"/> is not an absolute https address.</returns>
-    Task<EventSettingsSaveResult> SaveMapEmbedUrlAsync(
-        string? url, Guid actorUserId, CancellationToken cancellationToken = default);
-
-    /// <summary>
     /// Sets the address of the organisation's own privacy policy, which the built-in policy page then redirects to;
     /// audited, naming <paramref name="actorUserId"/>. Blank clears it, which shows the built-in page again.
     /// </summary>
     /// <returns>An expected refusal when <paramref name="url"/> is not an absolute https address.</returns>
     Task<EventSettingsSaveResult> SavePrivacyPolicyUrlAsync(
-        string? url, Guid actorUserId, CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// Sets the address <c>/Map</c> sends a visitor through, once per browser session, so the embedded map can sign
-    /// them in with the identity provider both sites share; audited, naming <paramref name="actorUserId"/>. Blank
-    /// clears it, which skips the step.
-    /// </summary>
-    /// <returns>An expected refusal when <paramref name="url"/> is not an absolute https address.</returns>
-    Task<EventSettingsSaveResult> SaveMapSignInUrlAsync(
         string? url, Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>
