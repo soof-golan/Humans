@@ -144,7 +144,10 @@
     <value>Selecteer tags die passen bij het soort werk dat je leuk vindt. Bijpassende diensten worden gemarkeerd met een ster.</value>
   </data>
   <data name="Shifts_SavePreferences" xml:space="preserve">
-    <value>Voorkeuren opslaan</value>
+    <value>Opslaan als mijn voorkeuren</value>
+  </data>
+  <data name="Shifts_ShowMyPreferences" xml:space="preserve">
+    <value>Mijn voorkeuren tonen</value>
   </data>
   <data name="Shifts_HeroTitle" xml:space="preserve">
     <value>Vind je perfecte dienst</value>

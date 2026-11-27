@@ -23,9 +23,11 @@ Volunteers browsing `/Shifts` had no way to jump straight to a specific calendar
 
 **Acceptance Criteria:**
 - Dropdown defaults to "All Days" — unfiltered, same shift list as before this feature
+- The dropdown is also the phase filter (it replaced the Set-up / Event / Strike phase cards): one group per phase that has browsable days, opening with a whole-phase option (`<phase> · <first day> — <last day>`, `?period=…`) followed by that phase's days
 - Dropdown lists every calendar day that has at least one browsable shift, labeled `<phase> <weekday day month>` (e.g. "Pre-event Fri Jun 26", "Event Tuesday Jul 8") — phase is the build sub-period name (First crew / Set-up week / Pre-event week / Finishing weekend) or "Event" / "Strike"
-- Selecting a day auto-submits the filter form and round-trips via the `?day=yyyy-MM-dd` query parameter, so the selection survives a page refresh or bookmark
-- A day filter composes with the existing department and tag filters, but overrides the phase-card and date-range filters (mutually exclusive controls)
+- Each option is a link carrying the department, sort and tag filters; choosing one navigates to it, round-tripping via `?day=yyyy-MM-dd` (or `?period=…`), so the selection survives a page refresh or bookmark
+- A day filter composes with the existing department and tag filters, but overrides the phase and date-range filters (one control, so they cannot both be chosen)
+- A legacy multi-phase URL (`?periods=Build&periods=Strike`) still filters, but the dropdown cannot show it and reads "All Days"
 
 ### US-Day.2: Openings-First Ordering When a Day Is Selected
 **As a** volunteer looking at one day

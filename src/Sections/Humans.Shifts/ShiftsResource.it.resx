@@ -144,7 +144,10 @@
     <value>Seleziona i tag che corrispondono al tipo di lavoro che ti piace. I turni corrispondenti saranno evidenziati con una stella.</value>
   </data>
   <data name="Shifts_SavePreferences" xml:space="preserve">
-    <value>Salva preferenze</value>
+    <value>Salva come mie preferenze</value>
+  </data>
+  <data name="Shifts_ShowMyPreferences" xml:space="preserve">
+    <value>Mostra le mie preferenze</value>
   </data>
   <data name="Shifts_HeroTitle" xml:space="preserve">
     <value>Trova il tuo turno perfetto</value>

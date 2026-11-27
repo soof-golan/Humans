@@ -144,7 +144,10 @@
     <value>Selecciona etiquetas que coincidan con el trabajo que te gusta. Los turnos coincidentes se resaltarán con una estrella.</value>
   </data>
   <data name="Shifts_SavePreferences" xml:space="preserve">
-    <value>Guardar preferencias</value>
+    <value>Guardar como mis preferencias</value>
+  </data>
+  <data name="Shifts_ShowMyPreferences" xml:space="preserve">
+    <value>Ver mis preferencias</value>
   </data>
   <data name="Shifts_HeroTitle" xml:space="preserve">
     <value>Encuentra tu turno perfecto</value>

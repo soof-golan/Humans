@@ -69,7 +69,8 @@
   <data name="Shifts_FilterByTag" xml:space="preserve"><value>Filter by tag:</value></data>
   <data name="Shifts_SetPreferences" xml:space="preserve"><value>Set your preferences</value></data>
   <data name="Shifts_PreferencesHelp" xml:space="preserve"><value>Select tags that match the kind of work you enjoy. Matching shifts will be highlighted with a star.</value></data>
-  <data name="Shifts_SavePreferences" xml:space="preserve"><value>Save Preferences</value></data>
+  <data name="Shifts_SavePreferences" xml:space="preserve"><value>Save as my preferences</value></data>
+  <data name="Shifts_ShowMyPreferences" xml:space="preserve"><value>Show my preferences</value></data>
   <data name="Shifts_HeroTitle" xml:space="preserve"><value>Find your perfect shift</value></data>
   <data name="Shifts_HeroSubtitle" xml:space="preserve"><value>Browse volunteer options, filter by phase or department, and sign up for the shifts that suit you best.</value></data>
   <data name="Shifts_LearnMore" xml:space="preserve"><value>Learn more</value></data>
