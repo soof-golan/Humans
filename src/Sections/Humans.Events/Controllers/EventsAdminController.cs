@@ -15,6 +15,7 @@ namespace Humans.Events.Controllers;
 [Authorize(Policy = EventsPolicies.Read)]
 [Route("Events/Admin")]
 [ServiceFilter(typeof(EventsFeatureFilter))]
+[Humans.Base.Attributes.SectionPart(EventsParts.Submissions)]
 internal sealed class EventsAdminController(IEventManagement guide, ILogger<EventsAdminController> logger, IUserService userService)
     : HumansControllerBase(userService)
 {

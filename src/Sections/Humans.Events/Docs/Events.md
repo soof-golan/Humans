@@ -186,6 +186,17 @@ Adding a favourite requires a currently approved event. A supplied day on a recu
 | `EventsAdminController` | `/Events/Admin/` | EventsAdmin, Admin (Board read-only) — `Settings` has no GET (only `POST SaveSettings`); the guide-settings form is the `/Settings#event-guide` tab (peterdrier/Humans#1634) |
 | `EventsApiController` | `/api/events/` | Public (CORS) + authenticated same-origin |
 
+### Programme and the `Events/Submissions` part (Kiez Burn fork)
+
+The section splits into the **programme** (Browse, Schedule, `EventsApiController`, the profile/camp cards,
+search and the widget) and the **`Events/Submissions` part** (`EventsParts.Submissions`, `KiezBurn.cs`):
+every `EventsController` action but Browse and Schedule, and the moderation, dashboard, admin (categories,
+venues, guide settings) and export controllers, plus the `/Settings#event-guide` tab. An admin who ticks
+`Events/Submissions` on the event form gets a read-only programme: those actions answer 404, their nav and
+admin entries, buttons and links drop, and the programme keeps answering. Ticking `Events` takes both.
+A new action is in the programme until it carries `[SectionPart(EventsParts.Submissions)]`
+([section activation](../../../../docs/features/global/section-activation.md#per-event-switches)).
+
 Member create, edit, withdrawal and bulk-import preflight reads retain browser cancellation, including invalid-form dropdown preparation. Mutation calls and post-attempt form hydration remain detached so committed work can finish. Moderator preflight reads also retain browser cancellation through actor, event, settings, camp and invalid-form lookups; moderation, withdrawal and edit mutations remain detached.
 
 ## Actors & Roles

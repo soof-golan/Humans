@@ -19,6 +19,7 @@ namespace Humans.Events.Controllers;
 [Authorize(Policy = EventsPolicies.Read)]
 [Route("Events/Moderate")]
 [ServiceFilter(typeof(EventsFeatureFilter))]
+[Humans.Base.Attributes.SectionPart(EventsParts.Submissions)]
 internal sealed class EventsModerationController(
     IEventManagement guide,
     IUserService userService,
