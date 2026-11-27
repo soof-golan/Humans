@@ -10,7 +10,6 @@ using Microsoft.AspNetCore.Mvc;
 using static Humans.Events.Helpers.EventsLookupHelpers;
 using static Humans.Events.Helpers.EventsTimeHelpers;
 
-using Humans.Base.Authorization;
 using Humans.Events.Contracts;
 using Humans.Users.Contracts;
 
@@ -19,6 +18,7 @@ namespace Humans.Events.Controllers;
 [Authorize(Policy = EventsPolicies.Read)]
 [Route("Events/Dashboard")]
 [ServiceFilter(typeof(EventsFeatureFilter))]
+[Humans.Base.Attributes.SectionPart(EventsParts.Submissions)]
 internal sealed class EventsDashboardController(IEventManagement guide, ICampService camps, IUserService userService)
     : HumansControllerBase(userService)
 {

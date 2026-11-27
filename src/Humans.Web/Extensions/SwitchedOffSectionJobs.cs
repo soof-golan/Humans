@@ -79,7 +79,7 @@ internal sealed class SwitchedOffSectionJobs(
     internal static IEnumerable<(RecurringJobExtensions.ScheduledJob Job, bool SwitchedOff)> Changed(
         IEnumerable<RecurringJobExtensions.ScheduledJob> jobs, IReadOnlySet<string> applied, IReadOnlySet<string> switchedOff) =>
         jobs.Where(job => !string.IsNullOrWhiteSpace(job.Cron))
-            .Select(job => (Job: job, Section: SectionSwitchboard.SectionNameOf(job.JobType)))
-            .Where(job => applied.Contains(job.Section) != switchedOff.Contains(job.Section))
-            .Select(job => (job.Job, switchedOff.Contains(job.Section)));
+            .Select(job => (Job: job, Switch: SectionSwitchboard.SwitchNameOf(job.JobType)))
+            .Where(job => applied.IsSwitchedOff(job.Switch) != switchedOff.IsSwitchedOff(job.Switch))
+            .Select(job => (job.Job, switchedOff.IsSwitchedOff(job.Switch)));
 }

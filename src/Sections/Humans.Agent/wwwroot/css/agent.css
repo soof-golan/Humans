@@ -69,7 +69,7 @@
 }
 /* Refusal bubbles dim into the page so the user can tell at a glance which
    turns the agent declined to answer. */
-.agent-msg-refusal {
+.agent-msg-unanswered {
     background: var(--h-muted-bg) !important;
     border: 1px dashed var(--h-muted-rule);
     color: var(--h-chip-text);

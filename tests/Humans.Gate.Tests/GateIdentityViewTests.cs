@@ -29,7 +29,7 @@ namespace Humans.Gate.Tests;
 public class GateIdentityViewTests
 {
     [HumansFact]
-    public async Task Claim_and_PIN_labels_resolve_names_without_changing_roster_ids_or_PIN_mode()
+    public async Task Views_StaffLabels_ShowResolvedNames()
     {
         using var culture = new CultureScope("en");
         var id = Guid.NewGuid();
@@ -47,7 +47,7 @@ public class GateIdentityViewTests
         picks[1].Value.Should().Contain($"value=\"{missing}\"").And.Contain(HtmlEncoder.Default.Encode(unknown));
         foreach (var hasPin in new[] { false, true })
         {
-            var pin = await RenderAsync("/Views/Gate/Pin.cshtml", GatePinViewModel.ForClaim(id, new GatePinStatus(hasPin, false)), users);
+            var pin = await RenderAsync("/Views/Gate/Pin.cshtml", GatePinViewModel.ForClaim(id, new GatePinStatus(hasPin)), users);
             pin.Should().Contain(HtmlEncoder.Default.Encode(name)).And.Contain($"value=\"{id}\"")
                 .And.NotContain("<script>");
             pin.Contains("data-gate-confirm>", StringComparison.Ordinal).Should().Be(!hasPin);

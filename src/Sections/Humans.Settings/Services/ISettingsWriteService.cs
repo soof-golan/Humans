@@ -23,6 +23,11 @@ internal interface ISettingsWriteService : ISettingsService
     Task<EventSettingsSaveResult> SaveTimeZoneAsync(
         string timeZoneId, Guid actorUserId, CancellationToken cancellationToken = default);
 
+    /// <summary>Sets the app-wide retention period and audits it, naming <paramref name="actorUserId"/>.</summary>
+    /// <returns>An expected refusal when <paramref name="days"/> is below 1.</returns>
+    Task<EventSettingsSaveResult> SaveRetentionDaysAsync(
+        int days, Guid actorUserId, CancellationToken cancellationToken = default);
+
     /// <summary>
     /// Sets the wiki address the top nav links to and audits it, naming <paramref name="actorUserId"/>. Blank clears
     /// it, which hides the nav entry.

@@ -3,8 +3,8 @@
 @{
     ViewData["Title"] = Html.Terms("Shift summary by camp");
 
-    string Hours(double h) => h.ToString("0.#");
-    var NoCamp = Html.Terms("(no camp)");
+    string Hours(double h) => h.ToString("0.#", System.Globalization.CultureInfo.CurrentCulture);
+    var noCamp = Html.Terms("(no camp)");
 }
 
 <div class="container-fluid py-3">
@@ -40,7 +40,7 @@
                 Func<ShiftSummaryHumanRow, IHtmlContent> campCell = @<text>
                     @if (item.CampId is null)
                     {
-                        <span class="text-muted">@NoCamp</span>
+                        <span class="text-muted">@noCamp</span>
                     }
                     else
                     {
@@ -61,7 +61,7 @@
             <h2 class="h5">@Html.Terms("By camp")</h2>
             @{
                 var campTable = TableModel.For(Model.Camps)
-                    .Column(Html.Terms("Camp"), r => r.CampName ?? NoCamp)
+                    .Column(Html.Terms("Camp"), r => r.CampName ?? noCamp)
                     .Column("People", r => r.People, c => c.Number().End())
                     .Column("Hours", r => Hours(r.Hours), c => c.End())
                     .Column("Count", r => r.Count, c => c.Number().End())

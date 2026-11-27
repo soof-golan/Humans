@@ -73,12 +73,11 @@ internal static class AdminNavItems
             if (item.EnvironmentGate is not null && !item.EnvironmentGate(environment))
                 continue;
 
-            // A switched-on section's group can hold a page of a switched-off one (Gate's first tab is a Tickets page):
-            // drop that item, so the group keeps its row and heads it with a page that answers.
-            if (routes is not null
-                && (item.RawHref is { } href ? routes.SectionOfUrl(href, context.Request.PathBase)
-                    : item.Controller is { } controller ? routes.SectionOfController(controller) : null) is { } target
-                && switchedOff.Contains(target))
+            // A switched-on section's group can hold a page of a switched-off one (Gate's first tab is a Tickets page),
+            // or of a switched-off part: drop that item, so the group keeps its row and heads it with a page that answers.
+            if (item.RawHref is { } href
+                    ? routes is not null && switchedOff.IsSwitchedOff(routes.SectionOfUrl(href, context.Request.PathBase))
+                    : SectionRoutes.IsSwitchedOff(context, item.Controller, item.Action))
                 continue;
 
             if (item.Policy is not null)

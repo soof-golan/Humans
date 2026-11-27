@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using Humans.Base.Hosting;
 using Humans.Base.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -43,15 +44,34 @@ public sealed class SectionNavViewComponent(
             var children = new List<MemberNavItem>(item.Children.Count);
             foreach (var child in item.Children.OrderBy(c => c.Weight))
             {
-                if (await IsVisibleAsync(child))
+                if (await IsVisibleAsync(child) && !SectionRoutes.IsSwitchedOff(HttpContext, child.Controller, child.Action))
                     children.Add(child);
             }
+
+            // A switched-off section part can empty the run between two dividers.
+            children = WithoutStrayDividers(children);
 
             if (children.Count > 0)
                 visible.Add(item with { Children = children });
         }
 
         return View(visible);
+    }
+
+    /// <summary>Drops dividers that would lead, trail, or follow another divider; a menu of only dividers is empty.</summary>
+    internal static List<MemberNavItem> WithoutStrayDividers(List<MemberNavItem> children)
+    {
+        var kept = new List<MemberNavItem>(children.Count);
+        foreach (var child in children)
+        {
+            if (child.Divider && (kept.Count == 0 || kept[^1].Divider))
+                continue;
+            kept.Add(child);
+        }
+
+        if (kept.Count > 0 && kept[^1].Divider)
+            kept.RemoveAt(kept.Count - 1);
+        return kept;
     }
 
     private async Task<bool> IsVisibleAsync(MemberNavItem item)

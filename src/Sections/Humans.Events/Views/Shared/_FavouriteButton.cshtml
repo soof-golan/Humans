@@ -5,6 +5,9 @@
     wwwroot/js/site.js. Two modes:
       • toggle (Browse, events card) — flips the heart in place.
       • remove (My Schedule) — removes the row; sets data-remove-row + data-favourite-confirm.
+    Both modes carry the bow a palette script may tie beside the heart (docs/features/global/deployment-palette.md).
+    A toggle has no data-thread-state, so its bow follows aria-pressed as the script above flips it. A remove control
+    is tied, and its bow unties while the script above runs the removal with the control disabled.
 *@
 @{
     var addTitle = Model.AddTitle;
@@ -28,7 +31,10 @@
             data-remove-row="@(Model.RemoveRow ? "true" : null)"
             data-favourite-confirm="@Model.ConfirmMessage"
             aria-pressed="@(Model.RemoveRow ? null : favourited)"
-            title="@title" aria-label="@title">
+            title="@title" aria-label="@title"
+            data-thread="bow"
+            data-thread-key="fav:@Model.EventId:@Model.DayOffset"
+            data-thread-state="@(Model.RemoveRow ? "done" : null)">
         <i class="fa-solid @(Model.RemoveRow ? "fa-heart-crack" : "fa-heart")" aria-hidden="true"></i>
     </button>
 </form>

@@ -41,7 +41,7 @@ public sealed class SettingsTerminologyControllerTests
 
     /// <summary>A member who is neither Board nor Admin never reaches an action: the policy sits on the class.</summary>
     [HumansFact]
-    public void EveryTerminologyWrite_RequiresBoardOrAdmin_AndAnAntiforgeryToken()
+    public void TerminologyWrites_RequireBoardOrAdminWithAntiforgery()
     {
         var controller = typeof(SettingsTerminologyController);
 
@@ -52,13 +52,13 @@ public sealed class SettingsTerminologyControllerTests
             action.GetCustomAttribute<HttpPostAttribute>() != null
             && action.GetCustomAttribute<ValidateAntiForgeryTokenAttribute>() != null
             && action.GetCustomAttribute<AllowAnonymousAttribute>() == null);
-        ((Humans.Settings.Contracts.ISectionSettings)new Section()).Tabs()
+        ((Humans.Settings.Contracts.ISectionSettings)new KiezBurnContributions()).Tabs()
             .Single(tab => string.Equals(tab.Key, "terminology", StringComparison.Ordinal))
             .Policy.Should().Be(PolicyNames.BoardOrAdmin);
     }
 
     [HumansFact]
-    public async Task Save_PassesTheRowsAsPosted_KeepingAnEmptyCellInItsRow()
+    public async Task Save_KeepsEmptyCellInItsRow()
     {
         IReadOnlyList<TerminologyEntryInput>? terms = null, keys = null;
         IReadOnlyList<TerminologyNamedInput>? named = null;
@@ -92,7 +92,7 @@ public sealed class SettingsTerminologyControllerTests
     }
 
     [HumansFact]
-    public async Task ARefusal_TravelsAsAFlash_AndAnUnknownLanguageIsNotEchoedIntoTheRedirect()
+    public async Task Refusal_UnknownLanguage_IsNotEchoedIntoRedirect()
     {
         _editor.SaveAsync(default!, default!, default!, default!, default, default)
             .ReturnsForAnyArgs(new EventSettingsSaveResult(false, "Word row 2: no."));
@@ -105,7 +105,7 @@ public sealed class SettingsTerminologyControllerTests
     }
 
     [HumansFact]
-    public async Task SaveAddresses_PassesTheMapAsPosted_AndARefusalComesBackAsAFlash()
+    public async Task SaveAddresses_PassesTheMapAsPosted()
     {
         IReadOnlyList<TerminologyEntryInput>? rows = null;
         _editor.SavePathsAsync(Arg.Do<IReadOnlyList<TerminologyEntryInput>>(posted => rows = posted), _actorId, Arg.Any<CancellationToken>())

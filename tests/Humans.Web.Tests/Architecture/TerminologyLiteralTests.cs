@@ -35,6 +35,7 @@ public class TerminologyLiteralTests
     private static readonly (string PathPart, string Why)[] SkippedViews =
     [
         ("/Humans.Tour/", "the public tour describes the stock product, Nobodies Collective's words included"),
+        ("/Views/Branding/", "a deployment's own copy of a page is already written in its own words"),
         ("/Humans.Debug/", "developer pages: the widget and colour galleries print sample and reference text"),
         ("/Humans.Development/", "development-only seeding and persona pages"),
         ("Gallery/", "a section's widget-gallery card: developer reference text"),
@@ -82,13 +83,13 @@ public class TerminologyLiteralTests
         ("src/Humans.Base/Views/Shared/Components/AccessMatrix/Default.cshtml", "@Html.Terms(role)"),
         ("src/Humans.Base/Views/Shared/Components/SectionNav/Default.cshtml", "Html.Terms(text.Value)"),
         ("src/Humans.Web/Views/About/Staff.cshtml", "@Html.Terms(roleSection.Blurb)"),
-        ("src/Sections/Humans.Auth/Views/RoleAssignments/AddRole.cshtml", "@Html.Terms(role.Blurb)"),
+        ("src/Sections/Humans.Auth/Views/SystemRoles/AddRole.cshtml", "@Html.Terms(role.Blurb)"),
         ("src/Sections/Humans.Debug/Views/DataMigrations/Index.cshtml", "@Html.Terms(migration.Title)"),
         ("src/Sections/Humans.Debug/Views/DataMigrations/Index.cshtml", "@Html.Terms(migration.Retires)"),
     ];
 
     [HumansFact]
-    public void ViewsPassReplaceableWordsThroughTheTerminology()
+    public void Views_PassReplaceableWordsThroughTerminology()
     {
         var root = RatchetTestRunner.LocateRepoRoot();
         var views = SourceFiles(root, "*.cshtml").ToList();
@@ -126,7 +127,7 @@ public class TerminologyLiteralTests
     }
 
     [HumansFact]
-    public void SectionRegistrationsUseReplaceableWordsOnlyWhereASeamRendersThem()
+    public void SectionRegistrations_UseReplaceableWordsOnlyInSeams()
     {
         var root = RatchetTestRunner.LocateRepoRoot();
         var words = Words(eventsGuide: false);
@@ -181,7 +182,7 @@ public class TerminologyLiteralTests
     }
 
     [HumansFact]
-    public void TheSeamsStillApplyTheTerminology()
+    public void Seams_ApplyTheTerminology()
     {
         var root = RatchetTestRunner.LocateRepoRoot();
         var missing = Seams
@@ -201,7 +202,7 @@ public class TerminologyLiteralTests
     [InlineData("@{ var t = TableModel.For(rows).Column(\"Camp\", r => r.Name); }")]
     [InlineData("<script>var o = { text: 'Confirmed volunteers' };</script>")]
     [InlineData("<option value=\"Asociado\">Asociado</option>")]
-    public void TheScanSeesALiteral(string razor) =>
+    public void Scan_SeesALiteral(string razor) =>
         Scan(razor, Words(eventsGuide: false)).Should().NotBeEmpty();
 
     [HumansTheory]
@@ -216,7 +217,7 @@ public class TerminologyLiteralTests
     [InlineData("@{ var url = Url.Action(\"Details\", \"Camp\", new { slug }); }")]
     [InlineData("<script>document.querySelector('.volunteer-results');</script>")]
     [InlineData("<p>The event starts on Monday.</p>")]
-    public void TheScanIgnoresCodeAndWrappedText(string razor) =>
+    public void Scan_IgnoresCodeOrWrappedText(string razor) =>
         Scan(razor, Words(eventsGuide: false)).Should().BeEmpty();
 
     [HumansTheory]
@@ -224,7 +225,7 @@ public class TerminologyLiteralTests
     [InlineData("<p>@Html.Terms(\"No events in this category.\")</p>")]
     [InlineData("@{ ViewData[\"Title\"] = Html.Terms(\"Edit Event\"); }")]
     [InlineData("<label>@Html.Terms(\"All day event\")</label>")]
-    public void InTheEventsSection_TheStockWordFailsEvenWhenWrapped(string razor) =>
+    public void EventsSection_WrappedStockWord_Fails(string razor) =>
         StockWordForTheGuideEntry(razor).Should().NotBeEmpty();
 
     [HumansTheory]

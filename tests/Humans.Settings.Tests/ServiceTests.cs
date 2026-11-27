@@ -65,7 +65,7 @@ public sealed class ServiceTests
     }
 
     [HumansFact]
-    public async Task SavePrivacyPolicyUrlAsync_StoresAnHttpsAddress_ThatThePolicyPageThenRedirectsTo()
+    public async Task SavePrivacyPolicyUrlAsync_PolicyPageRedirectsToIt()
     {
         var ct = TestContext.Current.CancellationToken;
         var sut = BuildSut();
@@ -83,7 +83,7 @@ public sealed class ServiceTests
     }
 
     [HumansFact]
-    public async Task SaveMapSignInUrlAsync_StoresAnHttpsAddress_AndRefusesAnythingElse()
+    public async Task SaveMapSignInUrlAsync_RefusesNonHttpsAddress()
     {
         var ct = TestContext.Current.CancellationToken;
         var sut = BuildSut();
@@ -102,7 +102,7 @@ public sealed class ServiceTests
     }
 
     [HumansFact]
-    public async Task SaveMapEmbedUrlAsync_StoresTheAddress_AllowsItsFrame_AndAudits()
+    public async Task SaveMapEmbedUrlAsync_AllowsTheMapFrame()
     {
         var ct = TestContext.Current.CancellationToken;
         var sut = BuildSut();
@@ -110,7 +110,7 @@ public sealed class ServiceTests
         Microsoft.Extensions.DependencyInjection.ServiceCollectionServiceExtensions.AddSingleton(services, _links);
         using var provider =
             Microsoft.Extensions.DependencyInjection.ServiceCollectionContainerBuilderExtensions.BuildServiceProvider(services);
-        var frames = (Humans.Base.Interfaces.ISectionFrameSources)new Section();
+        var frames = (Humans.Base.Interfaces.ISectionFrameSources)new KiezBurnContributions();
         frames.FrameSources(provider).Should().BeEmpty("no map is set");
 
         (await sut.SaveMapEmbedUrlAsync(" https://map.example.org/site ", Actor, ct)).Succeeded.Should().BeTrue();
@@ -143,7 +143,7 @@ public sealed class ServiceTests
     }
 
     [HumansFact]
-    public async Task SaveWikiUrlAsync_StoresTheAddress_ShowsTheNavEntry_AndAudits()
+    public async Task SaveWikiUrlAsync_ShowsTheNavEntry()
     {
         var ct = TestContext.Current.CancellationToken;
         var sut = BuildSut();
@@ -175,6 +175,29 @@ public sealed class ServiceTests
         await _cache.SaveTimeZoneAsync("Atlantic/Canary", Actor, ct);
 
         (await _cache.GetTimeZoneIdAsync(ct)).Should().Be("Atlantic/Canary");
+    }
+
+    [HumansFact]
+    public async Task SaveRetentionDaysAsync_ZeroDays_Refused()
+    {
+        var result = await BuildSut().SaveRetentionDaysAsync(0, Actor, TestContext.Current.CancellationToken);
+
+        result.Succeeded.Should().BeFalse();
+        await _repository.DidNotReceive().SetValueAsync(RetentionPeriod.Key, Arg.Any<string>(), Arg.Any<CancellationToken>());
+    }
+
+    [HumansFact]
+    public async Task SaveRetentionDaysAsync_Saved_AuditsPreviousPeriod()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        _repository.GetAllEventSettingsAsync(Arg.Any<CancellationToken>()).Returns([]);
+
+        var result = await BuildSut().SaveRetentionDaysAsync(90, Actor, ct);
+
+        result.Succeeded.Should().BeTrue();
+        await _repository.Received(1).SetValueAsync(RetentionPeriod.Key, "90", Arg.Any<CancellationToken>());
+        await _auditLog.Received(1).LogAsync(SettingsAuditActions.RetentionPeriodChanged, AuditEntityTypes.RetentionPeriod,
+            Guid.Empty, "Retention period changed from 365 to 90 days.", Actor);
     }
 
     [HumansFact]
@@ -568,7 +591,9 @@ public sealed class ServiceTests
             StrikeEndOffset = strikeEnd,
         };
         var sut = BuildSut();
-        const string error = "Event end must be on or after gate opening, and strike end must be on or after event end.";
+        var error = eventEnd < 0
+            ? "Event end must be on or after gate opening."
+            : "Strike end must be on or after event end.";
         if (seed)
         {
             var act = () => sut.CreateActiveEventAsync(settings, TestContext.Current.CancellationToken);
@@ -654,25 +679,31 @@ public sealed class ServiceTests
     }
 
     [HumansFact]
-    public async Task SaveEventSettingsAsync_RefusesASectionThatCannotBeSwitchedOff()
+    public async Task SaveEventSettingsAsync_RefusesUnswitchableSection()
     {
         _sectionCatalog.Sections.Returns([
-            new Humans.Base.Interfaces.SectionInfo("Cantina", IsActive: true) { CanBeSwitchedOff = true },
+            new Humans.Base.Interfaces.SectionInfo("Cantina", IsActive: true)
+            {
+                CanBeSwitchedOff = true, SwitchableParts = ["Cantina/Bar"],
+            },
             new Humans.Base.Interfaces.SectionInfo("Settings", IsActive: true),
         ]);
 
         var result = await BuildSut().SaveEventSettingsAsync(
-            MakeDto(Guid.NewGuid(), EventSettingsStatus.Inactive) with { SwitchedOffSections = ["Cantina", "Settings", "Typo"] },
+            MakeDto(Guid.NewGuid(), EventSettingsStatus.Inactive) with
+            {
+                SwitchedOffSections = ["Cantina", "Cantina/Bar", "Settings", "Typo", "Cantina/Typo"],
+            },
             Actor, TestContext.Current.CancellationToken);
 
         result.Succeeded.Should().BeFalse();
-        result.ErrorMessage.Should().Be("These sections cannot be switched off: Settings, Typo.");
+        result.ErrorMessage.Should().Be("These sections cannot be switched off: Settings, Typo, Cantina/Typo.");
         await _repository.DidNotReceive().UpsertEventSettingsAsync(
             Arg.Any<EventSettings>(), Arg.Any<Instant>(), Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
-    public async Task SaveEventSettingsAsync_StoresSwitchedOffSectionsAndAuditsThem()
+    public async Task SaveEventSettingsAsync_AuditsSwitchedOffSections()
     {
         _sectionCatalog.Sections.Returns([
             new Humans.Base.Interfaces.SectionInfo("Cantina", IsActive: true) { CanBeSwitchedOff = true },
@@ -814,7 +845,7 @@ public sealed class ServiceTests
 
         result.Succeeded.Should().BeFalse();
         result.ErrorMessage.Should().Contain("Nowhere 2026").And.Contain("2026-06-14 to 2026-07-18");
-        await _repository.DidNotReceiveWithAnyArgs().UpsertEventSettingsAsync(default!, default, default);
+        await _repository.DidNotReceiveWithAnyArgs().UpsertEventSettingsAsync(default!, default);
     }
 
     [HumansFact]
@@ -847,7 +878,7 @@ public sealed class ServiceTests
         var result = await BuildSut().ActivateEventSettingsAsync(next.Id, Actor, TestContext.Current.CancellationToken);
 
         result.Succeeded.Should().BeTrue();
-        await _repository.DidNotReceiveWithAnyArgs().UpsertEventSettingsAsync(default!, default, default);
+        await _repository.DidNotReceiveWithAnyArgs().UpsertEventSettingsAsync(default!, default);
         await _auditLog.Received(1).LogAsync(
             SettingsAuditActions.EventSettingsUpdated, Arg.Any<string>(), next.Id,
             "Event 'Nowhere 2027' made active; 'Nowhere 2026' set inactive.", Actor);
@@ -871,7 +902,7 @@ public sealed class ServiceTests
         var result = await BuildSut().ActivateEventSettingsAsync(id, Actor, TestContext.Current.CancellationToken);
 
         result.Succeeded.Should().BeFalse();
-        await _repository.DidNotReceiveWithAnyArgs().SetActiveEventSettingsAsync(default, default, default);
+        await _repository.DidNotReceiveWithAnyArgs().SetActiveEventSettingsAsync(default, default);
         await _auditLog.DidNotReceiveWithAnyArgs().LogAsync(null!, default!, default, default!, default(Guid));
     }
 
@@ -945,7 +976,7 @@ public sealed class ServiceTests
         var result = await BuildSut().SaveTimeZoneAsync("Mars/Olympus", Actor, TestContext.Current.CancellationToken);
 
         result.Succeeded.Should().BeFalse();
-        await _repository.DidNotReceiveWithAnyArgs().SetValueAsync(default!, default!, default);
+        await _repository.DidNotReceiveWithAnyArgs().SetValueAsync(default!, default!);
         _auditLog.ReceivedCalls().Should().BeEmpty();
     }
 }

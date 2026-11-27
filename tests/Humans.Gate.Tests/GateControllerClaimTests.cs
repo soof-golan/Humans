@@ -1,4 +1,3 @@
-using Hangfire;
 using Humans.Gate.Controllers;
 using Humans.Gate.Services;
 using Humans.Gate.Services.Stores;
@@ -28,15 +27,14 @@ public class GateControllerClaimTests
     private readonly FakeClock _clock = new(Instant.FromUtc(2026, 6, 10, 12, 0));
     private readonly IGateService _gate = Substitute.For<IGateService>();
     private readonly IUserService _users = Substitute.For<IUserService>();
-    private readonly GatePinThrottle _throttle;
     private readonly GateController _controller;
     private readonly TestSession _session = new();
 
     public GateControllerClaimTests()
     {
-        _throttle = new GatePinThrottle(new MemoryCache(new MemoryCacheOptions()), _clock);
+        var throttle = new GatePinThrottle(new MemoryCache(new MemoryCacheOptions()), _clock);
         _controller = new GateController(
-            _gate, _users, new ConfigurationBuilder().Build(), _throttle, _clock, NullLogger<GateController>.Instance);
+            _gate, _users, new ConfigurationBuilder().Build(), throttle, _clock, NullLogger<GateController>.Instance);
 
         var http = new DefaultHttpContext { Session = _session };
         _controller.ControllerContext = new ControllerContext { HttpContext = http };
@@ -44,14 +42,14 @@ public class GateControllerClaimTests
     }
 
     [HumansFact]
-    public async Task ClaimPin_Throttle_IsPerUser_OneStafferLockoutDoesNotBlockAnother()
+    public async Task ClaimPin_OneStafferLockedOut_OthersStillClaim()
     {
         var ct = TestContext.Current.CancellationToken;
         var userA = Guid.NewGuid();
         var userB = Guid.NewGuid();
 
-        _gate.GetPinStatusAsync(userA, Arg.Any<CancellationToken>()).Returns(new GatePinStatus(true, false));
-        _gate.GetPinStatusAsync(userB, Arg.Any<CancellationToken>()).Returns(new GatePinStatus(true, false));
+        _gate.GetPinStatusAsync(userA, Arg.Any<CancellationToken>()).Returns(new GatePinStatus(true));
+        _gate.GetPinStatusAsync(userB, Arg.Any<CancellationToken>()).Returns(new GatePinStatus(true));
         _users.GetUserInfoAsync(userA, Arg.Any<CancellationToken>()).Returns(MakeUserInfo(userA));
         _users.GetUserInfoAsync(userB, Arg.Any<CancellationToken>()).Returns(MakeUserInfo(userB));
         _gate.VerifyPinAsync(userA, Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(false);
@@ -71,12 +69,12 @@ public class GateControllerClaimTests
     }
 
     [HumansFact]
-    public async Task ClaimPin_UnknownUserId_DoesNotEnrolOrStampSession()
+    public async Task ClaimPin_UnknownUserId_DoesNotEnrol()
     {
         var ct = TestContext.Current.CancellationToken;
         var bogus = Guid.NewGuid();
 
-        _gate.GetPinStatusAsync(bogus, Arg.Any<CancellationToken>()).Returns(new GatePinStatus(false, false));
+        _gate.GetPinStatusAsync(bogus, Arg.Any<CancellationToken>()).Returns(new GatePinStatus(false));
         _users.GetUserInfoAsync(bogus, Arg.Any<CancellationToken>()).Returns((UserInfo?)null);
 
         await _controller.ClaimPin(bogus, "1357", ct);
@@ -106,7 +104,7 @@ public class GateControllerClaimTests
     }
 
     [HumansFact]
-    public async Task Search_BlankQuery_ReturnsEmpty_WithoutHittingTheSearchService()
+    public async Task Search_BlankQuery_ReturnsEmpty()
     {
         var ct = TestContext.Current.CancellationToken;
 
@@ -148,14 +146,14 @@ public class GateControllerClaimTests
     }
 
     [HumansFact]
-    public async Task ClaimPin_MergedAwayUserId_FailsClosed_DoesNotEnrolOrStampSession()
+    public async Task ClaimPin_MergedAwayUserId_DoesNotEnrol()
     {
         // The resolving read answers a merged-away id with its survivor. The kiosk must not
         // mint a PIN or claim the session for an id the PIN store no longer recognises.
         var ct = TestContext.Current.CancellationToken;
         var archived = Guid.NewGuid();
         var survivor = Guid.NewGuid();
-        _gate.GetPinStatusAsync(archived, Arg.Any<CancellationToken>()).Returns(new GatePinStatus(false, false));
+        _gate.GetPinStatusAsync(archived, Arg.Any<CancellationToken>()).Returns(new GatePinStatus(false));
         _users.GetUserInfoAsync(archived, Arg.Any<CancellationToken>()).Returns(MakeUserInfo(survivor));
 
         var pin = await _controller.ClaimPin(archived, "1357", ct);

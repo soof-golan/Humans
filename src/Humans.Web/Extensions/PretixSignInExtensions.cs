@@ -2,6 +2,8 @@ using System.Security.Claims;
 using Humans.Base.Configuration;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
+using Microsoft.AspNetCore.Mvc;
+using Humans.Web.Filters;
 
 namespace Humans.Web.Extensions;
 
@@ -16,33 +18,29 @@ public static class PretixSignInExtensions
 
     private const string AuthorityKey = "Authentication:Pretix:Authority";
     private const string DisplayNameKey = "Authentication:Pretix:DisplayName";
-    private const string GoogleClientIdKey = "Authentication:Google:ClientId";
 
-    /// <summary>True when this deployment signs members in through pretix.</summary>
-    public static bool IsPretixSignInEnabled(this IConfiguration configuration) =>
-        !string.IsNullOrEmpty(configuration[AuthorityKey]);
+    /// <summary>
+    /// Email sign-in links are offered only without pretix: with it, the ticket shop account is the one way in.
+    /// The login page reads this; <see cref="Filters.SignInLinksOffFilter"/> refuses the endpoints.
+    /// </summary>
+    public static bool IsSignInLinkEnabled(this IConfiguration configuration) =>
+        string.IsNullOrEmpty(configuration[AuthorityKey]);
 
-    /// <summary>The name the sign-in button gives the pretix shop.</summary>
-    public static string PretixSignInDisplayName(this IConfiguration configuration) =>
-        configuration[DisplayNameKey] is { Length: > 0 } name ? name : "pretix";
-
-    /// <summary>Google sign-in stays mandatory unless pretix replaces it; with both configured, both are offered.</summary>
-    public static bool IsGoogleSignInEnabled(this IConfiguration configuration) =>
-        !configuration.IsPretixSignInEnabled() || !string.IsNullOrEmpty(configuration[GoogleClientIdKey]);
-
-    /// <summary>Email magic links are offered only without pretix: with it, the ticket shop account is the one way in.</summary>
-    public static bool IsMagicLinkSignInEnabled(this IConfiguration configuration) =>
-        !configuration.IsPretixSignInEnabled();
-
+    /// <summary>
+    /// Kiez Burn fork: chained after upstream's <see cref="SignInProviderExtensions.AddSignInProviders"/>, which
+    /// lists every registered scheme on the login page, so pretix needs no view change of its own.
+    /// </summary>
     internal static AuthenticationBuilder AddPretixSignIn(
         this AuthenticationBuilder authentication,
         IConfiguration configuration,
         ConfigurationRegistry configRegistry)
     {
         var authority = configuration.GetOptionalSetting(configRegistry, AuthorityKey, "Authentication");
-        configuration.GetOptionalSetting(configRegistry, DisplayNameKey, "Authentication");
+        var displayName = configuration.GetOptionalSetting(configRegistry, DisplayNameKey, "Authentication");
         if (string.IsNullOrEmpty(authority))
             return authentication;
+
+        authentication.Services.Configure<MvcOptions>(options => options.Filters.Add<SignInLinksOffFilter>());
 
         var clientId = configuration.GetRequiredSetting(
             configRegistry, "Authentication:Pretix:ClientId", "Authentication", isSensitive: true);
@@ -51,7 +49,7 @@ public static class PretixSignInExtensions
         if (string.IsNullOrEmpty(clientId) || string.IsNullOrEmpty(clientSecret))
             throw new InvalidOperationException("Pretix sign-in needs Authentication:Pretix:ClientId and ClientSecret.");
 
-        return authentication.AddOpenIdConnect(Scheme, configuration.PretixSignInDisplayName(), options =>
+        return authentication.AddOpenIdConnect(Scheme, string.IsNullOrEmpty(displayName) ? "pretix" : displayName, options =>
         {
             options.Authority = authority;
             options.ClientId = clientId;

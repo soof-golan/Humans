@@ -1,10 +1,8 @@
 using Humans.Events.Services.Dtos;
 using Humans.Events.Services;
-using Humans.Base.Extensions;
 using Humans.Camps.Contracts;
 using Humans.Settings.Contracts;
 using Humans.Events.Domain;
-using Humans.Base.Authorization;
 using Humans.Events.Filters;
 using Humans.Events.Models;
 using Microsoft.AspNetCore.Authorization;
@@ -30,9 +28,10 @@ internal sealed class EventsController(
     ILogger<EventsController> logger,
     IStringLocalizer<EventsResource> localizer) : HumansCampControllerBase(users, camps, authorizationService)
 {
-    private readonly EventGuidePageBuilder guidePageBuilder = new(guide, camps);
+    private readonly EventGuidePageBuilder _guidePageBuilder = new(guide, camps);
 
     [HttpGet("MySubmissions")]
+    [Humans.Base.Attributes.SectionPart(EventsParts.Submissions)]
     public async Task<IActionResult> MySubmissions()
     {
         var ct = HttpContext.RequestAborted;
@@ -71,7 +70,6 @@ internal sealed class EventsController(
                     Title = e.Title,
                     CategoryName = e.CategoryName,
                     StartAt = ToLocalDateTime(e.StartAt, tz),
-                    DurationMinutes = e.DurationMinutes,
                     Status = e.Status,
                     PriorityRank = e.PriorityRank,
                     CanEdit = e.CanEdit,
@@ -102,10 +100,8 @@ internal sealed class EventsController(
                 {
                     Id = e.Id,
                     Title = e.Title,
-                    VenueName = e.VenueName ?? "—",
                     CategoryName = e.CategoryName,
                     StartAt = ToLocalDateTime(e.StartAt, tz),
-                    DurationMinutes = e.DurationMinutes,
                     Status = e.Status,
                     CanEdit = e.CanEdit,
                     CanWithdraw = e.CanWithdraw
@@ -118,6 +114,7 @@ internal sealed class EventsController(
     }
 
     [HttpGet("Submit")]
+    [Humans.Base.Attributes.SectionPart(EventsParts.Submissions)]
     public async Task<IActionResult> Submit()
     {
         var ct = HttpContext.RequestAborted;
@@ -135,6 +132,7 @@ internal sealed class EventsController(
     }
 
     [HttpPost("Submit")]
+    [Humans.Base.Attributes.SectionPart(EventsParts.Submissions)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(IndividualEventFormViewModel model)
     {
@@ -207,6 +205,7 @@ internal sealed class EventsController(
     }
 
     [HttpGet("Submit/{eventId:guid}/Edit")]
+    [Humans.Base.Attributes.SectionPart(EventsParts.Submissions)]
     public async Task<IActionResult> Edit(Guid eventId)
     {
         var ct = HttpContext.RequestAborted;
@@ -239,6 +238,7 @@ internal sealed class EventsController(
     }
 
     [HttpPost("Submit/{eventId:guid}/Edit")]
+    [Humans.Base.Attributes.SectionPart(EventsParts.Submissions)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Update(Guid eventId, IndividualEventFormViewModel model)
     {
@@ -275,7 +275,7 @@ internal sealed class EventsController(
         var (startTime, durationMinutes) = Event.ResolveAllDaySchedule(
             model.IsAllDay, model.StartTime.ToTimeSpan(), model.DurationMinutes);
 
-        var result = await guide.UpdateAndResubmitAsync(eventId, new EventEdit(
+        var result = await guide.ResubmitAsync(eventId, new EventEdit(
             model.CategoryId, model.VenueId, model.Title, model.Description,
             ToInstant(model.StartDate.ToDateTime(TimeOnly.FromTimeSpan(startTime)), tz), durationMinutes,
             model.LocationNote, model.Host, model.IsRecurring, model.RecurrenceDays, PriorityRank: null));
@@ -295,6 +295,7 @@ internal sealed class EventsController(
     }
 
     [HttpPost("Submit/{eventId:guid}/Withdraw")]
+    [Humans.Base.Attributes.SectionPart(EventsParts.Submissions)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Withdraw(Guid eventId)
     {
@@ -325,7 +326,7 @@ internal sealed class EventsController(
         var user = await GetCurrentUserInfoAsync(ct);
         if (user == null) return Challenge();
 
-        var model = await guidePageBuilder.BuildScheduleAsync(user.Id, ct);
+        var model = await _guidePageBuilder.BuildScheduleAsync(user.Id, ct);
 
         return View(model);
     }
@@ -338,7 +339,7 @@ internal sealed class EventsController(
         var user = await GetCurrentUserInfoAsync(ct);
         if (user == null) return Challenge();
 
-        var model = await guidePageBuilder.BuildBrowseAsync(user.Id, days, categoryId, venueId, q, favouritesOnly, ct);
+        var model = await _guidePageBuilder.BuildBrowseAsync(user.Id, days, categoryId, venueId, q, favouritesOnly, ct);
 
         return View(model);
     }
@@ -364,7 +365,7 @@ internal sealed class EventsController(
     private void ValidateSchedule(DateOnly date, TimeOnly time, int durationMinutes, EventSettingsInfo settings)
     {
         if (!ModelState.IsValid || CanDisplaySchedule(
-            LocalDateTime.FromDateTime(date.ToDateTime(time)), durationMinutes, settings?.TimeZone)) return;
+            LocalDateTime.FromDateTime(date.ToDateTime(time)), durationMinutes, settings.TimeZone)) return;
         logger.LogWarning("Event form rejected: schedule is outside the supported calendar range");
         ModelState.AddModelError(nameof(IndividualEventFormViewModel.StartDate),
             localizer["Events_Upload_DateRange"].Value);
@@ -372,8 +373,8 @@ internal sealed class EventsController(
 
     private void ValidateRecurrenceDays(bool isRecurring, string? days, EventSettingsInfo settings)
     {
-        if (!isRecurring || EventRecurrenceDays.HasOnlyEventOffsets(days, settings.EventEndOffset)) return;
-        logger.LogWarning("Event form rejected: recurrence days are outside the configured calendar or invalid");
+        if (!isRecurring || EventRecurrenceDays.OffsetProblem(days, settings.EventEndOffset) is not { } problem) return;
+        logger.LogWarning("Event form rejected: recurrence {Problem}", problem);
         ModelState.AddModelError(nameof(IndividualEventFormViewModel.RecurrenceDays),
             localizer["Events_RecurrenceDaysInvalid"].Value);
     }
@@ -419,6 +420,7 @@ internal sealed class EventsController(
     }
 
     [HttpGet("Barrio/{slug}/Submit")]
+    [Humans.Base.Attributes.SectionPart(EventsParts.Submissions)]
     public async Task<IActionResult> BarrioSubmit(string slug)
     {
         var ct = HttpContext.RequestAborted;
@@ -439,6 +441,7 @@ internal sealed class EventsController(
     }
 
     [HttpPost("Barrio/{slug}/Submit")]
+    [Humans.Base.Attributes.SectionPart(EventsParts.Submissions)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> BarrioCreate(string slug, CampEventFormViewModel model)
     {
@@ -511,6 +514,7 @@ internal sealed class EventsController(
     }
 
     [HttpGet("Barrio/{slug}/{eventId:guid}/Edit")]
+    [Humans.Base.Attributes.SectionPart(EventsParts.Submissions)]
     public async Task<IActionResult> BarrioEdit(string slug, Guid eventId)
     {
         var ct = HttpContext.RequestAborted;
@@ -542,6 +546,7 @@ internal sealed class EventsController(
     }
 
     [HttpPost("Barrio/{slug}/{eventId:guid}/Edit")]
+    [Humans.Base.Attributes.SectionPart(EventsParts.Submissions)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> BarrioUpdate(string slug, Guid eventId, CampEventFormViewModel model)
     {
@@ -577,7 +582,7 @@ internal sealed class EventsController(
         }
 
         var tz = eventSettings.TimeZone;
-        var result = await guide.UpdateAndResubmitAsync(eventId, new EventEdit(
+        var result = await guide.ResubmitAsync(eventId, new EventEdit(
             model.CategoryId, VenueId: null, model.Title, model.Description,
             ToInstant(model.StartDate.ToDateTime(model.StartTime), tz), model.DurationMinutes,
             model.LocationNote, model.Host, model.IsRecurring, model.RecurrenceDays, model.PriorityRank));
@@ -600,6 +605,7 @@ internal sealed class EventsController(
     }
 
     [HttpPost("Barrio/{slug}/{eventId:guid}/Withdraw")]
+    [Humans.Base.Attributes.SectionPart(EventsParts.Submissions)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> BarrioWithdraw(string slug, Guid eventId)
     {
@@ -624,6 +630,7 @@ internal sealed class EventsController(
     }
 
     [HttpGet("Barrio/{slug}/BulkUpload/Template")]
+    [Humans.Base.Attributes.SectionPart(EventsParts.Submissions)]
     public async Task<IActionResult> BulkUploadTemplate(string slug)
     {
         var ct = HttpContext.RequestAborted;
@@ -637,6 +644,7 @@ internal sealed class EventsController(
     }
 
     [HttpPost("Barrio/{slug}/BulkUpload")]
+    [Humans.Base.Attributes.SectionPart(EventsParts.Submissions)]
     [ValidateAntiForgeryToken]
     [RequestSizeLimit(1 * 1024 * 1024)]
     public async Task<IActionResult> BulkUploadImport(string slug, IFormFile? file)
@@ -688,8 +696,8 @@ internal sealed class EventsController(
         if (parsed.Errors.Count > 0)
         {
             logger.LogWarning("Bulk CSV validation failed for camp slug {Slug}: {ErrorKeys}",
-                slug, string.Join(", ", parsed.Errors.Select(error => error.Key)));
-            var detail = string.Join(" ", parsed.Errors.Select(error => localizer[error.Key, error.Args].Value));
+                slug, string.Join(", ", parsed.Errors.Select(parseError => parseError.Key)));
+            var detail = string.Join(" ", parsed.Errors.Select(parseError => localizer[parseError.Key, parseError.Args].Value));
             SetError(localizer["Events_Upload_ParseErrorDetail", detail].Value);
             return RedirectToAction(nameof(MySubmissions));
         }
@@ -727,11 +735,7 @@ internal sealed class EventsController(
         logger.LogInformation(
             "Bulk upload by user {UserId} for camp {CampId}: {Created} created, {Updated} updated.",
             userId, campId, result.CreatedCount, result.UpdatedCount);
-        SetSuccess(string.Format(
-            System.Globalization.CultureInfo.CurrentCulture,
-            localizer["Events_UploadComplete"].Value,
-            result.CreatedCount,
-            result.UpdatedCount));
+        SetSuccess(localizer["Events_UploadComplete", result.CreatedCount, result.UpdatedCount]);
         return RedirectToAction(nameof(MySubmissions));
     }
 
@@ -741,7 +745,7 @@ internal sealed class EventsController(
         ResolveCampName(camp, eventSettingsId)!;
 
     private string FormatEventFeedback(string resourceKey, string title) =>
-        string.Format(localizer[resourceKey].Value, title);
+        localizer[resourceKey, title];
 
     private async Task<CampEventFormViewModel> BuildBarrioFormAsync(string slug, CampInfo camp, EventSettingsInfo burn, CancellationToken ct = default)
     {

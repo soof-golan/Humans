@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc.Filters;
 namespace Humans.Web.Filters;
 
 /// <summary>
-/// Answers 404 for a controller whose section is switched off for the active event, and publishes the switched-off
+/// Answers 404 for an action whose section, or section part, is switched off for the active event, and publishes the switched-off
 /// set on the request so the nav and dashboard view components drop that section's contributions.
 /// </summary>
 /// <remarks>
@@ -22,7 +22,8 @@ public sealed class SectionSwitchFilter(ISectionSwitches switches) : IAsyncResou
 
         if (switchedOff.Count > 0
             && context.ActionDescriptor is ControllerActionDescriptor descriptor
-            && switchedOff.Contains(SectionSwitchboard.SectionNameOf(descriptor.ControllerTypeInfo)))
+            && switchedOff.IsSwitchedOff(
+                SectionSwitchboard.SwitchNameOf(descriptor.ControllerTypeInfo, descriptor.MethodInfo)))
         {
             context.Result = new NotFoundResult();
             return;

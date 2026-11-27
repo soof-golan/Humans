@@ -408,7 +408,7 @@ internal sealed class KiezDemoSeeder(
 
             if (leadDefinitionId is not null && !camp.IsLead(lead.Id))
             {
-                await campSeeding.AddMemberAndAssignRoleInActiveSeasonAsync(
+                await campSeeding.AddMemberWithRoleAsync(
                     camp.Id, leadDefinitionId.Value, lead.Id, actorUserId, cancellationToken);
             }
 

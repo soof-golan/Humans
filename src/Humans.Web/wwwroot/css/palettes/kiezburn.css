@@ -1,8 +1,20 @@
 /* ==========================================================================
-   Palette: kiezburn — purple and rosa
-   Selected with Branding:Palette=kiezburn. Loaded after tokens.css and site.css, so it only
-   restates the tokens that carry the default parchment-and-gold look. Status, alert, chart
-   and gate-verdict colours are shared.
+   Palette: kiezburn — purple and rosa, in the Common Thread look
+   Selected with Branding:Palette=kiezburn. Loaded after tokens.css and site.css.
+
+   1. Colour tokens, on :root, for every layout. Status, alert, chart and gate-verdict colours
+      are shared with the default look.
+   2. The look, for the member shell only: flat paper, type straight on the paper, no card boxes,
+      stitched outlines and thread underlines. The admin shell, the gate kiosk and the tour page
+      take the colours and keep their own shapes.
+   The threads themselves are drawn by js/palettes/kiezburn.js. Their colours and widths are set
+   here, under "Threads".
+   ========================================================================== */
+
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,300..600,100,0;1,9..144,300..600,100,1&family=Instrument+Sans:wght@400..700&display=swap');
+
+/* ==========================================================================
+   1. Colour tokens
    ========================================================================== */
 
 :root {
@@ -27,11 +39,18 @@
   --h-sepia-light:     #9a80a3;
   --h-umber:           #5c4168;
 
+  /* ——— The thread. --h-thread is the drawn line and every thread underline. --h-thread-ink is
+         its step for text: 4.6:1 on the light surface. --h-stitch is the dashed outline. ——— */
+  --h-thread:          #d4649f;
+  --h-thread-ink:      #b8457f;
+  --h-stitch:          #c9a3c2;
+
   /* ——— r, g, b twins of the hex tokens above ——— */
   --h-aged-ink-rgb:    46, 26, 61;
   --h-gold-dark-rgb:   123, 63, 160;
   --h-sepia-rgb:       122, 92, 133;
   --h-vellum-rgb:      241, 225, 238;
+  --h-thread-ink-rgb:  184, 69, 127;
 
   /* ——— Restricted nav link ("Admin") on the ink navbar: rosa, apart from the purple hover ——— */
   --h-nav-restricted:  #f0a3c8;
@@ -81,4 +100,1746 @@
    shipping a second drawing. The favicon stays as drawn. */
 img[src*="/img/logo.svg"] {
   filter: hue-rotate(245deg) saturate(1.15) brightness(1.08);
+}
+
+/* ==========================================================================
+   2. The look
+   One nested block, so every rule below applies to the member shell only. :where() keeps the
+   scope at zero specificity: a rule here weighs what its own selector weighs, wins over site.css
+   by source order, and loses to a page's own more specific rule.
+   !important appears only against an !important in site.css or in a Bootstrap utility class:
+   the navbar's colours, type and link padding, fills and white text on card headers, footers and
+   badges, the weight and alignment of a dashboard tile, the height of a threaded progress bar,
+   the joints of a button or input group, the fill of a Kiez placeholder that holds a knot
+   drawing, the line-through on a done task whose thread runs through its title, and the
+   alignment of the calendar's weekday names and the fill of a day outside the month.
+   ========================================================================== */
+
+:where(body:not(.admin-shell, .gate-kiosk, .tour-body)) {
+
+  /* ——— Tokens ——— */
+
+  /* kiezburn.js draws only where this is set. */
+  --thread-draw: 1;
+
+  --h-font-display: 'Fraunces', Georgia, serif;
+  --h-font-body:    'Instrument Sans', system-ui, sans-serif;
+
+  /* Flat paper: no grain, no shadows, small corners. Floating surfaces take the warm white. */
+  --h-grain:       none;
+  --h-bg-elevated: var(--h-warm-white);
+  --h-shadow-sm:   0 0 transparent;
+  --h-shadow:      0 0 transparent;
+  --h-shadow-lg:   0 0 transparent;
+  --h-radius-sm:   3px;
+  --h-radius:      4px;
+  --h-radius-lg:   4px;
+  --bs-box-shadow:    0 0 transparent;
+  --bs-box-shadow-sm: 0 0 transparent;
+  --bs-box-shadow-lg: 0 0 transparent;
+
+  /* Links are ink on a thread underline. */
+  --bs-link-color:           var(--h-aged-ink);
+  --bs-link-color-rgb:       var(--h-aged-ink-rgb);
+  --bs-link-hover-color:     var(--h-thread-ink);
+  --bs-link-hover-color-rgb: var(--h-thread-ink-rgb);
+
+  /* ——— Threads ———
+     kiezburn.js appends an svg.thread to each part it draws on. A thread is a run of paths:
+     the line, and under it a paper-coloured casing that makes a crossing read as over and under. */
+  --thread:       var(--h-thread);
+  --thread-light: color-mix(in srgb, var(--h-thread) 60%, var(--h-bg));
+  --thread-pale:  color-mix(in srgb, var(--h-thread) 22%, var(--h-bg));
+  --thread-case:  var(--h-bg);
+  --thread-width: 1.6px;
+  /* The thread where it crosses an ink fill, such as a bow on a solid button. */
+  --thread-on-ink: color-mix(in srgb, var(--h-thread) 55%, var(--h-warm-white));
+
+  svg.thread {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1px;
+    height: 1px;
+    overflow: visible;
+    pointer-events: none;
+  }
+
+  svg.thread path {
+    fill: none;
+    stroke: var(--thread);
+    stroke-width: var(--thread-width);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  svg.thread path.case {
+    stroke: var(--thread-case);
+    stroke-width: calc(var(--thread-width) + 3.6px);
+    stroke-linecap: butt;
+  }
+
+  /* Parts that carry a thread place it themselves. */
+  main h1,
+  .nav-tabs,
+  .nav-pills,
+  .progress,
+  .stat {
+    position: relative;
+  }
+
+  .card > svg.thread,
+  .stat > svg.thread {
+    --thread: var(--thread-light);
+    --thread-width: 1.4px;
+  }
+
+  .progress > svg.thread {
+    --thread-width: 1.4px;
+  }
+
+  /* The long pale thread behind the page. */
+  .thread-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+    --thread: var(--thread-pale);
+    --thread-width: 1.5px;
+  }
+
+  /* A bow sits inside its control, before the words. Its casing takes the ground the control
+     paints, so the crossing of the bow reads as over and under on a fill too. */
+  svg.thread.bow {
+    position: static;
+    display: inline-block;
+    width: 30px;
+    height: 18px;
+    margin-right: 7px;
+    vertical-align: -4px;
+  }
+
+  :is(.btn-primary, .btn-dark, .btn-danger, .btn-success, .btn-info, .btn-warning):not(.btn-sm) > svg.thread.bow {
+    --thread: var(--thread-on-ink);
+    --thread-case: var(--btn-fill);
+  }
+
+  :is(.btn-primary, .btn-dark, .btn-danger, .btn-success, .btn-info, .btn-warning):not(.btn-sm):hover > svg.thread.bow {
+    --thread-case: var(--btn-fill-hover);
+  }
+
+  /* In a status badge the bow takes the place of the dot. */
+  .badge > svg.thread.bow {
+    margin-right: 0;
+    vertical-align: middle;
+  }
+
+  .badge:has(> svg.thread.bow)::before {
+    content: none;
+  }
+
+  /* The good moment: one ring around the control that was used. It hangs from the body. */
+  svg.thread.ring {
+    z-index: 1090;
+    --thread: var(--h-gold-dark);
+  }
+
+  /* A task in "Things to do": a tangle in the mark slot while it is open, a straight thread once
+     done, and that thread running on through the title. */
+  [data-thread="todo"] [data-thread-part="mark"] {
+    position: relative;
+    flex-shrink: 0;
+    width: 52px;
+    height: 24px;
+  }
+
+  /* Raised to the middle of the title's first line. */
+  [data-thread="todo"] [data-thread-part="mark"] > svg.thread {
+    top: -9px;
+  }
+
+  [data-thread="todo"] [data-thread-part="mark"]:has(> svg.thread) > i {
+    display: none;
+  }
+
+  [data-thread="todo"][data-thread-state="done"] [data-thread-part="mark"] > svg.thread {
+    --thread: var(--thread-light);
+  }
+
+  [data-thread="todo"] [data-thread-part="title"] {
+    position: relative;
+  }
+
+  [data-thread="todo"] [data-thread-part="title"]:has(> svg.thread) {
+    text-decoration: none !important;
+  }
+
+  /* A Kiez with no photo: its own knot drawing on a wash of its colour. The script sets
+     --knot-tint from the Kiez's seed, and the colour runs from the accent to the thread. */
+  [data-thread="knot"] {
+    --knot-ink: color-mix(in oklch, var(--h-thread) calc(var(--knot-tint, 0.5) * 100%), var(--h-gold-dark));
+    --knot-paper: color-mix(in srgb, var(--knot-ink) 13%, var(--h-bg));
+    position: relative;
+    overflow: hidden;
+    border-radius: var(--h-radius-sm);
+    background: var(--knot-paper) !important;
+  }
+
+  /* The details page holds an empty box where the photos would be: it takes their height. */
+  [data-thread="knot"]:not(:has(> :not(svg.thread))) {
+    height: 240px;
+    margin-bottom: 1.5rem;
+  }
+
+  [data-thread="knot"] > svg.thread {
+    --thread: var(--knot-ink);
+    --thread-case: var(--knot-paper);
+    --thread-width: 1.7px;
+  }
+
+  /* The words that ask for a photo stay for a screen reader. */
+  [data-thread="knot"]:has(> svg.thread) > :not(svg) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* ——— Type ——— */
+
+  h1, .h1, h2, .h2, h3, .h3, h4, .h4, h5, .h5,
+  .display-4, .card-title {
+    font-family: var(--h-font-display);
+    font-weight: 420;
+    letter-spacing: -0.01em;
+    line-height: 1.15;
+  }
+
+  h1, .h1 { font-size: 3.5rem; font-weight: 340; letter-spacing: -0.028em; line-height: 1.02; }
+  h2, .h2 { font-size: 2rem; font-weight: 380; letter-spacing: -0.015em; }
+  h3, .h3 { font-size: 1.4rem; }
+  h4, .h4 { font-size: 1.25rem; }
+  h5, .h5 { font-size: 1.1rem; font-weight: 500; }
+
+  h6, .h6 {
+    font-family: var(--h-font-body);
+    font-weight: 600;
+  }
+
+  /* A small heading in capitals is a label. */
+  :is(h6, .h6).text-uppercase {
+    font-size: 0.7rem;
+    letter-spacing: 0.13em;
+  }
+
+  @media (max-width: 820px) {
+    h1, .h1 { font-size: 2.5rem; }
+  }
+
+  a {
+    color: var(--h-ink);
+    text-decoration-color: var(--h-thread);
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 4px;
+  }
+
+  a:hover {
+    color: var(--h-thread-ink);
+  }
+
+  /* A linked avatar is a picture, not words. */
+  a:has(> .rounded-circle) {
+    text-decoration: none;
+  }
+
+  hr {
+    border-top: 1px dashed var(--h-border);
+    opacity: 1;
+  }
+
+  ::selection {
+    background-color: color-mix(in srgb, var(--h-thread) 30%, var(--h-bg));
+  }
+
+  /* ——— Decorative icons ———
+     An icon beside words goes. An icon that is the only content of its control stays, and CSS
+     cannot see a bare text node, so only the places where the words are certain are listed:
+     headings, block headers, menu rows, tabs, dashboard tiles, an icon with a side margin (it
+     has words beside it) unless a status colour makes it say something itself, a button icon
+     beside another element other than a bow, and an icon enlarged into an illustration. Where
+     none of these holds, the view marks the icon with data-decorative. */
+  :is(h1, h2, h3, h4, h5, h6, strong, .card-header, .card-title, .dropdown-item, .nav-tabs .nav-link, .nav-pills .nav-link) > i[class*="fa-"],
+  i[class*="fa-"]:is(.me-1, .me-2, .me-3, .ms-1, .ms-2):not(.text-success, .text-warning, .text-danger),
+  .btn > i[class*="fa-"]:not(:only-child, svg.thread:first-child + :last-child),
+  i[class*="fa-"]:is(.fa-2x, .fa-3x, .fa-4x, .fa-5x),
+  i[data-decorative],
+  .dashboard-action-icon,
+  .home-feature-icon,
+  .notification-empty-icon {
+    display: none;
+  }
+
+  /* ——— Shell: words on a thread ——— */
+
+  /* The top bar stays at the top while the page scrolls, on the paper so nothing shows through. It
+     sits above the page and below dropdowns, dialogs, toasts and the cookie notice. The environment
+     banner above it scrolls away. */
+  & > header {
+    position: sticky;
+    top: 0;
+    z-index: 990;
+    background-color: var(--h-bg);
+  }
+
+  /* A jump to an anchor stops below the pinned bar, and so does a part that sticks itself. */
+  :root:has(> &) {
+    scroll-padding-top: 120px;
+  }
+
+  @media (min-width: 992px) {
+    .buy-summary {
+      top: 112px;
+    }
+  }
+
+  .navbar {
+    height: 88px;
+    padding: 0 34px;
+    gap: 22px;
+    background-color: var(--h-bg) !important;
+  }
+
+  /* The straight line under the words, until kiezburn.js draws the one that loops. */
+  .navbar::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: calc(16px - var(--thread-width) / 2);
+    border-top: var(--thread-width) solid var(--thread);
+    pointer-events: none;
+  }
+
+  .navbar:has(> svg.thread)::after {
+    display: none;
+  }
+
+  .navbar-brand,
+  .navbar-brand:hover {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    font-weight: 500 !important;
+    font-size: 1.6rem !important;
+    letter-spacing: -0.01em;
+    color: var(--h-ink) !important;
+  }
+
+  /* The mark sits on an ink disc. The disc is a layer of its own: the logo's hue filter would
+     turn a background on the image itself. */
+  .navbar-brand::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 50%;
+    width: 44px;
+    height: 44px;
+    translate: 0 -50%;
+    border-radius: 50%;
+    background: var(--h-ink);
+  }
+
+  .navbar-brand img {
+    position: relative;
+    width: 44px;
+    height: 44px;
+    margin: 0;
+    padding: 3px;
+    opacity: 1;
+  }
+
+  .navbar-event {
+    margin-left: -10px;
+    border-left-color: var(--h-border);
+    color: var(--h-sepia);
+    letter-spacing: 0;
+  }
+
+  .navbar .navbar-nav {
+    gap: 0;
+  }
+
+  .navbar .nav-link {
+    padding: 8px 9px !important;
+    border: 0;
+    border-radius: 0;
+    font-size: 0.92rem;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--h-umber) !important;
+  }
+
+  .navbar .nav-link:hover,
+  .navbar .nav-link:focus,
+  .navbar .nav-link.active {
+    background: none;
+    color: var(--h-ink) !important;
+  }
+
+  .navbar .nav-link.nav-restricted {
+    color: var(--h-thread-ink) !important;
+  }
+
+  .nav-badge {
+    padding: 0;
+    background: none;
+    font-size: 0.82rem;
+    font-weight: 600;
+    letter-spacing: 0;
+    color: var(--h-thread-ink);
+  }
+
+  .navbar .btn-link,
+  .navbar .dropdown > .btn-link,
+  .navbar .btn-outline-secondary {
+    font-size: 0.94rem;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--h-ink) !important;
+  }
+
+  .navbar .btn-link:hover,
+  .navbar .dropdown > .btn-link:hover,
+  .navbar .btn-outline-secondary:hover {
+    background: none !important;
+    color: var(--h-thread-ink) !important;
+  }
+
+  .navbar .btn-outline-secondary {
+    border-color: var(--h-stitch) !important;
+  }
+
+  .profile-dropdown-name {
+    font-size: 0.94rem;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+    color: inherit;
+  }
+
+  .notification-bell-btn {
+    color: var(--h-ink);
+  }
+
+  .notification-bell-btn:hover,
+  .notification-bell-btn[aria-expanded="true"] {
+    background-color: var(--h-vellum);
+  }
+
+  .notification-badge {
+    border-color: var(--h-bg);
+  }
+
+  /* Phone: logo and account on top, the words on their own row above the thread, swiped sideways. */
+  @media (max-width: 899.98px) {
+    :root:has(> &) {
+      scroll-padding-top: 150px;
+    }
+
+    .navbar {
+      height: auto;
+      padding: 10px 18px 0;
+      gap: 0 12px;
+    }
+
+    .navbar-brand,
+    .navbar-brand:hover {
+      min-height: 0;
+      font-size: 1.4rem !important;
+    }
+
+    .navbar-brand::before,
+    .navbar-brand img {
+      width: 38px;
+      height: 38px;
+    }
+
+    .navbar > .navbar-links {
+      padding: 4px 0 26px;
+    }
+
+    .navbar > .navbar-links ~ div {
+      margin-left: auto;
+    }
+
+    .navbar .nav-link {
+      padding: 8px 20px 8px 0 !important;
+    }
+
+    /* Scrolling down tucks the logo row out of sight and keeps the words with their thread. kiezburn.js
+       sets data-nav-tucked and --nav-tuck, the height of the row above the words. */
+    & > header {
+      transition: transform 0.25s ease;
+    }
+
+    & > header[data-nav-tucked] {
+      transform: translateY(calc(-1 * var(--nav-tuck, 0px)));
+    }
+  }
+
+  /* ——— Blocks: a rule with a knot on top, content straight on the paper ———
+     kiezburn.js draws the rule. Until it does, and for a block it skips, there is none. */
+
+  .card,
+  .card:hover {
+    background: none;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .card-header,
+  .card-footer {
+    padding: 18px 0 8px;
+    border: 0;
+    background: none !important;
+    color: var(--h-ink) !important;
+  }
+
+  .card-header {
+    font-size: 1.4rem;
+    font-weight: 420;
+    letter-spacing: -0.01em;
+    line-height: 1.15;
+  }
+
+  /* Words written for a dark band sit on the paper here. */
+  .card-header :is(.text-white, .text-white-50, .text-light) {
+    color: var(--h-sepia) !important;
+  }
+
+  .card-header :is(h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6) {
+    font: inherit;
+    letter-spacing: inherit;
+  }
+
+  .card-body {
+    padding: 8px 0 20px;
+  }
+
+  .card > .card-body:first-child,
+  .card > .list-group:first-child {
+    padding-top: 20px;
+  }
+
+  .card-footer {
+    padding: 0 0 20px;
+  }
+
+  /* A block marked with a status border: its rule takes that colour. */
+  .card.border-danger > svg.thread  { --thread: var(--h-rust); }
+  .card.border-warning > svg.thread { --thread: var(--h-thread-ink); }
+  .card.border-success > svg.thread { --thread: var(--h-sage-dark); }
+
+  /* A block with a fill utility keeps its fill, so its content steps in from the edge. */
+  .card[class*="bg-"] {
+    border-radius: 4px;
+  }
+
+  .card[class*="bg-"] > :is(.card-header, .card-body, .card-footer) {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  /* A block that floats over the page, such as a map legend, is a surface: it needs its ground. */
+  .card:is(.position-absolute, .position-fixed) {
+    padding: 0 14px;
+    border: 1.5px solid var(--h-ink);
+    border-radius: 4px;
+    background: var(--h-warm-white);
+  }
+
+  /* So is a block in a floating group, such as a panel over the city map. A padding utility on its
+     body wins over the padding here. */
+  :is(.position-absolute, .position-fixed) > .card {
+    border: 1.5px solid var(--h-ink);
+    border-radius: 4px;
+    background: var(--h-warm-white);
+
+    > .card-body {
+      padding: 10px 14px;
+    }
+  }
+
+  /* A key number is a block of its own: the figure in display type under the rule. */
+  .stat {
+    padding: 22px 0 16px;
+    border: 0;
+    border-radius: 0;
+    background: none;
+  }
+
+  .stat .label {
+    font-weight: 600;
+    letter-spacing: 0.13em;
+  }
+
+  .stat .value {
+    font-size: 2.9rem;
+    font-weight: 320;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+  }
+
+  .stat .value.warning {
+    color: var(--h-thread-ink);
+  }
+
+  .stat .delta {
+    font-family: var(--h-font-body);
+    font-style: normal;
+  }
+
+  /* A block that is a link: its heading takes the thread colour under the pointer. */
+  a.card,
+  a.card:hover {
+    transform: none;
+    color: inherit;
+  }
+
+  a.card :is(h1, h2, h3, h4, h5, .card-title, .dashboard-action-title) {
+    transition: color 0.15s;
+  }
+
+  a.card:hover :is(h1, h2, h3, h4, h5, .card-title, .dashboard-action-title) {
+    color: var(--h-thread-ink);
+  }
+
+  /* ——— Controls: stitched outlines, thread underlines ———
+     Bootstrap's button variables carry every state, and each variant below only sets variables.
+     --btn-tone is the colour of a status button: its text when stitched, its fill when solid. */
+
+  .btn {
+    --bs-btn-color: var(--btn-tone, var(--h-ink));
+    --bs-btn-bg: transparent;
+    --bs-btn-border-color: var(--btn-line, var(--h-stitch));
+    --bs-btn-hover-color: var(--bs-btn-color);
+    --bs-btn-hover-bg: transparent;
+    --bs-btn-hover-border-color: var(--btn-tone, var(--h-ink));
+    --bs-btn-active-color: var(--h-bg);
+    --bs-btn-active-bg: var(--btn-tone, var(--h-ink));
+    --bs-btn-active-border-color: var(--btn-tone, var(--h-ink));
+    --bs-btn-disabled-color: var(--bs-btn-color);
+    --bs-btn-disabled-bg: var(--bs-btn-bg);
+    --bs-btn-disabled-border-color: var(--bs-btn-border-color);
+    padding: 9px 20px;
+    border: 1.5px dashed var(--bs-btn-border-color);
+    border-radius: 999px;
+    background-color: var(--bs-btn-bg);
+    box-shadow: none;
+    font-size: 0.92rem;
+    font-weight: 600;
+    letter-spacing: 0;
+    color: var(--bs-btn-color);
+    transition: border-color 0.15s, background-color 0.15s, color 0.15s;
+  }
+
+  .btn-lg {
+    padding: 12px 28px;
+    font-size: 1rem;
+  }
+
+  .btn:focus {
+    border-color: var(--bs-btn-border-color);
+    background-color: var(--bs-btn-bg);
+    box-shadow: none;
+    color: var(--bs-btn-color);
+    transform: none;
+  }
+
+  .btn:hover {
+    border-style: solid;
+    border-color: var(--bs-btn-hover-border-color);
+    background-color: var(--bs-btn-hover-bg);
+    box-shadow: none;
+    color: var(--bs-btn-hover-color);
+    transform: none;
+  }
+
+  .btn:focus-visible {
+    outline: 1.5px solid var(--h-thread);
+    outline-offset: 3px;
+  }
+
+  .btn-check:checked + .btn,
+  .btn.active,
+  .btn:active {
+    border-style: solid;
+    border-color: var(--bs-btn-active-border-color);
+    background-color: var(--bs-btn-active-bg);
+    color: var(--bs-btn-active-color);
+  }
+
+  .btn-danger,  .btn-outline-danger  { --btn-tone: var(--h-rust); }
+  .btn-success, .btn-outline-success { --btn-tone: var(--h-sage-dark); }
+  .btn-info,    .btn-outline-info    { --btn-tone: var(--h-blue-muted-dark); }
+  .btn-warning, .btn-outline-warning { --btn-tone: var(--h-alert-warning-text); }
+
+  :is(.btn-outline-danger, .btn-outline-success, .btn-outline-info, .btn-outline-warning) {
+    --btn-line: color-mix(in srgb, var(--btn-tone) 45%, var(--h-bg));
+  }
+
+  /* Solid: the one action a block is for. */
+  :is(.btn-primary, .btn-dark, .btn-danger, .btn-success, .btn-info, .btn-warning, .dashboard-callout-primary) {
+    --btn-fill: var(--btn-tone, var(--h-ink));
+    --btn-fill-hover: var(--h-gold-dark);
+    --bs-btn-color: var(--h-bg);
+    --bs-btn-bg: var(--btn-fill);
+    --bs-btn-border-color: var(--btn-fill);
+    --bs-btn-hover-bg: var(--btn-fill-hover);
+    --bs-btn-hover-border-color: var(--btn-fill-hover);
+    --bs-btn-active-bg: var(--btn-fill-hover);
+    --bs-btn-active-border-color: var(--btn-fill-hover);
+    border-style: solid;
+  }
+
+  :is(.btn-danger, .btn-success, .btn-info, .btn-warning) {
+    --btn-fill-hover: color-mix(in srgb, var(--btn-tone) 82%, var(--h-shade));
+  }
+
+  .btn-link {
+    --bs-btn-border-color: transparent;
+    --bs-btn-hover-border-color: transparent;
+    --bs-btn-hover-color: var(--h-thread-ink);
+    --bs-btn-active-bg: transparent;
+    --bs-btn-active-border-color: transparent;
+    --bs-btn-active-color: var(--h-thread-ink);
+    text-decoration-color: var(--h-thread);
+  }
+
+  .btn-sm {
+    padding: 5px 15px;
+    font-size: 0.88rem;
+  }
+
+  /* A small button is words on a thread underline. In a group, as a toggle or floating over a map
+     or picture it stays a chip. */
+  .btn-sm:not(.btn-check + .btn, .btn-group > .btn, .input-group > .btn, :is(.position-absolute, .position-fixed) .btn) {
+    --bs-btn-color: var(--btn-tone, var(--h-ink));
+    --bs-btn-bg: transparent;
+    --bs-btn-border-color: transparent;
+    --bs-btn-hover-color: var(--btn-tone, var(--h-thread-ink));
+    --bs-btn-hover-bg: transparent;
+    --bs-btn-hover-border-color: transparent;
+    --bs-btn-active-color: var(--btn-tone, var(--h-thread-ink));
+    --bs-btn-active-bg: transparent;
+    --bs-btn-active-border-color: transparent;
+    padding: 3px 0;
+    border-width: 0;
+    border-radius: 0;
+    font-size: 0.9rem;
+    text-decoration: underline;
+    text-decoration-color: var(--btn-tone, var(--h-thread));
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 5px;
+  }
+
+  /* Chips: the buttons of a group stand apart, each with its own stitched outline. So does a
+     button joined to a field. */
+  .btn-group {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .btn-group > .btn,
+  .input-group > .btn {
+    flex: 0 1 auto;
+    margin-left: 0 !important;
+    border-radius: 999px !important;
+  }
+
+  .input-group > .btn {
+    margin-left: 8px !important;
+  }
+
+  /* A stitched button laid straight over a map or picture takes the warm white as its ground. */
+  :is(.position-absolute, .position-fixed) > .btn:not(.btn-primary, .btn-dark, .btn-danger, .btn-success, .btn-info, .btn-warning) {
+    --bs-btn-bg: var(--h-warm-white);
+    --bs-btn-hover-bg: var(--h-warm-white);
+  }
+
+  /* ——— Small parts ——— */
+
+  /* A status badge is a dot and a word. A badge with a colour of its own, set inline, keeps it. */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    vertical-align: middle;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .badge:is(.bg-primary, .bg-info, .bg-success, .bg-warning, .bg-danger, .bg-secondary, .bg-dark, .bg-light),
+  .badge.rounded-pill:is(.bg-primary, .bg-info, .bg-success, .bg-warning, .bg-danger, .bg-secondary, .bg-dark) {
+    padding: 0;
+    border-radius: 0;
+    border-color: transparent !important;
+    background-color: transparent !important;
+    color: var(--badge-tone, var(--h-sepia)) !important;
+  }
+
+  .badge:is(.bg-primary, .bg-info, .bg-success, .bg-warning, .bg-danger, .bg-secondary, .bg-dark, .bg-light)::before {
+    content: '';
+    flex: none;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  .badge:is(.bg-primary, .bg-info) { --badge-tone: var(--h-gold-dark); }
+  .badge.bg-success { --badge-tone: var(--h-sage-dark); }
+  .badge.bg-warning { --badge-tone: var(--h-thread-ink); }
+  .badge.bg-danger  { --badge-tone: var(--h-rust); }
+
+  /* A count is a number in its colour, with no dot. */
+  .badge.rounded-pill {
+    font-size: 0.82rem;
+    letter-spacing: 0;
+  }
+
+  .badge.rounded-pill::before {
+    content: none;
+  }
+
+  .rounded-circle,
+  .bg-secondary.rounded-circle {
+    border: 0;
+  }
+
+  /* Progress is counted in loops where kiezburn.js threads the bar. Elsewhere it is a thin fill.
+     Once the script has drawn the page it marks the root with data-thread-drawn. From then on a bar
+     it threads, picked by the script's own test (one fill, no words, a value), takes the threaded
+     shape before its loops exist: a bar revealed later never paints the thin fill first. Without
+     the script the mark is absent and every bar keeps its fill. */
+  .progress {
+    height: 3px;
+    border-radius: 0;
+    background-color: var(--h-border);
+  }
+
+  .progress-bar {
+    background-color: var(--h-thread);
+  }
+
+  :is(
+    .progress:has(> svg.thread),
+    :root[data-thread-drawn] .progress:is([aria-valuenow], :has(> .progress-bar[aria-valuenow])):has(> .progress-bar:empty):not(:has(> .progress-bar ~ .progress-bar))
+  ) {
+    height: 18px !important;
+    overflow: visible;
+    background: none;
+
+    > .progress-bar {
+      visibility: hidden;
+    }
+  }
+
+  .progress:has(> .progress-bar.bg-danger) > svg.thread  { --thread: var(--h-rust); }
+  .progress:has(> .progress-bar.bg-success) > svg.thread { --thread: var(--h-sage-dark); }
+
+  /* ——— Lists and tables: stitched dividers ——— */
+
+  .list-group {
+    --bs-list-group-bg: transparent;
+    --bs-list-group-border-radius: 0;
+  }
+
+  .list-group-item {
+    padding-left: 0;
+    padding-right: 0;
+    border-width: 0 0 1px;
+    border-style: dashed;
+    border-color: var(--h-border);
+  }
+
+  .list-group-item:last-child {
+    border-bottom-width: 0;
+  }
+
+  .list-group-item-action:hover,
+  .list-group-item-action:focus {
+    background: none;
+    color: var(--h-thread-ink);
+  }
+
+  .list-group-item.active,
+  .list-group-item-action:active {
+    border-color: var(--h-border);
+    background: none;
+    font-weight: 600;
+    color: var(--h-thread-ink);
+  }
+
+  .table {
+    --bs-table-bg: transparent;
+    --bs-table-striped-bg: color-mix(in srgb, var(--h-vellum) 45%, transparent);
+    --bs-table-border-color: var(--h-border);
+  }
+
+  .table > thead,
+  .table > thead.table-light > tr > *,
+  .table-light {
+    --bs-table-bg: transparent;
+    --bs-table-color: var(--h-sepia);
+  }
+
+  .table th,
+  .table td {
+    padding: 13px 16px 13px 0;
+    border-bottom-style: dashed;
+    border-color: var(--h-border);
+  }
+
+  .table th {
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.13em;
+  }
+
+  .table > thead th {
+    padding-top: 10px;
+    padding-bottom: 10px;
+    border-bottom-width: 0;
+  }
+
+  .table > tbody > tr:last-child > * {
+    border-bottom-width: 0;
+  }
+
+  .table-sm > :not(caption) > * > * {
+    padding: 7px 12px 7px 0;
+  }
+
+  .table-striped > tbody > tr:nth-of-type(odd) > * {
+    --bs-table-accent-bg: var(--bs-table-striped-bg);
+  }
+
+  /* A bordered table of blocks, such as the calendar's list of days, keeps only its dashed rows:
+     the cells' rules where it is a table, the blocks' own rule on a phone (below). */
+  .table-bordered:has(> tbody > tr[data-blocks]) {
+    > :not(caption) {
+      border-width: 0;
+    }
+
+    > :not(caption) > * {
+      border-top-width: 0;
+    }
+
+    @media (min-width: 821px) {
+      > :not(caption) > * {
+        border-bottom-width: 0;
+      }
+
+      > :not(caption) > * > * {
+        border-width: 0 0 1px;
+      }
+    }
+  }
+
+  /* Phone: a shift is a block, not a table row. Its name, then when it is on one line, then the
+     loops on the left and the action on the right. A view marks such rows with data-blocks and
+     their cells with data-block roles. The shared table partial can mark a cell by class only,
+     so the same roles also come as block-* classes. */
+  @media (max-width: 820px) {
+    table:has(> tbody > tr[data-blocks]),
+    table:has(> tbody > tr[data-blocks]) > tbody {
+      display: block;
+    }
+
+    table:has(> tbody > tr[data-blocks]) > thead {
+      display: none;
+    }
+
+    tr[data-blocks] {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px 0;
+      padding: 16px 0;
+      border-bottom: 1px dashed var(--h-border);
+      background-color: var(--bs-table-bg);
+    }
+
+    tr[data-blocks]:last-child,
+    tr[data-blocks]:has(+ tr[data-blocks] > [data-block="note"]) {
+      border-bottom: 0;
+    }
+
+    tr[data-blocks]:has(+ tr[data-blocks] > [data-block="note"]) {
+      padding-bottom: 6px;
+    }
+
+    tr[data-blocks]:has(> [data-block="note"]:only-child) {
+      padding-top: 0;
+    }
+
+    tr[data-blocks] > td {
+      display: block;
+      padding: 0;
+      border: 0;
+      background: none;
+      box-shadow: none;
+    }
+
+    tr[data-blocks] > td:empty {
+      display: none;
+    }
+
+    tr[data-blocks] > :is([data-block="eyebrow"], .block-eyebrow) {
+      order: -1;
+      flex: 0 0 100%;
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+      color: var(--h-sepia);
+    }
+
+    tr[data-blocks] > :is([data-block="name"], .block-name) {
+      flex: 0 0 100%;
+      font-size: 1.08rem;
+      font-weight: 600;
+    }
+
+    tr[data-blocks] > :is([data-block="meta"], .block-meta) {
+      color: var(--h-sepia);
+    }
+
+    tr[data-blocks] > :is([data-block="meta"], .block-meta) + :is([data-block="meta"], .block-meta)::before {
+      content: '·';
+      margin: 0 7px;
+    }
+
+    tr[data-blocks] > [data-block="people"] {
+      order: 1;
+      flex: 0 0 100%;
+      padding-top: 6px;
+    }
+
+    tr[data-blocks] > [data-block="fill"] {
+      order: 2;
+      flex: 1 1 55%;
+      padding-top: 10px;
+    }
+
+    tr[data-blocks] > :is([data-block="act"], .block-act) {
+      order: 2;
+      margin-left: auto;
+      padding: 10px 0 0 18px;
+    }
+
+    /* With no loops to share a line with, the action sits on the line of the times. */
+    tr[data-blocks]:not(:has(> [data-block="fill"])) > :is([data-block="act"], .block-act) {
+      padding-top: 0;
+    }
+
+    tr[data-blocks] > [data-block="note"] {
+      flex: 0 0 100%;
+    }
+  }
+
+  /* ——— Forms: a line to write on ——— */
+
+  .form-control,
+  .form-select,
+  .input-group-text {
+    padding: 8px 2px;
+    border: 0;
+    border-bottom: 1.5px solid var(--h-ink);
+    border-radius: 0;
+    background-color: transparent;
+  }
+
+  .form-select {
+    padding-right: 1.75rem;
+    background-position: right 2px center;
+  }
+
+  .form-control-sm,
+  .form-select-sm {
+    padding-top: 4px;
+    padding-bottom: 4px;
+  }
+
+  .form-control:focus,
+  .form-select:focus {
+    border-color: var(--h-thread);
+    background-color: transparent;
+    box-shadow: 0 1.5px 0 var(--h-thread);
+  }
+
+  .form-control.is-invalid:focus,
+  .form-select.is-invalid:focus,
+  .input-validation-error:focus {
+    box-shadow: 0 1.5px 0 var(--h-rust);
+  }
+
+  .form-control::placeholder {
+    font-style: normal;
+    color: var(--h-sepia-light);
+  }
+
+  .form-control:disabled,
+  .form-control[readonly],
+  .form-select:disabled {
+    border-bottom: 1.5px dashed var(--h-stitch);
+    background-color: transparent;
+    color: var(--h-sepia);
+  }
+
+  .form-label {
+    font-family: var(--h-font-body);
+    font-size: 0.88rem;
+    font-weight: 700;
+    letter-spacing: 0;
+  }
+
+  .form-text {
+    font-family: var(--h-font-body);
+    font-size: 0.82rem;
+    font-style: normal;
+    color: var(--h-sepia);
+  }
+
+  .input-group-text {
+    color: var(--h-sepia);
+  }
+
+  .form-check-input {
+    border: 1.5px solid var(--h-ink);
+    background-color: transparent;
+  }
+
+  .form-check-input:checked {
+    border-color: var(--h-ink);
+    background-color: var(--h-ink);
+  }
+
+  .form-check-input:focus {
+    border-color: var(--h-thread);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--h-thread) 25%, transparent);
+  }
+
+  /* ——— Tabs and pills: words on a line ———
+     kiezburn.js draws the line and hangs a loop under the current word. Until it does, and on a
+     stacked menu, the current word has a plain thread underline. */
+
+  .nav-tabs,
+  .nav-pills {
+    gap: 4px 26px;
+    width: fit-content;
+    max-width: 100%;
+    border-bottom: 0;
+  }
+
+  .nav-tabs .nav-link,
+  .nav-pills .nav-link {
+    padding: 4px 0 8px;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    font-family: var(--h-font-display);
+    font-size: 1.25rem;
+    font-weight: 400;
+    color: var(--h-sepia);
+  }
+
+  .nav-pills .nav-link {
+    font-size: 1.1rem;
+  }
+
+  .nav-tabs .nav-link:hover,
+  .nav-tabs .nav-link.active,
+  .nav-tabs .nav-item.show .nav-link,
+  .nav-pills .nav-link:hover,
+  .nav-pills .nav-link.active {
+    border: 0;
+    background: none;
+    color: var(--h-ink);
+  }
+
+  :is(.nav-tabs, .nav-pills):not(:has(> svg.thread)) .nav-link.active {
+    box-shadow: inset 0 -1.5px 0 var(--h-thread);
+  }
+
+  /* ——— Surfaces that float: an ink outline on the warm white ——— */
+
+  .dropdown-menu,
+  .profile-dropdown-menu {
+    padding: 6px;
+    border: 1.5px solid var(--h-ink);
+    border-radius: 4px;
+    background-color: var(--h-warm-white);
+  }
+
+  .dropdown-item,
+  .profile-dropdown-menu .dropdown-item {
+    padding: 8px 10px;
+    border-radius: 4px;
+    font-size: 0.95rem;
+    color: var(--h-ink);
+  }
+
+  .dropdown-item:hover,
+  .dropdown-item:focus,
+  .profile-dropdown-menu .dropdown-item:hover,
+  .profile-dropdown-menu .dropdown-item:focus {
+    background-color: var(--h-vellum);
+    color: var(--h-ink);
+  }
+
+  .dropdown-item.active,
+  .dropdown-item:active {
+    background-color: var(--h-ink);
+    color: var(--h-bg);
+  }
+
+  .dropdown-item.text-danger:hover,
+  .dropdown-item.text-danger:focus {
+    background-color: var(--h-alert-danger-bg);
+  }
+
+  .dropdown-divider,
+  .profile-dropdown-menu .dropdown-divider {
+    margin: 6px 0;
+    border-top: 1px solid var(--h-border);
+    opacity: 1;
+  }
+
+  /* The page pales behind a dialog. */
+  .modal-backdrop {
+    --bs-backdrop-bg: var(--h-bg);
+    --bs-backdrop-opacity: 0.88;
+  }
+
+  .modal-content {
+    border: 1.5px solid var(--h-ink);
+    border-radius: 4px;
+    background-color: var(--h-warm-white);
+  }
+
+  .modal-header {
+    padding: 16px 22px;
+    border-bottom: 1px dashed var(--h-border);
+  }
+
+  .modal-header .modal-title {
+    font-size: 1.4rem;
+    font-weight: 420;
+  }
+
+  .modal-body {
+    padding: 18px 22px;
+  }
+
+  .modal-footer {
+    padding: 0 22px 20px;
+    border-top: 0;
+    background: none;
+  }
+
+  .toast {
+    border-radius: 4px;
+    background-color: var(--h-warm-white);
+    /* The outline: site.js builds a toast with the border-0 utility. */
+    box-shadow: inset 0 0 0 1.5px var(--h-ink);
+    font-weight: 500;
+    color: var(--h-ink);
+  }
+
+  .toast .toast-body {
+    color: var(--h-ink);
+  }
+
+  .toast :not(.toast-header) > .btn-close {
+    filter: none;
+  }
+
+  .popover {
+    --bs-popover-bg: var(--h-warm-white);
+    --bs-popover-border-color: var(--h-ink);
+    --bs-popover-border-width: 1.5px;
+    --bs-popover-border-radius: 4px;
+    --bs-popover-header-bg: transparent;
+  }
+
+  .notification-popup {
+    border: 1.5px solid var(--h-ink);
+    border-radius: 4px;
+  }
+
+  .notification-popup-arrow {
+    display: none;
+  }
+
+  .notification-popup-header {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--h-border);
+    background: none;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--h-ink);
+  }
+
+  .notification-popup-close {
+    color: var(--h-ink);
+  }
+
+  .notification-popup-footer {
+    border-top: 1px solid var(--h-border);
+    background: none;
+  }
+
+  .notification-section-label,
+  .notification-row-actionable,
+  .notification-row-informational,
+  .notification-row-resolved {
+    background: none;
+  }
+
+  .notification-row {
+    border-bottom: 1px dashed var(--h-border);
+  }
+
+  .notification-title {
+    font-family: var(--h-font-body);
+    font-size: 0.95rem;
+    font-weight: 700;
+  }
+
+  /* The inbox page: the same parts, as a block on the paper. */
+  .notification-inbox-header {
+    padding: 18px 0 8px;
+    background: none;
+    font-family: var(--h-font-display);
+    font-size: 1.4rem;
+    font-weight: 420;
+    color: var(--h-ink);
+  }
+
+  .notification-tab,
+  .notification-tab:hover,
+  .notification-tab.active {
+    padding: 3px 0;
+    border-radius: 0;
+    background: none;
+    font-family: var(--h-font-body);
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--h-sepia);
+  }
+
+  .notification-tab:hover,
+  .notification-tab.active {
+    color: var(--h-ink);
+  }
+
+  .notification-tab.active {
+    box-shadow: inset 0 -1.5px 0 var(--h-thread);
+  }
+
+  .notification-inbox-footer {
+    padding: 12px 0;
+    border-top: 1px dashed var(--h-border);
+    background: none;
+  }
+
+  .notification-bulk-toolbar {
+    border: 1.5px dashed var(--h-stitch);
+    background: none;
+  }
+
+  .notification-mark-all-read,
+  .notification-see-all {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--h-ink);
+    text-decoration: underline;
+    text-decoration-color: var(--h-thread);
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 5px;
+  }
+
+  .notification-mark-all-read:hover,
+  .notification-see-all:hover {
+    color: var(--h-thread-ink);
+  }
+
+  /* The cookie notice stays an ink band. Its small button keeps a fill there. */
+  #cookieConsent .btn {
+    padding: 5px 15px;
+    border-radius: 999px;
+    text-decoration: none;
+  }
+
+  /* ——— Messages ———
+     An alert is a stitched outline in its status colour, with the words in ink. */
+
+  .alert {
+    --alert-tone: var(--h-sepia);
+    border: 1.5px dashed color-mix(in srgb, var(--alert-tone) 55%, var(--h-bg));
+    border-radius: 4px;
+    background: none;
+    color: var(--h-ink);
+  }
+
+  .alert-warning { --alert-tone: var(--h-thread-ink); }
+  .alert-info    { --alert-tone: var(--h-gold-dark); }
+  .alert-success { --alert-tone: var(--h-sage-dark); }
+  .alert-danger  { --alert-tone: var(--h-rust); }
+
+  .alert-heading {
+    font-size: 1.1rem;
+    font-weight: 500;
+    color: var(--alert-tone);
+  }
+
+  /* ——— Page furniture ——— */
+
+  .breadcrumb-item,
+  .breadcrumb-item.active {
+    font-weight: 400;
+    color: var(--h-sepia);
+  }
+
+  .breadcrumb-item a {
+    color: inherit;
+    text-decoration: underline;
+  }
+
+  .page-link,
+  .page-link:hover,
+  .page-item.disabled .page-link {
+    border: 0;
+    border-radius: 999px;
+    background: none;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--h-ink);
+  }
+
+  .page-link:hover {
+    color: var(--h-thread-ink);
+  }
+
+  .page-item.disabled .page-link {
+    color: var(--h-sepia-light);
+  }
+
+  .page-item.active .page-link {
+    border-radius: 999px;
+    background-color: var(--h-ink);
+    color: var(--h-bg);
+  }
+
+  .accordion {
+    --bs-accordion-bg: transparent;
+    --bs-accordion-border-radius: 0;
+    --bs-accordion-inner-border-radius: 0;
+    --bs-accordion-btn-padding-x: 0;
+    --bs-accordion-body-padding-x: 0;
+  }
+
+  .accordion-item {
+    border-width: 0 0 1px;
+    border-style: dashed;
+    border-color: var(--h-border);
+  }
+
+  .accordion-button,
+  .accordion-button:not(.collapsed) {
+    background: none;
+    box-shadow: none;
+  }
+
+  /* ——— Calendar ———
+     The month grid is ruled paper: an ink rule on top, a dashed rule over each week and no fills.
+     An event is a line of words on an edge in its colour, which tells the calendar's own events
+     (data-source="Calendar") in the thread from those other sections contribute in the accent. A
+     banner across days is a pale wash of that colour, edged where it starts. The list and the
+     agenda give each event the same edge. */
+
+  [data-source] {
+    --cal-tone: var(--thread);
+    padding-left: 8px;
+    border-left: 2px solid var(--cal-tone);
+  }
+
+  [data-source]:not([data-source="Calendar"]) {
+    --cal-tone: var(--h-gold);
+  }
+
+  [data-source] + [data-source] {
+    margin-top: 6px;
+  }
+
+  /* A time is plain figures, not a status. */
+  [data-source] > .badge:first-child {
+    padding: 0;
+    font-size: 0.82rem;
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
+    font-variant-numeric: tabular-nums;
+
+    &::before {
+      content: none;
+    }
+  }
+
+  .calendar-grid,
+  .calendar-grid > :not(caption),
+  .calendar-grid > :not(caption) > *,
+  .calendar-grid > :not(caption) > * > * {
+    border: 0;
+  }
+
+  .calendar-grid {
+    border-top: 1.5px solid var(--h-ink);
+  }
+
+  /* Against the text-center utility: the names stand over the dates, which start on the left. */
+  .calendar-grid > thead th {
+    padding: 10px 6px;
+    text-align: left !important;
+    text-transform: uppercase;
+  }
+
+  .calendar-grid .calendar-day-cell {
+    padding: 6px;
+    border-top: 1px dashed var(--h-border);
+    font-size: 0.8rem;
+  }
+
+  /* Against the bg-light utility on a day outside the month: its date pales instead. */
+  .calendar-day-cell.bg-light {
+    background-color: transparent !important;
+  }
+
+  .calendar-day-cell.text-muted > :first-child {
+    opacity: 0.45;
+  }
+
+  /* The date, in a box of its own so that today's circle moves nothing. */
+  .calendar-day-cell > :first-child {
+    display: inline-grid;
+    place-items: center;
+    min-width: 24px;
+    height: 24px;
+    padding: 0 4px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 700;
+  }
+
+  [data-today] {
+    background: var(--h-ink);
+    color: var(--h-bg);
+  }
+
+  .calendar-grid [data-source] {
+    margin-top: 3px;
+    padding: 1px 6px;
+    font-size: 0.74rem;
+    font-weight: 500;
+    line-height: 1.35;
+
+    a {
+      text-decoration: none;
+    }
+
+    a:hover {
+      text-decoration: underline;
+    }
+  }
+
+  /* The banner keeps its place in each day it covers, and bleeds to the cell edges so the days join. */
+  .calendar-grid .calendar-banner {
+    min-height: 1.35rem;
+    margin: 3px -6px 0;
+    border-left: 0;
+    border-radius: 0;
+    background: color-mix(in srgb, var(--cal-tone) 16%, transparent);
+    color: var(--h-ink);
+  }
+
+  .calendar-grid .calendar-banner-cap-left {
+    margin-left: 0;
+    border-left: 2px solid var(--cal-tone);
+  }
+
+  .calendar-grid .calendar-banner-cap-right {
+    margin-right: 0;
+  }
+
+  .calendar-grid .calendar-banner-spacer {
+    background: none;
+  }
+
+  .calendar-day-cell > a.text-muted {
+    display: inline-block;
+    margin-top: 4px;
+    font-size: 0.74rem;
+    font-weight: 600;
+  }
+
+  /* Phone: seven narrow columns. The words stay, smaller, cut short where they run out. */
+  @media (max-width: 576px) {
+    .calendar-grid > thead th {
+      padding: 8px 2px;
+      font-size: 0.62rem;
+      letter-spacing: 0.06em;
+    }
+
+    .calendar-grid .calendar-day-cell {
+      padding: 4px 2px;
+    }
+
+    .calendar-day-cell > :first-child {
+      min-width: 22px;
+      height: 22px;
+      font-size: 0.74rem;
+    }
+
+    .calendar-grid [data-source] {
+      padding: 0 3px;
+      font-size: 0.66rem;
+    }
+
+    /* A start time would fill the narrow line before the title shows. The event's page has it. */
+    .calendar-grid [data-source] > .text-muted:first-child {
+      display: none;
+    }
+
+    .calendar-grid .calendar-banner {
+      margin-left: -2px;
+      margin-right: -2px;
+    }
+
+    .calendar-grid .calendar-banner-cap-left {
+      margin-left: 0;
+    }
+
+    .calendar-grid .calendar-banner-cap-right {
+      margin-right: 0;
+    }
+
+    .calendar-day-cell > a.text-muted {
+      font-size: 0.66rem;
+    }
+  }
+
+  /* ——— City map ———
+     The map and its data colours stay as they are. Its panels are floating blocks and their
+     buttons chips (both above), and a panel's label reads like the other small labels. */
+
+  .city-map-panel-label {
+    font-size: 0.7rem;
+    letter-spacing: 0.13em;
+  }
+
+  /* ——— Landing page ——— */
+
+  .display-4,
+  .home-hero .display-4 {
+    font-weight: 340;
+    letter-spacing: -0.028em;
+    line-height: 1.02;
+  }
+
+  .home-hero .display-4 {
+    font-size: 6rem;
+  }
+
+  .home-hero-subtitle {
+    font-size: 1.6rem;
+  }
+
+  .home-step-number {
+    width: auto;
+    height: auto;
+    background: none;
+    font-family: var(--h-font-display);
+    font-size: 1.5rem;
+    font-weight: 400;
+  }
+
+  @media (max-width: 820px) {
+    .home-hero .display-4 {
+      font-size: 3.6rem;
+    }
+  }
+
+  /* ——— Dashboard ——— */
+
+  /* The member's name in the welcome, in the thread's colour. */
+  h1 [data-member-name] {
+    font-style: italic;
+    color: var(--h-thread-ink);
+  }
+
+  /* The call to help is a block like the others, with its words in ink. */
+  .dashboard-callout,
+  .dashboard-callout-title,
+  .dashboard-callout-copy {
+    color: var(--h-ink);
+  }
+
+  .dashboard-callout-muted {
+    color: var(--h-sepia);
+  }
+
+  .dashboard-callout-accent {
+    color: var(--h-thread-ink);
+  }
+
+  .dashboard-callout-phase {
+    background: none;
+  }
+
+  .dashboard-action-title {
+    font-family: var(--h-font-display);
+    font-size: 1.55rem;
+    /* Against the fw-semibold utility on the tile. */
+    font-weight: 400 !important;
+    letter-spacing: -0.01em;
+    line-height: 1.15;
+  }
+
+  .dashboard-action-title::after {
+    content: ' →';
+    font-family: var(--h-font-body);
+    font-size: 1rem;
+    color: var(--h-thread);
+  }
+
+  .dashboard-action-description {
+    font-size: 0.95rem;
+    line-height: 1.35;
+  }
+
+  /* Against the text-center utility on some tiles: the words start under the knot. */
+  .dashboard-action-card .card-body {
+    text-align: left !important;
+  }
 }

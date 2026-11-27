@@ -96,7 +96,7 @@ public sealed class ActiveEventNameViewComponentTests
     }
 
     [HumansFact]
-    public async Task ASignedOutVisitor_GetsNothing_AndNoReadIsMade()
+    public async Task SignedOutVisitor_GetsNothingWithoutReading()
     {
         _settings.GetActiveEventSettings().Returns(Event("Kiez Burn 2027"));
 

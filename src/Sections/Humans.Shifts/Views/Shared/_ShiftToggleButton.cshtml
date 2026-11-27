@@ -13,6 +13,9 @@
     var title = earlyEntryLocked
         ? Localizer["Shifts_SignupDisabledTooltip_EarlyEntryClosed"].Value
         : null;
+    // The bow a palette script may tie beside the label (docs/features/global/deployment-palette.md). A control that
+    // cannot commit has none, and Razor renders a null data-* value as an empty one, which draws nothing.
+    var bow = Model.IsSignedUp ? (pending ? "pending" : "done") : disabled ? null : "open";
 }
 <button type="button"
         class="btn btn-sm js-day-toggle @stateClass"
@@ -21,7 +24,10 @@
         aria-pressed="@Model.IsSignedUp.ToString().ToLowerInvariant()"
         disabled="@(disabled ? "disabled" : null)"
         aria-disabled="@(disabled ? "true" : null)"
-        title="@title">
+        title="@title"
+        data-thread="@(bow is null ? null : "bow")"
+        data-thread-key="shift:@Model.ShiftId"
+        data-thread-state="@bow">
     @if (pending)
     {
         <i class="fa-solid fa-clock me-1" aria-hidden="true"></i>@Localizer["Shifts_Toggle_Pending"]

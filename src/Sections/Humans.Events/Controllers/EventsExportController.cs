@@ -2,7 +2,6 @@ using Humans.Events.Contracts;
 using Humans.Base.Extensions;
 using Humans.Camps.Contracts;
 using Humans.Events.Services;
-using Humans.Base.Authorization;
 using Humans.Base.Controllers;
 using Humans.Events.Filters;
 using Microsoft.AspNetCore.Authorization;
@@ -17,6 +16,7 @@ namespace Humans.Events.Controllers;
 [Authorize(Policy = EventsPolicies.Read)]
 [Route("Events/Export")]
 [ServiceFilter(typeof(EventsFeatureFilter))]
+[Humans.Base.Attributes.SectionPart(EventsParts.Submissions)]
 internal sealed class EventsExportController(
     IEventManagement guide,
     ICampService camps,

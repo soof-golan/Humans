@@ -97,7 +97,7 @@ public class TerminologyTests
     }
 
     [HumansFact]
-    public void ATermReplacesWholeWordsOnly()
+    public void Term_ReplacesWholeWordsOnly()
     {
         Replace("One volunteer, two volunteers.").Should().Be("One co-creator, two co-creators.");
         Replace("volunteering prevolunteer volunteer_id volunteer2").Should().Be("volunteering prevolunteer volunteer_id volunteer2");
@@ -105,7 +105,7 @@ public class TerminologyTests
     }
 
     [HumansFact]
-    public void AReplacementTakesTheCaseOfTheWordItReplaces()
+    public void Replacement_TakesTheReplacedWordsCase()
     {
         Replace("Volunteer volunteer VOLUNTEER").Should().Be("Co-creator co-creator CO-CREATOR");
         // A replacement the file capitalises stays capitalised.
@@ -113,14 +113,14 @@ public class TerminologyTests
     }
 
     [HumansFact]
-    public void TheLongestTermWins_AndAPhraseMatchesAcrossAnyWhitespace()
+    public void LongestTerm_Wins()
     {
         Replace("Become an Asociado. An  asociado votes. The asociado.")
             .Should().Be("Become a Verein member. A Verein member votes. The Verein member.");
     }
 
     [HumansFact]
-    public void PlaceholdersTagsUrlsEmailsAndPathsAreLeftAlone()
+    public void NonWordTokens_AreLeftAlone()
     {
         const string json = """{ "en": { "terms": { "volunteer": "co-creator", "0": "zero" } } }""";
 
@@ -132,7 +132,7 @@ public class TerminologyTests
     }
 
     [HumansFact]
-    public void AStringPassesTheTermsOnce()
+    public void String_PassesTheTermsOnce()
     {
         const string json = """{ "en": { "terms": { "volunteers": "pending", "pending": "waiting" } } }""";
 
@@ -141,7 +141,7 @@ public class TerminologyTests
     }
 
     [HumansFact]
-    public void ACultureMissingFromTheFileChangesNothing_AndARegionUsesItsLanguage()
+    public void MissingCulture_ChangesNothing()
     {
         var terminology = New(Sample);
 
@@ -155,7 +155,7 @@ public class TerminologyTests
     }
 
     [HumansFact]
-    public void AKeyOverrideWinsOverTermsAndIsScopedByItsResourceSet()
+    public void KeyOverride_WinsWithinItsResourceSet()
     {
         var localizer = Plain(New(Sample));
 
@@ -178,7 +178,7 @@ public class TerminologyTests
     }
 
     [HumansFact]
-    public void FormatArgumentsAreNeverRewritten()
+    public void FormatArguments_AreNeverRewritten()
     {
         var stock = Stock.Create(Set("CampsResource"));
         var withPlaceholder = stock.GetAllStrings(includeParentCultures: true)
@@ -189,7 +189,7 @@ public class TerminologyTests
     }
 
     [HumansFact]
-    public void TheWordsInEffectAreTheShippedFileWithTheEditsOnTop()
+    public void WordsInEffect_AreShippedFilePlusEdits()
     {
         var terminology = Kiezburn();
         var localizer = Plain(terminology);
@@ -209,7 +209,7 @@ public class TerminologyTests
     }
 
     [HumansFact]
-    public void AnEditIsLiveAtOnce_AndGoneAtOnce()
+    public void Edit_IsLiveAtOnce()
     {
         var terminology = new Terminology(TerminologyWords.Empty, Stock);
         var localizer = Plain(terminology);
@@ -226,7 +226,7 @@ public class TerminologyTests
     }
 
     [HumansFact]
-    public void StockTextAndTextFindAKeyInAnyResourceSet()
+    public void StockText_FindsAKeyInAnyResourceSet()
     {
         var terminology = Kiezburn();
 
@@ -280,7 +280,7 @@ public class TerminologyTests
     }
 
     [HumansFact]
-    public void AnUnknownOrUnsafeNameIsReportedAndChangesNothing()
+    public void UnknownOrUnsafeName_IsReported()
     {
         var unknown = Terminology.Load(Directory, "nosuchfestival");
         unknown.Words.IsEmpty.Should().BeTrue();
@@ -296,7 +296,7 @@ public class TerminologyTests
     [InlineData("""{ "en": { "term": { "volunteer": "co-creator" } } }""")]
     [InlineData("""{ "en": { "terms": { "volunteer": 3 } } }""")]
     [InlineData("""{ "klingon-xx-yy": { "terms": { "volunteer": "co-creator" } } }""")]
-    public void AMalformedFileIsReportedAndChangesNothing(string json)
+    public void MalformedFile_IsReported(string json)
     {
         var directory = System.IO.Directory.CreateTempSubdirectory("terminology-test").FullName;
         try
@@ -315,7 +315,7 @@ public class TerminologyTests
     }
 
     [HumansFact]
-    public void TheShippedKiezburnFileResolvesItsWordsInEnglishAndGerman()
+    public void ShippedKiezburnFile_ResolvesItsWords()
     {
         var terminology = Kiezburn();
         var shared = Plain(terminology);
@@ -349,7 +349,7 @@ public class TerminologyTests
     /// placeholders and does not target a text that carries markup (it would be ignored), and no word holds markup.
     /// </summary>
     [HumansFact]
-    public void EveryShippedFileKeepsTheRulesASavedEditMustKeep()
+    public void ShippedFiles_KeepTheSavedEditRules()
     {
         var problems = new List<string>();
 
@@ -394,7 +394,7 @@ public class TerminologyTests
     }
 
     [HumansFact]
-    public void ThePlainLocalizerReturnsAReplacementVerbatim_ForRazorToEncode()
+    public void PlainLocalizer_ReturnsAReplacementVerbatim()
     {
         var value = In("en", () => Plain(Attack(terms: """{ "volunteers": PAYLOAD }"""))["Admin_PendingVolunteers"].Value);
 
@@ -404,7 +404,7 @@ public class TerminologyTests
     }
 
     [HumansFact]
-    public void TheHtmlLocalizerEmitsAReplacementEncoded()
+    public void HtmlLocalizer_EmitsAReplacementEncoded()
     {
         var localizer = Html(Attack(terms: """{ "volunteers": PAYLOAD, "expires": PAYLOAD }"""));
 
@@ -418,7 +418,7 @@ public class TerminologyTests
     }
 
     [HumansFact]
-    public void ATextThatCarriesMarkupGetsItsReplacementsEncoded_WhicheverLocalizerReadsIt()
+    public void MarkupText_GetsItsReplacementsEncoded()
     {
         var terminology = Attack(terms: """{ "account": PAYLOAD }""");
 
@@ -435,7 +435,7 @@ public class TerminologyTests
     }
 
     [HumansFact]
-    public void AnOverrideOfATextThatCarriesMarkupIsNotApplied()
+    public void MarkupTextOverride_IsNotApplied()
     {
         var terminology = Attack(keys: """{ "Home_Step1": PAYLOAD }""");
         var stock = In("en", () => Stock.Create(typeof(SharedResource))["Home_Step1"].Value);
@@ -446,7 +446,7 @@ public class TerminologyTests
     }
 
     [HumansFact]
-    public void AnOverrideOfAPlainTextIsEncodedOnTheHtmlPath()
+    public void PlainTextOverride_IsEncodedOnHtmlPath()
     {
         var terminology = Attack(keys: """{ "Admin_PendingVolunteers": PAYLOAD }""");
 
@@ -456,7 +456,7 @@ public class TerminologyTests
     }
 
     [HumansFact]
-    public void AnHtmlEmailFragmentIsEncodedThoughItCarriesNoMarkup_AndASubjectStaysPlainText()
+    public void HtmlEmailFragment_IsEncodedWithoutMarkup()
     {
         var terminology = Attack(terms: """{ "Hi": PAYLOAD, "Legal": PAYLOAD }""");
 
@@ -468,7 +468,7 @@ public class TerminologyTests
     }
 
     [HumansFact]
-    public void BracesCannotBreakTheFormattingOfATextAWordLandsIn()
+    public void Braces_CannotBreakFormatting()
     {
         var terminology = New("""
             { "en": { "terms": { "expires": "ends {1} {" }, "keys": { "Dashboard_Welcome": "Hi {0} {", "Nav_Teams": "{0}" } } }

@@ -73,9 +73,12 @@ internal static class SectionCatalogBuilder
         var own = shipped.Assembly.GetTypes();
         var surface = contracts is null ? own : [.. own, .. contracts.GetTypes()];
 
+        var canBeSwitchedOff = shipped.Section is { IsActive: true, CanBeSwitchedOff: true };
+
         return new SectionInfo(shipped.Name, shipped.Section.IsActive)
         {
-            CanBeSwitchedOff = shipped.Section is { IsActive: true, CanBeSwitchedOff: true },
+            CanBeSwitchedOff = canBeSwitchedOff,
+            SwitchableParts = canBeSwitchedOff ? SwitchableParts(own) : [],
             FormerNames = shipped.Section.FormerNames,
             DependsOn = graph[shipped.Name],
             ConsumedWhileInactiveBy = unmetDependencies.GetValueOrDefault(shipped.Name) ?? [],
@@ -95,6 +98,18 @@ internal static class SectionCatalogBuilder
             Annotations = [.. annotations[shipped.Name].OrderBy(a => a.Facet, StringComparer.Ordinal)]
         };
     }
+
+    /// <summary>Every part a type or action in the assembly is put in, by its switch name.</summary>
+    private static IReadOnlyList<string> SwitchableParts(Type[] types) =>
+    [
+        .. types
+            .SelectMany(t => t.GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly)
+                .Select(m => SectionSwitchboard.SwitchNameOf(t, m))
+                .Prepend(SectionSwitchboard.SwitchNameOf(t)))
+            .Where(name => name.Contains(SectionSwitchboard.PartSeparator, StringComparison.Ordinal))
+            .Distinct(StringComparer.Ordinal)
+            .Order(StringComparer.Ordinal)
+    ];
 
     /// <summary>An interface carrying marker <typeparamref name="T"/> — the marker itself excluded.</summary>
     private static bool Marker<T>(Type t) => t.IsInterface && t != typeof(T) && typeof(T).IsAssignableFrom(t);

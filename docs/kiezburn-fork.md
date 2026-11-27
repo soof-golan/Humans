@@ -1,0 +1,38 @@
+# The Kiez Burn fork
+
+This fork runs Humans for Kiez Burn e.V. and merges `peterdrier/Humans` main in regularly. A customization belongs
+behind a seam, so an upstream edit to the same area merges without a conflict.
+
+## Merging upstream
+
+1. Branch off `kiezburn`, then `git merge --no-ff peterdrier/main` (a merge, never a rebase or a force-push).
+2. Resolve conflicts. When one comes from a fork edit to an upstream file, move the edit behind a seam (below)
+   instead of resolving it in place.
+3. Run `scripts/kiezburn/check-merge.sh`. It builds, runs every test project, and migrates an empty database
+   through every migration. Production has run each migration already, so only a fresh database shows a fork
+   migration that no longer applies after an upstream one.
+4. Open the PR to `kiezburn`.
+
+A fork migration is generated after merging upstream, never before, so it sorts after every upstream migration.
+
+## Where the customizations live
+
+| Customization | Seam |
+|---|---|
+| Sign-in through pretix | `PretixSignInExtensions.AddPretixSignIn`, chained after upstream's `AddSignInProviders` in `Program.cs`; the login page lists it like any provider |
+| No email sign-in links with pretix | `SignInLinksOffFilter`, registered by `AddPretixSignIn`; `IsSignInLinkEnabled` hides the form on `Login.cshtml` |
+| Settings: section switches, external links, terminology editor | `Humans.Settings/KiezBurn.cs` (services and contributions, discovered like any `ISectionContribution`), `SettingsLinksController`, `SettingsTerminologyController` |
+| Section switches | `ISectionSwitches`, `SectionSwitchFilter`, `SectionLinkTagHelper`, `SwitchedOffSectionJobs` |
+| Words (camps → Kieze, events → workshops) | `Branding:Terminology` with `Terminology/kiezburn.json`; views wrap hard-coded admin text in `Html.Terms` |
+| Look | `Branding:Palette` with `css/palettes/kiezburn.css`; section CSS reads `--h-*` tokens |
+| Our own copy of a stock page (the Tour) | `Branding:Views` with `Views/Branding/kiezburn/<Controller>/<View>.cshtml`, found before the section's view (`DeploymentViews`); the stock file is never edited |
+| Fly.io image | the `fly` target in the `Dockerfile` and `fly-entrypoint.sh` |
+
+Terminology words are refused on save if they hold `<` or `>`, so a view that passes a localized string to
+`Html.Raw` stays safe without a fork edit.
+
+## Worth sending upstream
+
+Each of these is generic, and once upstream it stops being a fork edit: pretix as a sign-in provider and the
+sign-in-link switch, section switches, terminology and palettes, and the `IStringLocalizer` exemption in
+`LocalizedFormatAnalyzer`.

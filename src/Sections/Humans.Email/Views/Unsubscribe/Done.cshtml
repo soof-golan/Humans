@@ -1,4 +1,3 @@
-@inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<EmailResource> HtmlLocalizer
 @{
     ViewData["Title"] = Localizer["Email_Unsubscribe_DoneTitle"].Value;
     var categoryName = Localizer["Email_CommPrefs_Name_Marketing"].Value;
@@ -6,7 +5,7 @@
 
 <page-header title="@(Localizer["Email_Unsubscribe_DoneTitle"].Value)" />
 
-<p>@Html.Raw(string.Format(HtmlLocalizer["Email_Unsubscribe_DoneMessage"].Value, Html.Encode(categoryName)))</p>
+<p>@Html.Raw(Localizer["Email_Unsubscribe_DoneMessage", Html.Encode(categoryName)])</p>
 
 <p>
     @Localizer["Email_Unsubscribe_DoneManage"]

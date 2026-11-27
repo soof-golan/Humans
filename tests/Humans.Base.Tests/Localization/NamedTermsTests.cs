@@ -12,7 +12,7 @@ public class NamedTermsTests
     private static readonly CultureInfo German = CultureInfo.GetCultureInfo("de");
 
     [HumansFact]
-    public void AToken_BecomesTheStockFormOfTheCulture_CapitalisedWhenItAsks()
+    public void Token_RendersCultureStockForm_CapitalisedOnRequest()
     {
         NamedTerms.Resolve("{term:guide-entry} / {term:guide-entry|other} / {Term:guide-entry} / {Term:guide-entry|other}", English)
             .Should().Be("event / events / Event / Events");
@@ -23,7 +23,7 @@ public class NamedTermsTests
     }
 
     [HumansFact]
-    public void ALanguageMayCarryAFormTheOthersDoNot_AndAnUnknownFormFallsBackToPluralOrSingular()
+    public void UnknownForm_FallsBackToPluralOrSingular()
     {
         // German ships "short" forms; English does not, and neither does a deployment that gives two forms.
         NamedTerms.Resolve("{term:guide-entry|short} / {term:guide-entry|short-other}", German).Should().Be("Event / Events");
@@ -49,7 +49,7 @@ public class NamedTermsTests
     [InlineData("{term:guide-entry|}", "event")]
     [InlineData("{term: guide-entry | other }", "events")]
     [InlineData("{0} {term:guide-entry} {1:N2}", "{0} event {1:N2}")]
-    public void AStrayOrUnknownToken_NeverThrows_AndNeverReachesStringFormatAsABraceGroup(string text, string expected)
+    public void StrayOrUnknownToken_NeverThrows(string text, string expected)
     {
         var resolved = NamedTerms.Resolve(text, English);
 
@@ -60,7 +60,7 @@ public class NamedTermsTests
     }
 
     [HumansFact]
-    public void ADeploymentsFormIsPlainText_EncodedOnRequest_AndCannotCarryABrace()
+    public void DeploymentForm_IsPlainTextEncodedOnRequest()
     {
         const string payload = "\"><img src=x onerror=alert(1)>";
         var forms = new Dictionary<string, string>(StringComparer.Ordinal) { ["one"] = payload, ["other"] = "work{0}shops}" };
@@ -87,7 +87,7 @@ public class NamedTermsTests
 
     [HumansTheory]
     [MemberData(nameof(SupportedCultures.All), MemberType = typeof(SupportedCultures))]
-    public void EveryTerm_HasASingularAndAPluralInEveryCulture(string culture)
+    public void EveryTerm_HasBothFormsInEveryCulture(string culture)
     {
         NamedTerms.Names.Should().Contain("guide-entry");
         var stock = NamedTerms.Stock(CultureInfo.GetCultureInfo(culture));

@@ -48,7 +48,7 @@ public class HomeControllerTests
 
     /// <summary>Every policy link on the site points at this page, so one redirect moves them all.</summary>
     [HumansFact]
-    public void Privacy_RedirectsToTheOrganisationsOwnPolicy_WhenOneIsSet()
+    public void Privacy_PolicySet_RedirectsToIt()
     {
         var link = Substitute.For<Humans.Settings.Contracts.IPrivacyPolicyLink>();
         var ctrl = BuildSut(new ClaimsPrincipal(new ClaimsIdentity()));

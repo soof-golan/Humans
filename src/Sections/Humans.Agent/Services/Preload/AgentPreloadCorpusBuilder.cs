@@ -1,8 +1,6 @@
 using System.Text;
 using Humans.Base.Interfaces;
 using Microsoft.Extensions.Caching.Memory;
-using Humans.Agent.Contracts;
-using Humans.Agent.Domain;
 
 namespace Humans.Agent.Services.Preload;
 
@@ -18,36 +16,28 @@ internal sealed class AgentPreloadCorpusBuilder(
     ITerminology? terminology = null,
     ISectionSwitches? switches = null) : IAgentPreloadCorpusBuilder
 {
-    // The index leaves out sections switched off for the event, so the helper does not explain pages that answer 404.
-    // Keyed on the switched-off set, so switching a section on or off builds a fresh corpus.
-    private async Task<IReadOnlySet<string>> SwitchedOffAsync(CancellationToken cancellationToken) =>
-        switches is null
-            ? new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-            : await switches.GetSwitchedOffAsync(cancellationToken);
-
-    private static string CacheKey(AgentPreloadConfig config, IReadOnlySet<string> switchedOff) =>
-        $"agent:preload:{config}:{string.Join(",", switchedOff.Order(StringComparer.OrdinalIgnoreCase))}";
-
-    private static readonly IReadOnlyList<string> Tier1Sections =
-        ["Onboarding", "Teams", "Consent", "Governance", "Shifts", "Tickets", "Users", "Auth"];
-
-    // Keep in step with AgentSectionKeys.All — a section the reader can serve but
-    // that never appears in this index is one the agent has no reason to ask for.
-    private static readonly IReadOnlyList<string> Tier2Sections =
-        ["Onboarding", "Teams", "Consent", "Governance", "Shifts", "Tickets", "Users", "Auth",
-         "Budget", "Camps", "CityPlanning", "Campaigns", "Google",
-         "Events", "Guide", "Store", "Scanner", "Gate", "Calendar", "Cantina", "Containers", "Issues"];
-
     private static readonly MemoryCacheEntryOptions HoldForever =
         new() { Priority = CacheItemPriority.NeverRemove };
 
     private readonly Lock _cacheGate = new();
     private long _cacheGeneration;
 
-    public async Task<string> BuildAsync(AgentPreloadConfig config, CancellationToken cancellationToken = default)
+    // The index leaves out sections switched off for the event, so the helper does not explain pages that answer 404.
+    // Keyed on the switched-off set, so switching a section on or off builds a fresh corpus.
+    private static string CacheKey(IReadOnlySet<string> switchedOff) =>
+        switchedOff.Count == 0
+            ? "agent:preload"
+            : $"agent:preload:{string.Join(",", switchedOff.Order(StringComparer.OrdinalIgnoreCase))}";
+
+    private async Task<IReadOnlySet<string>> SwitchedOffAsync(CancellationToken cancellationToken) =>
+        switches is null
+            ? new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            : await switches.GetSwitchedOffAsync(cancellationToken);
+
+    public async Task<string> BuildAsync(CancellationToken cancellationToken = default)
     {
         var switchedOff = await SwitchedOffAsync(cancellationToken);
-        var cacheKey = CacheKey(config, switchedOff);
+        var cacheKey = CacheKey(switchedOff);
         long generation;
         lock (_cacheGate)
         {
@@ -56,7 +46,7 @@ internal sealed class AgentPreloadCorpusBuilder(
             generation = _cacheGeneration;
         }
 
-        var (result, isComplete) = await BuildCorpusAsync(config, switchedOff, cancellationToken);
+        var (result, isComplete) = await BuildCorpusAsync(switchedOff, cancellationToken);
         lock (_cacheGate)
         {
             if (isComplete && generation == _cacheGeneration)
@@ -67,41 +57,32 @@ internal sealed class AgentPreloadCorpusBuilder(
 
     public async Task<bool> ReloadAllAsync(CancellationToken cancellationToken = default)
     {
-        // Refresh the KB source first so the rebuilt index reflects the latest repo state,
-        // then rebuild + atomically overwrite every tier's cached corpus (reload + swap).
+        // Refresh the Community FAQ first so the rebuilt index reflects the latest repo state.
         if (!await community.ReloadAsync(cancellationToken)) return false;
         var switchedOff = await SwitchedOffAsync(cancellationToken);
-        var corpora = new Dictionary<AgentPreloadConfig, string>();
-        foreach (var config in Enum.GetValues<AgentPreloadConfig>())
-        {
-            var (fresh, isComplete) = await BuildCorpusAsync(config, switchedOff, cancellationToken);
-            if (!isComplete) return false;
-            corpora.Add(config, fresh);
-        }
+        var (fresh, isComplete) = await BuildCorpusAsync(switchedOff, cancellationToken);
+        if (!isComplete) return false;
         lock (_cacheGate)
         {
             _cacheGeneration++;
-            foreach (var (config, fresh) in corpora)
-                cache.Set(CacheKey(config, switchedOff), fresh, HoldForever);
+            cache.Set(CacheKey(switchedOff), fresh, HoldForever);
         }
         return true;
     }
 
     private async Task<(string Body, bool IsComplete)> BuildCorpusAsync(
-        AgentPreloadConfig config, IReadOnlySet<string> switchedOff, CancellationToken cancellationToken)
+        IReadOnlySet<string> switchedOff, CancellationToken cancellationToken)
     {
-        var sections1 = (config == AgentPreloadConfig.Tier1 ? Tier1Sections : Tier2Sections)
-            .Where(key => !switchedOff.Contains(key));
         var isComplete = true;
         var sb = new StringBuilder();
         const string heading = "# Nobodies Collective — System Knowledge";
         sb.AppendLine(terminology?.Apply(heading) ?? heading);
         sb.AppendLine();
-        sb.AppendLine("Below is the section index for the Humans system: each entry has a section key and a one-line summary. The full invariants doc for any section is fetched on demand via the `fetch_section_guide` tool — do NOT answer substantive questions from this index alone.");
+        sb.AppendLine("Below is the section index for the Humans system: each entry has a section key and a one-line summary. The full section doc for any section is fetched on demand via the `fetch_section_doc` tool — do NOT answer substantive questions from this index alone.");
         sb.AppendLine();
         sb.AppendLine("## Section Index");
         sb.AppendLine();
-        foreach (var key in sections1)
+        foreach (var key in sections.KnownSections.Where(key => !switchedOff.Contains(key)))
         {
             var body = await sections.ReadAsync(key, cancellationToken);
             if (body is null)
