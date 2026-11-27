@@ -22,7 +22,6 @@ namespace Humans.Events.Controllers;
 [Authorize(Policy = EventsPolicies.Manage)]
 [Route("Events/Import")]
 [ServiceFilter(typeof(EventsFeatureFilter))]
-[Humans.Base.Attributes.SectionPart(EventsParts.Submissions)]
 internal sealed class EventsImportController(
     IEventManagement guide,
     ICampService camps,
