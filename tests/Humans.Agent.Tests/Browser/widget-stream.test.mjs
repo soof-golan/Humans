@@ -27,9 +27,12 @@ class Element {
     querySelector() { return { value: 'csrf' }; }
 }
 
-async function submit(chunks) {
+async function submit(chunks, status = 200) {
     const elements = Object.fromEntries(['agentPanel', 'agentPanelClose', 'agentMessages', 'agentComposer', 'agentInput', 'agentSend'].map(id => [id, new Element()]));
-    elements.agentPanel.dataset = { networkErrorText: 'Network error.', turnErrorText: 'Turn failed.', handoffDraftedText: 'Issue drafted.' };
+    elements.agentPanel.dataset = {
+        networkErrorText: 'Network error.', turnErrorText: 'Turn failed.', handoffDraftedText: 'Issue drafted.',
+        httpErrorText: 'Error: {0}', rateLimitedText: 'Daily limit reached.', disabledText: 'Assistant is off.'
+    };
     elements.agentInput.value = 'Question';
     let index = 0;
     const reader = { async read() {
@@ -39,7 +42,7 @@ async function submit(chunks) {
     } };
     vm.runInNewContext(source, installHumans({
         document: { getElementById: id => elements[id] ?? null, createElement: () => new Element() },
-        fetch: async () => ({ ok: true, body: { getReader: () => reader } }),
+        fetch: async () => ({ ok: status === 200, status, body: { getReader: () => reader } }),
         TextDecoder
     }));
     await elements.agentComposer.handlers.submit({ preventDefault() {} });
@@ -69,6 +72,15 @@ test('the server error finalizer retains the partial answer', async () => {
 });
 test('a transport failure before the first answer shows the network error', async () => {
     assert.equal((await submit([new Error('disconnect')])).textContent, 'Network error.');
+});
+test('a refused quota preflight shows the rate-limit reply', async () => {
+    assert.equal((await submit([], 429)).textContent, 'Daily limit reached.');
+});
+test('a disabled-assistant preflight shows the disabled reply', async () => {
+    assert.equal((await submit([], 503)).textContent, 'Assistant is off.');
+});
+test('any other refused request shows its status code', async () => {
+    assert.equal((await submit([], 500)).textContent, 'Error: 500');
 });
 test('a completed stream retains the answer without an error note', async () => {
     assert.equal((await submit([text, final()])).textContent, 'Partial answer');
