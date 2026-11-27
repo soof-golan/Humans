@@ -9,6 +9,7 @@ using Humans.Google.Contracts;
 namespace Humans.Monitor.Controllers;
 
 [Route("Monitor")]
+[Humans.Base.Attributes.SwitchedOffWith(typeof(IGoogleService))]
 internal sealed class MonitorController(
     IUserService userService,
     ILogger<MonitorController> logger) : HumansControllerBase(userService)

@@ -23,7 +23,7 @@
 
 @if (Model.TeamResources.Any() || Model.ParentDepartmentResources.Any())
 {
-    <div class="card mb-4 @(Model.IsSensitive ? "border-danger" : "")">
+    <div class="card mb-4 @(Model.IsSensitive ? "border-danger" : "")" hide-with-section="@typeof(Humans.Google.Contracts.IGoogleService)">
         <div class="card-header @(Model.IsSensitive ? "bg-danger" : "bg-light") d-flex align-items-center" @(Model.IsSensitive ? "style=\"color: var(--h-parchment);\"" : "")>
             <i class="fa-solid @(Model.IsSensitive ? "fa-shield-halved" : "fa-cloud") me-2"></i>
             <strong>@(Model.IsSensitive ? "Resource Access — Sensitive Team!" : "Resource Access")</strong>
@@ -236,7 +236,8 @@
             var membersBuilder = TableModel.For(Model.Members)
                 .Template(SharedLocalizer["Teams_Member"], memberCell)
                 .Template(SharedLocalizer["MyTeams_Role"], roleCell, sortBy: m => m.IsCoordinator ? 0 : 1);
-            if (Model.CanProvisionEmails)
+            if (Model.CanProvisionEmails
+                && Humans.Base.Interfaces.SectionSwitchboard.IsSwitchedOn(Context, typeof(Humans.Google.Contracts.IGoogleService)))
             {
                 membersBuilder.Template("@nobodies.team", emailCell, sortBy: m => m.NobodiesTeamEmail);
             }

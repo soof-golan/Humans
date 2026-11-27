@@ -51,14 +51,14 @@
         <div class="col-lg-4">
             @if (Model.Links is { } links)
             {
-                <div class="card mb-4">
+                <div class="card mb-4" hide-with-section="@typeof(IGoogleService)">
                     <div class="card-header fw-semibold">@Localizer["Governance_GroupAndFiles"]</div>
                     <partial name="_BodyLinks" model="links" />
                 </div>
             }
             @if (Model.Manage is { } manage)
             {
-                <div class="card mb-4">
+                <div class="card mb-4" hide-with-section="@typeof(IGoogleService)">
                     <div class="card-header fw-semibold">@Localizer["Governance_Manage_Title"]</div>
                     <div class="card-body">
                         <form asp-action="SetGroup" asp-route-body="@Model.Body" method="post">

@@ -169,7 +169,7 @@
 
 @if (Model.CanAdminister && w.Status is not (WorkgroupStatus.Refused or WorkgroupStatus.Withdrawn))
 {
-    <details class="card mb-3">
+    <details class="card mb-3" hide-with-links>
         <summary class="card-header">Email group (Board/Admin)</summary>
         <div class="card-body">
             <form method="post" asp-controller="WorkgroupsAdmin" asp-action="GoogleGroup" asp-route-id="@w.Id" asp-route-slug="@w.Slug">

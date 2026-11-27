@@ -197,6 +197,7 @@ internal sealed class TeamAdminController(
 
     [HttpPost("Members/{userId}/ProvisionEmail")]
     [ValidateAntiForgeryToken]
+    [Humans.Base.Attributes.SwitchedOffWith(typeof(IGoogleService))]
     public async Task<IActionResult> ProvisionEmail(string slug, Guid userId, string emailPrefix)
     {
         var (teamError, user, team) = await ResolveTeamManagementAsync(slug, HttpContext.RequestAborted);

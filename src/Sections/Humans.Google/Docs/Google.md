@@ -132,6 +132,8 @@ Google integration management is consolidated in `GoogleController` (`[Route("Go
 
 ## Invariants
 
+- Switched off for the event, this section's pages answer 404, its view components render nothing wherever a view places them, and the Google features other sections host (Teams, Governance, Workgroups, Users, Monitor) go with it through `[SwitchedOffWith]` and `hide-with-section` ([section activation](../../../../docs/features/global/section-activation.md#per-event-switches)). Its services, outbox writes and jobs keep running, against stub clients when no service-account key is configured.
+
 - Workspace identity's final fallback directly selects the minimum verified address using ordinal comparison ignoring case; designated, domain and primary-address preferences still precede it.
 
 - Team-resource authorization resolves non-privileged viewers before checking their
