@@ -90,7 +90,10 @@
                 { conversationId: currentConversationId, message: message },
                 { headers: { 'Accept': 'text/event-stream' } });
             if (!resp.ok) {
-                bubble.textContent = panel.dataset.httpErrorText.replace('{0}', resp.status);
+                // The quota and enabled gates refuse before streaming: say what the in-stream finalizers would.
+                bubble.textContent = resp.status === 429 ? panel.dataset.rateLimitedText
+                    : resp.status === 503 ? panel.dataset.disabledText
+                    : panel.dataset.httpErrorText.replace('{0}', resp.status);
                 return;
             }
             const reader = resp.body.getReader();

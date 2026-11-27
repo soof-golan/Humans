@@ -141,6 +141,6 @@
   <data name="Agent_HttpError" xml:space="preserve"><value>Fout: {0}</value></data>
   <data name="Agent_NetworkError" xml:space="preserve"><value>Netwerkfout.</value></data>
   <data name="Agent_DisabledReply" xml:space="preserve"><value>(De assistent is momenteel uitgeschakeld.)</value></data>
-  <data name="Agent_RateLimitedReply" xml:space="preserve"><value>(Daglimiet bereikt — probeer het morgen opnieuw.)</value></data>
+  <data name="Agent_RateLimitedReply" xml:space="preserve"><value>(Berichtenlimiet bereikt — probeer het later opnieuw.)</value></data>
   <data name="Agent_TurnErrorReply" xml:space="preserve"><value>(Er ging iets mis bij het beantwoorden. Probeer het opnieuw.)</value></data>
 </root>
