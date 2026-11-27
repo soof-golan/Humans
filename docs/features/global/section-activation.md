@@ -8,6 +8,7 @@
   src/Humans.Web/Filters/SectionSwitchFilter.cs
   src/Humans.Base/Hosting/SectionRoutes.cs
   src/Humans.Base/TagHelpers/SectionLinkTagHelper.cs
+  src/Humans.Base/Attributes/SectionPartAttribute.cs
 -->
 <!-- freshness:flag-on-change
   What startup validates and which sections Shell itself pins — review whenever activation, discovery, or a Shell-to-section reference changes. Describe the pinned set qualitatively; never write its count (memory/process/no-derived-aggregates-in-docs.md).
@@ -157,6 +158,20 @@ switched off (its review queue, legal documents and signing pages go), but its
 attribute. Switching Consent off while legal documents still require signing leaves
 new members unable to sign them, so they are never admitted: an organisation does
 that only when it requires none.
+
+**Switching off part of a section.** A switch can also take off one part of a section.
+`[SectionPart("Submissions")]` (Base) on a controller,
+an action or a view component puts it in the part `<Section>/<Part>`; the event form lists each part under
+its section, and the save accepts it. Off, the part behaves like a switched-off section — its actions 404,
+links into it drop — while the rest of the section keeps answering. Switching the whole section off takes its
+parts with it. Kiez Burn uses this to show the Events programme without submissions
+(`Events/Submissions`, [Events invariants](../../../src/Sections/Humans.Events/Docs/Events.md#programme-and-the-eventssubmissions-part-kiez-burn-fork)).
+
+Contributions are records, not types, so the part reaches them by target: member nav children and admin nav
+items are dropped when their controller and action are in a switched-off part (`SectionRoutes.IsSwitchedOff`;
+dividers left with nothing between them go too), and a settings tab when its component is in one. A link with
+`asp-controller` into a controller split across parts falls back to its generated URL. A nav entry with a raw
+`href`, and a section's other contributions (cards, chrome, search), stay with the section.
 
 **What it does not cover.**
 

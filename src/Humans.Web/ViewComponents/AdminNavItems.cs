@@ -1,4 +1,5 @@
 using Humans.Base.Extensions;
+using Humans.Base.Hosting;
 using Humans.Base.Interfaces;
 using Humans.Base.ViewComponents;
 using Microsoft.AspNetCore.Authorization;
@@ -68,6 +69,9 @@ internal static class AdminNavItems
         foreach (var item in group.Items)
         {
             if (item.EnvironmentGate is not null && !item.EnvironmentGate(environment))
+                continue;
+
+            if (SectionRoutes.IsSwitchedOff(context, item.Controller, item.Action))
                 continue;
 
             if (item.Policy is not null)

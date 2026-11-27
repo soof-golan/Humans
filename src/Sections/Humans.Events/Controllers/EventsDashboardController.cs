@@ -18,6 +18,7 @@ namespace Humans.Events.Controllers;
 [Authorize(Policy = EventsPolicies.Read)]
 [Route("Events/Dashboard")]
 [ServiceFilter(typeof(EventsFeatureFilter))]
+[Humans.Base.Attributes.SectionPart(EventsParts.Submissions)]
 internal sealed class EventsDashboardController(IEventManagement guide, ICampService camps, IUserService userService)
     : HumansControllerBase(userService)
 {

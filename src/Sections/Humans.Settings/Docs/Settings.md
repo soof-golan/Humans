@@ -139,7 +139,8 @@ named by `SectionMigrationsHistory.TableFor`.
   always passes.
 - **Only a switchable section can be switched off.** A save naming a section
   that is unknown, deactivated, or declares `ISection.CanBeSwitchedOff` false
-  (Settings itself among them, so the form that undoes a switch stays reachable)
+  (Settings itself among them, so the form that undoes a switch stays reachable),
+  or a `<Section>/<Part>` the catalog does not list for a switchable section,
   is refused before any write (`ServiceTests`). The list applies only while its
   event is the active one; `SectionSwitches` caches the active event's list and
   every event-settings write flushes it.

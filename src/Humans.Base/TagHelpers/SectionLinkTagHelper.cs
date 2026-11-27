@@ -52,12 +52,12 @@ public sealed class SectionLinkTagHelper : TagHelper
         if (ViewContext.HttpContext.RequestServices.GetService(typeof(SectionRoutes)) is not SectionRoutes routes)
             return;
 
-        var section = string.IsNullOrEmpty(Controller)
-            ? routes.SectionOfUrl(Target(output), ViewContext.HttpContext.Request.PathBase)
-            : routes.SectionOfController(Controller);
+        // A controller split into section parts names no one switch, so its link falls back to the URL it generated.
+        var section = (string.IsNullOrEmpty(Controller) ? null : routes.SectionOfController(Controller))
+                      ?? routes.SectionOfUrl(Target(output), ViewContext.HttpContext.Request.PathBase);
         var links = context.Items.TryGetValue(typeof(LinkTally), out var tally) ? (LinkTally)tally : null;
 
-        var off = section is not null && switchedOff.Contains(section);
+        var off = switchedOff.IsSwitchedOff(section);
 
         if (off && keepText)
             output.TagName = null;

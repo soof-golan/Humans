@@ -682,16 +682,22 @@ public sealed class ServiceTests
     public async Task SaveEventSettingsAsync_RefusesUnswitchableSection()
     {
         _sectionCatalog.Sections.Returns([
-            new Humans.Base.Interfaces.SectionInfo("Cantina", IsActive: true) { CanBeSwitchedOff = true },
+            new Humans.Base.Interfaces.SectionInfo("Cantina", IsActive: true)
+            {
+                CanBeSwitchedOff = true, SwitchableParts = ["Cantina/Bar"],
+            },
             new Humans.Base.Interfaces.SectionInfo("Settings", IsActive: true),
         ]);
 
         var result = await BuildSut().SaveEventSettingsAsync(
-            MakeDto(Guid.NewGuid(), EventSettingsStatus.Inactive) with { SwitchedOffSections = ["Cantina", "Settings", "Typo"] },
+            MakeDto(Guid.NewGuid(), EventSettingsStatus.Inactive) with
+            {
+                SwitchedOffSections = ["Cantina", "Cantina/Bar", "Settings", "Typo", "Cantina/Typo"],
+            },
             Actor, TestContext.Current.CancellationToken);
 
         result.Succeeded.Should().BeFalse();
-        result.ErrorMessage.Should().Be("These sections cannot be switched off: Settings, Typo.");
+        result.ErrorMessage.Should().Be("These sections cannot be switched off: Settings, Typo, Cantina/Typo.");
         await _repository.DidNotReceive().UpsertEventSettingsAsync(
             Arg.Any<EventSettings>(), Arg.Any<Instant>(), Arg.Any<CancellationToken>());
     }

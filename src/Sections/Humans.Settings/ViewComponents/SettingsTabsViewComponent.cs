@@ -1,3 +1,4 @@
+using Humans.Base.Interfaces;
 using Humans.Settings.Contracts;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -13,6 +14,9 @@ public sealed class SettingsTabsViewComponent(
     {
         var tabs = await SettingsTabComposition.ComposeAsync(
             Humans.Base.Interfaces.SectionSwitchboard.SwitchedOn(contributors, HttpContext), authorization, HttpContext.User);
-        return View(tabs);
+
+        // A tab whose component sits in a switched-off section part goes with that part.
+        var switchedOff = HttpContext.SwitchedOffSections();
+        return View(tabs.Where(tab => !switchedOff.IsSwitchedOff(SectionSwitchboard.SwitchNameOf(tab.Component))).ToList());
     }
 }

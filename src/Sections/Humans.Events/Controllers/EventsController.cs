@@ -31,6 +31,7 @@ internal sealed class EventsController(
     private readonly EventGuidePageBuilder _guidePageBuilder = new(guide, camps);
 
     [HttpGet("MySubmissions")]
+    [Humans.Base.Attributes.SectionPart(EventsParts.Submissions)]
     public async Task<IActionResult> MySubmissions()
     {
         var ct = HttpContext.RequestAborted;
@@ -113,6 +114,7 @@ internal sealed class EventsController(
     }
 
     [HttpGet("Submit")]
+    [Humans.Base.Attributes.SectionPart(EventsParts.Submissions)]
     public async Task<IActionResult> Submit()
     {
         var ct = HttpContext.RequestAborted;
@@ -130,6 +132,7 @@ internal sealed class EventsController(
     }
 
     [HttpPost("Submit")]
+    [Humans.Base.Attributes.SectionPart(EventsParts.Submissions)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(IndividualEventFormViewModel model)
     {
@@ -202,6 +205,7 @@ internal sealed class EventsController(
     }
 
     [HttpGet("Submit/{eventId:guid}/Edit")]
+    [Humans.Base.Attributes.SectionPart(EventsParts.Submissions)]
     public async Task<IActionResult> Edit(Guid eventId)
     {
         var ct = HttpContext.RequestAborted;
@@ -234,6 +238,7 @@ internal sealed class EventsController(
     }
 
     [HttpPost("Submit/{eventId:guid}/Edit")]
+    [Humans.Base.Attributes.SectionPart(EventsParts.Submissions)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Update(Guid eventId, IndividualEventFormViewModel model)
     {
@@ -290,6 +295,7 @@ internal sealed class EventsController(
     }
 
     [HttpPost("Submit/{eventId:guid}/Withdraw")]
+    [Humans.Base.Attributes.SectionPart(EventsParts.Submissions)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Withdraw(Guid eventId)
     {
@@ -414,6 +420,7 @@ internal sealed class EventsController(
     }
 
     [HttpGet("Barrio/{slug}/Submit")]
+    [Humans.Base.Attributes.SectionPart(EventsParts.Submissions)]
     public async Task<IActionResult> BarrioSubmit(string slug)
     {
         var ct = HttpContext.RequestAborted;
@@ -434,6 +441,7 @@ internal sealed class EventsController(
     }
 
     [HttpPost("Barrio/{slug}/Submit")]
+    [Humans.Base.Attributes.SectionPart(EventsParts.Submissions)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> BarrioCreate(string slug, CampEventFormViewModel model)
     {
@@ -506,6 +514,7 @@ internal sealed class EventsController(
     }
 
     [HttpGet("Barrio/{slug}/{eventId:guid}/Edit")]
+    [Humans.Base.Attributes.SectionPart(EventsParts.Submissions)]
     public async Task<IActionResult> BarrioEdit(string slug, Guid eventId)
     {
         var ct = HttpContext.RequestAborted;
@@ -537,6 +546,7 @@ internal sealed class EventsController(
     }
 
     [HttpPost("Barrio/{slug}/{eventId:guid}/Edit")]
+    [Humans.Base.Attributes.SectionPart(EventsParts.Submissions)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> BarrioUpdate(string slug, Guid eventId, CampEventFormViewModel model)
     {
@@ -595,6 +605,7 @@ internal sealed class EventsController(
     }
 
     [HttpPost("Barrio/{slug}/{eventId:guid}/Withdraw")]
+    [Humans.Base.Attributes.SectionPart(EventsParts.Submissions)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> BarrioWithdraw(string slug, Guid eventId)
     {
@@ -619,6 +630,7 @@ internal sealed class EventsController(
     }
 
     [HttpGet("Barrio/{slug}/BulkUpload/Template")]
+    [Humans.Base.Attributes.SectionPart(EventsParts.Submissions)]
     public async Task<IActionResult> BulkUploadTemplate(string slug)
     {
         var ct = HttpContext.RequestAborted;
@@ -632,6 +644,7 @@ internal sealed class EventsController(
     }
 
     [HttpPost("Barrio/{slug}/BulkUpload")]
+    [Humans.Base.Attributes.SectionPart(EventsParts.Submissions)]
     [ValidateAntiForgeryToken]
     [RequestSizeLimit(1 * 1024 * 1024)]
     public async Task<IActionResult> BulkUploadImport(string slug, IFormFile? file)
