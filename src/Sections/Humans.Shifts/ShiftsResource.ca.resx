@@ -144,7 +144,10 @@
     <value>Selecciona etiquetes que coincideixin amb el treball que t'agrada. Els torns coincidents es ressaltaran amb una estrella.</value>
   </data>
   <data name="Shifts_SavePreferences" xml:space="preserve">
-    <value>Desar preferències</value>
+    <value>Desar com a les meves preferències</value>
+  </data>
+  <data name="Shifts_ShowMyPreferences" xml:space="preserve">
+    <value>Mostra les meves preferències</value>
   </data>
   <data name="Shifts_HeroTitle" xml:space="preserve">
     <value>Troba el teu torn perfecte</value>

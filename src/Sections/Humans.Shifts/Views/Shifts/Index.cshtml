@@ -29,6 +29,57 @@
     var urgencySortRoute = new Dictionary<string, string?>(sortBaseRoute) { ["sort"] = "urgency" };
     var deptSortRoute = new Dictionary<string, string?>(sortBaseRoute) { ["sort"] = "department" };
 
+    // One control picks the dates: all days, a whole phase, or a single day. Its options are links that keep the
+    // department, sort and tag filters.
+    string DayControlUrl(string? key, string? value)
+    {
+        var route = new Dictionary<string, string?>();
+        if (Model.FilterDepartmentId.HasValue)
+            route["departmentId"] = Model.FilterDepartmentId.Value.ToString();
+        if (!string.IsNullOrEmpty(Model.Sort))
+            route["sort"] = Model.Sort;
+        for (var i = 0; i < Model.FilterTagIds.Count; i++)
+            route[$"tags[{i}]"] = Model.FilterTagIds[i].ToString();
+        if (key is not null)
+            route[key] = value;
+        return Url.Action("Index", route)!;
+    }
+
+    string TagFilterUrl(IReadOnlyList<Guid> tagIds)
+    {
+        var route = new Dictionary<string, string?>();
+        if (Model.FilterDepartmentId.HasValue)
+            route["departmentId"] = Model.FilterDepartmentId.Value.ToString();
+        if (!string.IsNullOrEmpty(Model.Sort))
+            route["sort"] = Model.Sort;
+        if (hasDayFilter)
+            route["day"] = Model.FilterDay;
+        for (var i = 0; i < tagIds.Count; i++)
+            route[$"tags[{i}]"] = tagIds[i].ToString();
+        for (var i = 0; i < activePeriods.Count; i++)
+            route[$"periods[{i}]"] = activePeriods[i];
+        return Url.Action("Index", route)!;
+    }
+
+    var phaseGroups = new[]
+        {
+            (Period: ShiftPeriod.Build, Name: SharedLocalizer["Shifts_SetUp"].Value, From: buildFrom, To: buildTo),
+            (Period: ShiftPeriod.Event, Name: SharedLocalizer["Shifts_Event"].Value, From: eventFrom, To: eventTo),
+            (Period: ShiftPeriod.Strike, Name: SharedLocalizer["Shifts_Strike"].Value, From: strikeFrom, To: strikeTo),
+        }
+        .Select(p => (p.Period, p.Name, p.From, p.To, Days: Model.DayOptions.Where(o => o.Period == p.Period).ToList()))
+        .Where(p => p.Days.Count > 0)
+        .ToList();
+    var singlePhase = !hasDayFilter && activePeriods.Count == 1 ? activePeriods[0] : null;
+
+    // On a phone the secondary filters sit behind a toggle; it starts open while one of them is applied.
+    var moreFiltersOpen = Model.FilterDepartmentId.HasValue || Model.FilterTagIds.Count > 0;
+
+    var knownTagIds = Model.AllTags.Select(t => t.Id).ToHashSet();
+    var tagsToSave = Model.FilterTagIds.Where(knownTagIds.Contains).ToList();
+    var canSaveTagsAsPreferences = tagsToSave.Count > 0 && !Model.UserPreferredTagIds.SetEquals(tagsToSave);
+    var canShowPreferredTags = Model.FilterTagIds.Count == 0 && Model.UserPreferredTagIds.Count > 0;
+
     // "<phase> <weekday day month>", e.g. "Pre-event Fri Jun 26".
     string DayOptionLabel(DayFilterOption opt)
     {
@@ -91,14 +142,14 @@
 
     <partial name="_PageBanners" model="Model.UserId" />
 
-    <div class="shifts-hero-banner mb-4">
+    <div class="shifts-hero-banner mb-3 mb-md-4">
         <div class="d-flex align-items-center gap-3">
-            <div class="shifts-hero-icon">
+            <div class="shifts-hero-icon d-none d-md-block">
                 <i class="fa-solid fa-handshake-angle fa-2x"></i>
             </div>
             <div>
                 <strong>@Localizer["Shifts_HeroTitle"]</strong>
-                <p class="mb-0 small text-muted">@Localizer["Shifts_HeroSubtitle"]</p>
+                <p class="mb-0 small text-muted d-none d-md-block">@Localizer["Shifts_HeroSubtitle"]</p>
             </div>
             <button type="button" class="btn btn-sm btn-outline-secondary ms-auto" data-bs-toggle="modal" data-bs-target="#sectionHelp-Shifts">
                 <i class="fa-solid fa-circle-info me-1"></i>@Localizer["Shifts_LearnMore"]
@@ -106,94 +157,70 @@
         </div>
     </div>
 
-    @* An event may have no build days (gates open on its first day) or no strike days (strike ends with the event):
-       that phase has no card rather than one whose range runs backwards. *@
-    <div class="row g-2 mb-3">
-        @if (buildFrom <= buildTo)
-        {
-        <div class="col-md-4">
-            <div class="phase-card phase-card-build @(isBuildActive ? "phase-card-active" : "")" data-phase="Build">
-                <div class="form-check mb-0">
-                    <input class="form-check-input phase-check" type="checkbox" id="phase-build" value="Build" @(isBuildActive ? "checked" : "") />
-                    <label class="form-check-label" for="phase-build">
-                        <span class="fw-semibold">@SharedLocalizer["Shifts_SetUp"]</span>
-                        <br /><small class="text-muted">@buildFrom.ToWeekdayDayMonth() — @buildTo.ToWeekdayDayMonth()</small>
-                    </label>
-                </div>
-            </div>
-        </div>
-        }
-        <div class="col-md-4">
-            <div class="phase-card phase-card-event @(isEventActive ? "phase-card-active" : "")" data-phase="Event">
-                <div class="form-check mb-0">
-                    <input class="form-check-input phase-check" type="checkbox" id="phase-event" value="Event" @(isEventActive ? "checked" : "") />
-                    <label class="form-check-label" for="phase-event">
-                        <span class="fw-semibold">@SharedLocalizer["Shifts_Event"]</span>
-                        <br /><small class="text-muted">@eventFrom.ToWeekdayDayMonth() — @eventTo.ToWeekdayDayMonth()</small>
-                    </label>
-                </div>
-            </div>
-        </div>
-        @if (strikeFrom <= strikeTo)
-        {
-        <div class="col-md-4">
-            <div class="phase-card phase-card-strike @(isStrikeActive ? "phase-card-active" : "")" data-phase="Strike">
-                <div class="form-check mb-0">
-                    <input class="form-check-input phase-check" type="checkbox" id="phase-strike" value="Strike" @(isStrikeActive ? "checked" : "") />
-                    <label class="form-check-label" for="phase-strike">
-                        <span class="fw-semibold">@SharedLocalizer["Shifts_Strike"]</span>
-                        <br /><small class="text-muted">@strikeFrom.ToWeekdayDayMonth() — @strikeTo.ToWeekdayDayMonth()</small>
-                    </label>
-                </div>
-            </div>
-        </div>
-        }
-    </div>
-
     <form method="get" id="shifts-filter-form" class="row g-2 mb-3 align-items-end">
-        <div class="col-auto">
-            <label class="form-label mb-1">@Localizer["Shifts_Department"]</label>
-            <select name="departmentId" class="form-select form-select-sm js-auto-submit">
-                <option value="">@Localizer["Shifts_AllDepartments"]</option>
-                @foreach (var dept in Model.AllDepartments)
+        <div class="col col-md-auto">
+            <label class="form-label mb-1" for="shifts-day-filter">@Localizer["Shifts_DayFilter_Label"]</label>
+            @* Phases with no shift days (no build days when gates open on the first day) get no group. *@
+            <select id="shifts-day-filter" class="form-select form-select-sm" data-shifts-day-filter>
+                <option value="@DayControlUrl(null, null)">@Localizer["Shifts_DayFilter_AllDays"]</option>
+                @foreach (var phase in phaseGroups)
                 {
-                    <option value="@dept.TeamId" selected="@(Model.FilterDepartmentId == dept.TeamId ? "selected" : null)">@dept.Name</option>
+                    var phaseValue = phase.Period.ToString();
+                    <optgroup label="@phase.Name">
+                        <option value="@DayControlUrl("period", phaseValue)"
+                                selected="@(string.Equals(singlePhase, phaseValue, StringComparison.OrdinalIgnoreCase) ? "selected" : null)">@phase.Name · @phase.From.ToWeekdayDayMonth() — @phase.To.ToWeekdayDayMonth()</option>
+                        @foreach (var opt in phase.Days)
+                        {
+                            var dayValue = LocalDatePattern.Iso.Format(opt.Date);
+                            <option value="@DayControlUrl("day", dayValue)" selected="@(Model.FilterDay == dayValue ? "selected" : null)">@DayOptionLabel(opt)</option>
+                        }
+                    </optgroup>
                 }
             </select>
         </div>
-        <div class="col-auto">
-            <label class="form-label mb-1">@Localizer["Shifts_DayFilter_Label"]</label>
-            <select name="day" class="form-select form-select-sm js-auto-submit">
-                <option value="">@Localizer["Shifts_DayFilter_AllDays"]</option>
-                @foreach (var opt in Model.DayOptions)
-                {
-                    var dayValue = LocalDatePattern.Iso.Format(opt.Date);
-                    <option value="@dayValue" selected="@(Model.FilterDay == dayValue ? "selected" : null)">@DayOptionLabel(opt)</option>
-                }
-            </select>
+        <div class="col-auto d-md-none">
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="collapse"
+                    data-bs-target=".shifts-more-filters" aria-controls="shifts-filter-fields shifts-filter-extras"
+                    aria-expanded="@(moreFiltersOpen ? "true" : "false")">
+                <i class="fa-solid fa-sliders me-1" aria-hidden="true"></i>@SharedLocalizer["Common_Filter"]
+            </button>
         </div>
-        @if (!hasDayFilter)
-        {
-            <div class="col-auto">
-                <div class="btn-group" role="group" aria-label="@Localizer["Shifts_SortOrder"]">
-                    <a href="@Url.Action("Index", urgencySortRoute)"
-                       class="btn btn-sm @(isUrgencySort ? "btn-warning" : "btn-outline-warning")" title="@Localizer["Shifts_SortUrgencyHint"]">
-                        <i class="fa-solid fa-fire me-1"></i>@Localizer["Shifts_SortUrgency"]
-                    </a>
-                    <a href="@Url.Action("Index", deptSortRoute)"
-                       class="btn btn-sm @(!isUrgencySort ? "btn-warning" : "btn-outline-warning")" title="@Localizer["Shifts_SortDeptHint"]">
-                        <i class="fa-solid fa-building me-1"></i>@Localizer["Shifts_SortDept"]
-                    </a>
+        <div id="shifts-filter-fields" class="col-12 col-md-auto collapse d-md-block shifts-more-filters @(moreFiltersOpen ? "show" : "")">
+            <div class="d-flex flex-wrap gap-2 align-items-end">
+                <div>
+                    <label class="form-label mb-1" for="shifts-department-filter">@Localizer["Shifts_Department"]</label>
+                    <select id="shifts-department-filter" name="departmentId" class="form-select form-select-sm js-auto-submit">
+                        <option value="">@Localizer["Shifts_AllDepartments"]</option>
+                        @foreach (var dept in Model.AllDepartments)
+                        {
+                            <option value="@dept.TeamId" selected="@(Model.FilterDepartmentId == dept.TeamId ? "selected" : null)">@dept.Name</option>
+                        }
+                    </select>
                 </div>
+                @if (!hasDayFilter)
+                {
+                    <div class="btn-group" role="group" aria-label="@Localizer["Shifts_SortOrder"]">
+                        <a href="@Url.Action("Index", urgencySortRoute)"
+                           class="btn btn-sm @(isUrgencySort ? "btn-warning" : "btn-outline-warning")" title="@Localizer["Shifts_SortUrgencyHint"]">
+                            <i class="fa-solid fa-fire me-1"></i>@Localizer["Shifts_SortUrgency"]
+                        </a>
+                        <a href="@Url.Action("Index", deptSortRoute)"
+                           class="btn btn-sm @(!isUrgencySort ? "btn-warning" : "btn-outline-warning")" title="@Localizer["Shifts_SortDeptHint"]">
+                            <i class="fa-solid fa-building me-1"></i>@Localizer["Shifts_SortDept"]
+                        </a>
+                    </div>
+                }
+                @if (Model.FilterDepartmentId.HasValue || activePeriods.Count > 0 && !allPhasesActive || Model.FilterTagIds.Count > 0 || Model.Sort == "department" || hasDayFilter)
+                {
+                    <a asp-action="Index" class="btn btn-sm btn-outline-secondary">@Localizer["Shifts_ClearFilters"]</a>
+                }
             </div>
-        }
-        @if (Model.FilterDepartmentId.HasValue || activePeriods.Count > 0 && !allPhasesActive || Model.FilterTagIds.Count > 0 || Model.Sort == "department" || hasDayFilter)
-        {
-            <div class="col-auto">
-                <a asp-action="Index" class="btn btn-sm btn-outline-secondary">@Localizer["Shifts_ClearFilters"]</a>
-            </div>
-        }
+        </div>
         <input type="hidden" name="sort" value="@Model.Sort" />
+        @if (hasDayFilter)
+        {
+            <input type="hidden" name="day" value="@Model.FilterDay" />
+        }
         @foreach (var tagId in Model.FilterTagIds)
         {
             <input type="hidden" name="tags" value="@tagId" />
@@ -224,113 +251,68 @@
         </a>
     }
 
-    @await Html.PartialAsync("_DepartmentCoveragePieRow", Model)
-
-    @if (Model.AllTags.Count > 0)
-    {
-        <div class="mb-3">
-            <div class="d-flex flex-wrap gap-1 align-items-center">
-                <small class="text-muted me-1"><i class="fa-solid fa-tags me-1"></i>@Localizer["Shifts_FilterByTag"]</small>
-                @foreach (var tag in Model.AllTags)
+    <div id="shifts-filter-extras" class="collapse d-md-block shifts-more-filters @(moreFiltersOpen ? "show" : "")">
+        @if (Model.AllTags.Count > 0)
+        {
+            @* One tag control: the chips filter, a star marks a saved preference, and the current selection can be
+               saved as the preferences (also edited on the shift profile). *@
+            <div class="mb-3">
+                <div class="d-flex flex-wrap gap-1 align-items-center">
+                    <small class="text-muted me-1"><i class="fa-solid fa-tags me-1"></i>@Localizer["Shifts_FilterByTag"]</small>
+                    @foreach (var tag in Model.AllTags)
+                    {
+                        var isActive = Model.FilterTagIds.Contains(tag.Id);
+                        var isPreferred = Model.UserPreferredTagIds.Contains(tag.Id);
+                        var newTagIds = isActive
+                            ? Model.FilterTagIds.Where(id => id != tag.Id).ToList()
+                            : Model.FilterTagIds.Concat([tag.Id]).ToList();
+                        @if (isActive)
+                        {
+                            <a href="@TagFilterUrl(newTagIds)" class="btn btn-sm btn-primary">
+                                @if (isPreferred) { <i class="fa-solid fa-star me-1"></i> }
+                                @tag.Name <i class="fa-solid fa-xmark ms-1"></i>
+                            </a>
+                        }
+                        else
+                        {
+                            <a href="@TagFilterUrl(newTagIds)" class="btn btn-sm btn-outline-primary @(isPreferred ? "shift-tag-preferred" : "")">
+                                @if (isPreferred) { <i class="fa-solid fa-star me-1 text-warning"></i> }
+                                @tag.Name
+                            </a>
+                        }
+                    }
+                </div>
+                @if (canSaveTagsAsPreferences)
                 {
-                    var isActive = Model.FilterTagIds.Contains(tag.Id);
-                    var isPreferred = Model.UserPreferredTagIds.Contains(tag.Id);
-                    var newTagIds = isActive
-                        ? Model.FilterTagIds.Where(id => id != tag.Id).ToList()
-                        : Model.FilterTagIds.Concat([tag.Id]).ToList();
-                    var routeValues = new Dictionary<string, string?>();
-                    if (Model.FilterDepartmentId.HasValue)
-                        routeValues["departmentId"] = Model.FilterDepartmentId.Value.ToString();
-                    if (!string.IsNullOrEmpty(Model.Sort))
-                        routeValues["sort"] = Model.Sort;
-                    if (hasDayFilter)
-                        routeValues["day"] = Model.FilterDay;
-                    for (var i = 0; i < newTagIds.Count; i++)
-                        routeValues[$"tags[{i}]"] = newTagIds[i].ToString();
-                    for (var i = 0; i < activePeriods.Count; i++)
-                        routeValues[$"periods[{i}]"] = activePeriods[i];
-                    @if (isActive)
-                    {
-                        <a href="@Url.Action("Index", routeValues)" class="btn btn-sm btn-primary">
-                            @if (isPreferred) { <i class="fa-solid fa-star me-1"></i> }
-                            @tag.Name <i class="fa-solid fa-xmark ms-1"></i>
-                        </a>
-                    }
-                    else
-                    {
-                        <a href="@Url.Action("Index", routeValues)" class="btn btn-sm btn-outline-primary @(isPreferred ? "shift-tag-preferred" : "")">
-                            @if (isPreferred) { <i class="fa-solid fa-star me-1 text-warning"></i> }
-                            @tag.Name
-                        </a>
-                    }
+                    <form asp-action="SaveTagPreferences" method="post" class="mt-2">
+                        @Html.AntiForgeryToken()
+                        @foreach (var tagId in tagsToSave)
+                        {
+                            <input type="hidden" name="tagIds" value="@tagId" />
+                        }
+                        <button type="submit" class="btn btn-sm btn-link p-0" title="@Localizer["Shifts_PreferencesHelp"]">
+                            <i class="fa-solid fa-star text-warning me-1" aria-hidden="true"></i>@Localizer["Shifts_SavePreferences"]
+                        </button>
+                    </form>
+                }
+                else if (canShowPreferredTags)
+                {
+                    <a href="@TagFilterUrl(Model.AllTags.Where(t => Model.UserPreferredTagIds.Contains(t.Id)).Select(t => t.Id).ToList())"
+                       class="btn btn-sm btn-link p-0 mt-2">
+                        <i class="fa-solid fa-star text-warning me-1" aria-hidden="true"></i>@Localizer["Shifts_ShowMyPreferences"]
+                    </a>
                 }
             </div>
-            <div class="mt-2">
-                <button class="btn btn-sm btn-link text-muted p-0" type="button" data-bs-toggle="collapse" data-bs-target="#tag-preferences-panel">
-                    <i class="fa-solid fa-sliders me-1"></i>@Localizer["Shifts_EditPreferences"]
-                </button>
-                <div class="collapse" id="tag-preferences-panel">
-                    <div class="card card-body mt-2">
-                        <p class="small text-muted mb-2">@Localizer["Shifts_PreferencesHelp"] <i class="fa-solid fa-star text-warning"></i></p>
-                        <form asp-action="SaveTagPreferences" method="post">
-                            @Html.AntiForgeryToken()
-                            <div class="d-flex flex-wrap gap-2 mb-2">
-                                @foreach (var tag in Model.AllTags)
-                                {
-                                    var isPreferred = Model.UserPreferredTagIds.Contains(tag.Id);
-                                    <div class="form-check">
-                                        <input class="form-check-input" type="checkbox" name="tagIds" value="@tag.Id" id="pref-@tag.Id.ToString("N")"
-                                               @if (isPreferred) { <text>checked</text> } />
-                                        <label class="form-check-label" for="pref-@tag.Id.ToString("N")">@tag.Name</label>
-                                    </div>
-                                }
-                            </div>
-                            <button type="submit" class="btn btn-sm btn-primary">@Localizer["Shifts_SavePreferences"]</button>
-                        </form>
-                    </div>
-                </div>
-            </div>
-        </div>
-    }
+        }
+
+        @await Html.PartialAsync("_DepartmentCoveragePieRow", Model)
+    </div>
 
     <script>
-        document.querySelectorAll('.phase-check').forEach(function(cb) {
-            cb.addEventListener('change', function() {
-                var checked = Array.from(document.querySelectorAll('.phase-check:checked')).map(function(c) { return c.value; });
-                // None checked means all, i.e. no filter.
-                if (checked.length === 0) {
-                    document.querySelectorAll('.phase-check').forEach(function(c) { c.checked = true; });
-                    checked = ['Build', 'Event', 'Strike'];
-                }
-                var params = new URLSearchParams();
-                @if (Model.FilterDepartmentId.HasValue) {
-                    <text>params.set('departmentId', '@Model.FilterDepartmentId.Value');</text>
-                }
-                @if (!string.IsNullOrEmpty(Model.Sort)) {
-                    <text>params.set('sort', '@Model.Sort');</text>
-                }
-                @if (hasDayFilter) {
-                    <text>params.set('day', '@Model.FilterDay');</text>
-                }
-                // Against the cards on the page: a phase with no days has none.
-                if (checked.length < document.querySelectorAll('.phase-check').length) {
-                    checked.forEach(function(p) { params.append('periods', p); });
-                }
-                @foreach (var tagId in Model.FilterTagIds) {
-                    <text>params.append('tags', '@tagId');</text>
-                }
-                var url = '@Url.Action("Index")' + '?' + params.toString();
-                window.location.href = url;
-            });
-        });
-
-        document.querySelectorAll('.phase-card').forEach(function(card) {
-            card.addEventListener('click', function(e) {
-                // The native checkbox and label handle their own clicks.
-                if (e.target.closest('.form-check-input, .form-check-label')) return;
-                var cb = this.querySelector('.phase-check');
-                cb.checked = !cb.checked;
-                cb.dispatchEvent(new Event('change'));
+        // The day control's options are links, so a choice keeps the other filters.
+        document.querySelectorAll('[data-shifts-day-filter]').forEach(function (select) {
+            select.addEventListener('change', function () {
+                window.location.assign(select.value);
             });
         });
 

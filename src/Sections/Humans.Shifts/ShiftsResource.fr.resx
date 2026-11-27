@@ -144,7 +144,10 @@
     <value>Sélectionnez les tags correspondant au type de travail que vous aimez. Les quarts correspondants seront mis en valeur avec une étoile.</value>
   </data>
   <data name="Shifts_SavePreferences" xml:space="preserve">
-    <value>Enregistrer les préférences</value>
+    <value>Enregistrer comme mes préférences</value>
+  </data>
+  <data name="Shifts_ShowMyPreferences" xml:space="preserve">
+    <value>Afficher mes préférences</value>
   </data>
   <data name="Shifts_HeroTitle" xml:space="preserve">
     <value>Trouve ton créneau idéal</value>

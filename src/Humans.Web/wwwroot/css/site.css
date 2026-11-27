@@ -2618,45 +2618,6 @@ a.notification-row-line:hover .notification-title {
     color: var(--h-gold);
 }
 
-/* Phase Multiselect Cards */
-.phase-card {
-    border: 2px solid var(--h-parchment-dark);
-    border-radius: 0.5rem;
-    padding: 0.75rem 1rem;
-    cursor: pointer;
-    transition: border-color 0.2s, background-color 0.2s;
-    background: var(--h-warm-white);
-}
-.phase-card:hover {
-    border-color: var(--h-gold-light);
-}
-.phase-card-active.phase-card-build {
-    border-color: var(--h-blue-muted);
-    background-color: color-mix(in srgb, var(--h-blue-muted) 8%, transparent);
-}
-.phase-card-active.phase-card-event {
-    border-color: var(--h-sage);
-    background-color: color-mix(in srgb, var(--h-sage) 8%, transparent);
-}
-.phase-card-active.phase-card-strike {
-    border-color: var(--h-sepia-light);
-    background-color: color-mix(in srgb, var(--h-sepia-light) 8%, transparent);
-}
-
-/* Phase card checkbox colors — match the phase border */
-.phase-card-build .form-check-input:checked {
-    background-color: var(--h-blue-muted);
-    border-color: var(--h-blue-muted);
-}
-.phase-card-event .form-check-input:checked {
-    background-color: var(--h-sage);
-    border-color: var(--h-sage);
-}
-.phase-card-strike .form-check-input:checked {
-    background-color: var(--h-sepia-light);
-    border-color: var(--h-sepia-light);
-}
-
 /* Shifts toast — bottom-right, auto-dismiss */
 .shifts-toast-container {
     position: fixed;

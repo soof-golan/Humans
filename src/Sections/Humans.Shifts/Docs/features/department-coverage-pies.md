@@ -28,6 +28,7 @@ Volunteers browsing `/Shifts` see a long flat list of shifts grouped by departme
 - Disc fill = `FilledHours / RequestedHours` clamped to `[0, 100]%`
 - Hover tooltip shows `Name — N h / M h (P%)`
 - ARIA label reads `Name: P% covered, N of M hours` for screen readers
+- On a phone the row (with its tip) sits behind the page's Filter toggle, below the tag filter; wider screens always show it
 - A tip pill above the row reads `Tip — click a chart to filter to that department; click it again to clear.`
 - The tip can be dismissed even when browser storage is blocked. Dismissal is remembered across visits when local storage is available; otherwise it lasts for the current page.
 
