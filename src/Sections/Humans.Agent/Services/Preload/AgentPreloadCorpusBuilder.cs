@@ -76,7 +76,7 @@ internal sealed class AgentPreloadCorpusBuilder(
         var isComplete = true;
         var sb = new StringBuilder();
         const string heading = "# Nobodies Collective — System Knowledge";
-        sb.AppendLine(terminology?.Apply(heading) ?? heading);
+        sb.AppendLine(AgentPromptAssembler.InDeploymentWords(terminology, heading));
         sb.AppendLine();
         sb.AppendLine("Below is the section index for the Humans system: each entry has a section key and a one-line summary. The full section doc for any section is fetched on demand via the `fetch_section_doc` tool — do NOT answer substantive questions from this index alone.");
         sb.AppendLine();
@@ -109,7 +109,7 @@ internal sealed class AgentPreloadCorpusBuilder(
             sb.AppendLine();
             sb.AppendLine("## Community FAQ (community-sourced — unofficial, may be outdated)");
             sb.AppendLine();
-            sb.AppendLine("Crowd-sourced answers from the community Discord about the Elsewhere event, the association, on-site life, and community practices. Match the user's question — and any expanded abbreviations/jargon — against each topic's `covers:` keywords, then fetch the relevant topic(s) on demand with the `fetch_community_faq` tool (topic=<key>). Always tell the user these answers are community discussion, not official.");
+            sb.AppendLine(AgentPromptAssembler.InDeploymentWords(terminology, "Crowd-sourced answers from the community Discord about the Elsewhere event, the association, on-site life, and community practices. Match the user's question — and any expanded abbreviations/jargon — against each topic's `covers:` keywords, then fetch the relevant topic(s) on demand with the `fetch_community_faq` tool (topic=<key>). Always tell the user these answers are community discussion, not official."));
             sb.AppendLine();
             foreach (var entry in communityEntries)
             {

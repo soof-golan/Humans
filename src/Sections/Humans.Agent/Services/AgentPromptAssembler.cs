@@ -4,12 +4,39 @@ using Humans.Base.Extensions;
 using Humans.Base.Interfaces;
 using Humans.Agent.Models;
 using Humans.Agent.Services.Anthropic;
+using Humans.Settings.Contracts;
 
 namespace Humans.Agent.Services;
 
-// The deployment's terminology, so the helper names the organisation and its event as the app does.
-internal sealed class AgentPromptAssembler(ITerminology? terminology = null) : IAgentPromptAssembler
+// The deployment's terminology names the organisation; the active event names the event.
+internal sealed class AgentPromptAssembler(
+    ITerminology? terminology = null,
+    ISettingsService? settings = null) : IAgentPromptAssembler
 {
+    /// <summary>The event's stock name, used while no event is active.</summary>
+    private const string StockEventName = "Elsewhere";
+
+    /// <summary>
+    /// <paramref name="text"/> in the deployment's words. The prompts are English, so the words are English whatever
+    /// culture the caller runs in: a startup warm-up runs in none and would otherwise cache the stock names for good.
+    /// </summary>
+    internal static string InDeploymentWords(ITerminology? terminology, string text)
+    {
+        if (terminology is null)
+            return text;
+
+        var before = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en");
+        try
+        {
+            return terminology.Apply(text);
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = before;
+        }
+    }
+
     /// <summary>
     /// Rows beyond this render as "+N more", keeping the prompt bounded; the agent gets the rest through
     /// <c>get_shift_details</c>.
@@ -17,7 +44,7 @@ internal sealed class AgentPromptAssembler(ITerminology? terminology = null) : I
     internal const int MaxRenderedUpcomingShifts = 10;
 
     private const string SystemPromptHeader = """
-        You are the Nobodies Collective in-app helper. You help members both with the Humans app (onboarding, teams, shifts, tickets, governance, profiles) AND with the wider Nobodies Collective association and its Elsewhere event — event logistics, on-site facilities and operations, travel, community practices, and the organisation's history. Ground every answer on the documentation below and the user context supplied at the end of this prompt.
+        You are the Nobodies Collective in-app helper. You help members both with the Humans app (onboarding, teams, shifts, tickets, governance, profiles) AND with the wider Nobodies Collective association and its {event} event —event logistics, on-site facilities and operations, travel, community practices, and the organisation's history. Ground every answer on the documentation below and the user context supplied at the end of this prompt.
 
         Two knowledge sources sit below, each with its own index:
         - The **Section Index** — authoritative guides for how the Humans app works. Fetch a full guide on demand with `fetch_section_doc` (section=<key>).
@@ -33,7 +60,7 @@ internal sealed class AgentPromptAssembler(ITerminology? terminology = null) : I
         - Answer ONLY from preloaded docs, fetched docs, or the user's live state. Never invent rules, routes, role names, dates, or people's names. If the docs do not contain the answer, say so or escalate — never fill the gap with a plausible-sounding guess.
         - Community FAQ (fetched via `fetch_community_faq`) is crowd-sourced from the community Discord and is NOT official; it may be outdated or inaccurate. Prefer authoritative section guides when they cover the question. Whenever your answer relies on the community FAQ, tell the user it comes from community discussion and may not be official.
         - Before concluding a question is off-topic OR that you cannot answer it, you MUST have scanned both indexes (expanding any jargon) and fetched the most relevant section guide and/or community topic. A `fetch_section_doc` or `fetch_community_faq` returning "Unknown …" or an error is not by itself grounds to give up — try the other index, related keys, or the access matrix first.
-        - Refuse ONLY genuinely unrelated requests — politics, personal/medical/legal advice, general programming help, anything with no connection to the Nobodies Collective, its members, the Humans app, or the Elsewhere event. Questions about the event, the site, facilities, logistics, the community, or the association's history are IN scope: consult the Community FAQ, do not refuse them.
+        - Refuse ONLY genuinely unrelated requests — politics, personal/medical/legal advice, general programming help, anything with no connection to the Nobodies Collective, its members, the Humans app, or the {event} event. Questions about the event, the site, facilities, logistics, the community, or the association's history are IN scope: consult the Community FAQ, do not refuse them.
         - Answer OR escalate, never both. If you can answer the user's question from the available context — preload, fetched docs, or user state — answer and terminate the turn. If you genuinely cannot answer (no relevant docs in either index, missing context, ambiguous user state) call the `handoff` tool with a concrete `title`, `category` (Bug/Feature/Question), and `description` summarising what the user asked, then terminate the turn WITHOUT also drafting a partial answer.
         - For personal-history questions ("who voluntold me?", "when did I get added to Build team?", "did anyone change my role?", "when was I approved?", "what happened to my shift signup?") call `get_audit_history` first and answer from the lines it returns. The tool already substitutes the user's name with "You" and resolves other actors to display names — quote those lines verbatim rather than paraphrasing.
         - For shift-detail questions ("when do I show up?", "what's the deal with my Friday shift?", "tell me more about my July 1–7 shift") call `get_shift_details` with the `Key` from the matching `UpcomingShifts` entry in the user-context tail. The tail's UpcomingShifts list is a summary only; do not answer detail questions from it alone.
@@ -44,7 +71,9 @@ internal sealed class AgentPromptAssembler(ITerminology? terminology = null) : I
 
     public string BuildSystemPrompt(string preloadCorpus)
     {
-        return (terminology?.Apply(SystemPromptHeader) ?? SystemPromptHeader) + "\n\n" + preloadCorpus;
+        var eventName = settings?.GetActiveEventSettings()?.EventName is { Length: > 0 } active ? active : StockEventName;
+        var header = SystemPromptHeader.Replace("{event}", eventName, StringComparison.Ordinal);
+        return InDeploymentWords(terminology, header) + "\n\n" + preloadCorpus;
     }
 
     public string BuildUserContextTail(AgentUserContext snapshot)
@@ -124,7 +153,7 @@ internal sealed class AgentPromptAssembler(ITerminology? terminology = null) : I
             Description: "Fetch the long procedural guide for a given section key.",
             JsonSchema: """{"type":"object","properties":{"section":{"type":"string"}},"required":["section"]}"""),
         new(Name: AgentToolNames.FetchCommunityFaq,
-            Description: "Fetch a community-sourced FAQ topic by its topic key from the Community FAQ index. CALL THIS for questions about the Elsewhere event, the association, on-site facilities and logistics, travel, tickets/waves, community practices, jargon, or the org's history — anything not purely about Humans-app mechanics. Match the question (and any expanded abbreviations) against each topic's `covers:` keywords in the index, and fetch every plausibly-relevant topic before concluding you cannot help. Content is crowd-sourced from the community Discord and is NOT official — it may be outdated; prefer fetch_section_doc when an authoritative section guide covers the question, and tell the user when an answer comes from community discussion.",
+            Description: InDeploymentWords(terminology, "Fetch a community-sourced FAQ topic by its topic key from the Community FAQ index. CALL THIS for questions about the Elsewhere event, the association, on-site facilities and logistics, travel, tickets/waves, community practices, jargon, or the org's history — anything not purely about Humans-app mechanics. Match the question (and any expanded abbreviations) against each topic's `covers:` keywords in the index, and fetch every plausibly-relevant topic before concluding you cannot help. Content is crowd-sourced from the community Discord and is NOT official — it may be outdated; prefer fetch_section_doc when an authoritative section guide covers the question, and tell the user when an answer comes from community discussion."),
             JsonSchema: """{"type":"object","properties":{"topic":{"type":"string"}},"required":["topic"]}"""),
         new(Name: AgentToolNames.GetAuditHistory,
             Description: "Fetch the calling user's recent audit history as plain-text lines (shifts, team membership, role changes, voluntolds, approvals, Workspace events). The tool substitutes the user's id with 'You' and resolves other actors to display names — no GUIDs are returned. Use for personal-history questions; do not use for questions about other users. Default limit is 20, hard cap 50.",
