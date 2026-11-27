@@ -182,6 +182,7 @@ Adding a favourite requires a currently approved event. A supplied day on a recu
 | `EventsController` (barrio bulk upload) | `/Events/Barrio/{slug}/BulkUpload` | Camp Lead or Workshop Lead (per camp); CampsAdmin / Admin globally |
 | `EventsModerationController` | `/Events/Moderate/` | EventsAdmin, Admin (Board read-only) |
 | `EventsDashboardController` | `/Events/Dashboard/` | EventsAdmin, Admin (Board read-only) |
+| `EventsImportController` | `/Events/Import/` | EventsAdmin, Admin only (an import approves, so Board is denied) |
 | `EventsExportController` | `/Events/Export/` | EventsAdmin, Admin (Board reads the page, no CSV) |
 | `EventsAdminController` | `/Events/Admin/` | EventsAdmin, Admin (Board read-only) — `Settings` has no GET (only `POST SaveSettings`); the guide-settings form is the `/Settings#event-guide` tab (peterdrier/Humans#1634) |
 | `EventsApiController` | `/api/events/` | Public (CORS) + authenticated same-origin |
@@ -190,12 +191,26 @@ Adding a favourite requires a currently approved event. A supplied day on a recu
 
 The section splits into the **programme** (Browse, Schedule, `EventsApiController`, the profile/camp cards,
 search and the widget) and the **`Events/Submissions` part** (`EventsParts.Submissions`, `KiezBurn.cs`):
-every `EventsController` action but Browse and Schedule, and the moderation, dashboard, admin (categories,
-venues, guide settings) and export controllers, plus the `/Settings#event-guide` tab. An admin who ticks
+every `EventsController` action but Browse and Schedule, and the moderation, dashboard, import, admin
+(categories, venues, guide settings) and export controllers, plus the `/Settings#event-guide` tab. An admin who ticks
 `Events/Submissions` on the event form gets a read-only programme: those actions answer 404, their nav and
 admin entries, buttons and links drop, and the programme keeps answering. Ticking `Events` takes both.
 A new action is in the programme until it carries `[SectionPart(EventsParts.Submissions)]`
 ([section activation](../../../../docs/features/global/section-activation.md#per-event-switches)).
+
+### Admin import (Kiez Burn fork)
+
+`EventsImportController` (`/Events/Import`, linked from the dashboard header with its example file) imports the
+camp bulk-upload CSV for any number of camps at once. Same columns, parser and row validator as the camp upload;
+the one difference in reading it is `Barrio`, which the camp upload ignores and the import requires: the host
+camp's season name or slug in the guide's event (case-insensitive; a name two camps share is refused, the slug
+still works). `Id` must be empty: the import only creates. All or nothing, like the camp upload: any row problem
+returns every row's errors on the page and writes nothing. Imported rows are camp events submitted by the
+importing admin and stored `Approved` (an import is a moderator's act), each with an `Approved`
+`EventModerationAction` naming the admin, and one `EventsImported` audit entry records the count. The
+submission window does not apply. The example file (`EventBulkUploadTemplateBuilder.BuildAdminImportExample`)
+lists the valid categories and camps in its banner, in the deployment's words, and its two rows import as they
+stand while the first camp and category exist.
 
 Member create, edit, withdrawal and bulk-import preflight reads retain browser cancellation, including invalid-form dropdown preparation. Mutation calls and post-attempt form hydration remain detached so committed work can finish. Moderator preflight reads also retain browser cancellation through actor, event, settings, camp and invalid-form lookups; moderation, withdrawal and edit mutations remain detached.
 
@@ -288,6 +303,7 @@ Member create, edit, withdrawal and bulk-import preflight reads retain browser c
 
 - Non-moderators **cannot** approve, reject, or request edits on any event.
 - Non-moderators **cannot** create, edit, or delete event categories or shared venues, or modify guide settings.
+- Board and non-moderators **cannot** open or use the admin import (`/Events/Import`), nor download its example file.
 - A submitter **cannot** moderate their own event.
 - The public API (`/api/events/events`, `/api/events/barrios`, `/api/events/categories`) **cannot** return unapproved events.
 - Favourites and preferences endpoints **cannot** be accessed cross-origin (enforced by `[DisableCors]` on all `[Authorize]` API actions).
@@ -304,7 +320,7 @@ Member create, edit, withdrawal and bulk-import preflight reads retain browser c
 
 ## Cross-Section Dependencies
 
-- **Audit actions:** declared on `EventsAuditActions` (`src/Sections/Humans.Events/EventsAuditActions.cs`), one `AuditActionDefinition` each, written through `IAuditLogService`: `EventGuideExported`.
+- **Audit actions:** declared on `EventsAuditActions` (`src/Sections/Humans.Events/EventsAuditActions.cs`), one `AuditActionDefinition` each, written through `IAuditLogService`: `EventGuideExported`, `EventsImported` (admin import, with the created count).
 - **Users**: `EventsApiController` calls `IUserService.GetUserInfoAsync(userId)` for the individual-host burner-name fallback; moderation and browse render submitter names and moderation actors through `<vc:human>` from the user ID; the current user comes from `HumansControllerBase` over the same interface.
 - **Camps**: controllers call `ICampService.GetCampsForYearAsync(year)` to resolve camp display data per event. `Event.CampId` remains a bare FK column. Camp-event submission authority on `EventsController` barrio actions is sourced from `CampOperationRequirement.SubmitEvent` resource authorization (backed by `CampInfo.IsEventManager`) — the Lead OR Workshop OR-check that consumes `CampRoleAssignment` rows whose `CampRoleDefinition.SpecialRole` is `Lead` or `Workshop` (issue nobodies-collective/Humans#753). Moderation authority remains global (EventsAdmin / Admin) — no camp-scoped moderation.
 - **Camps and Profiles (downstream consumers):** the Camp detail page (`/Camps/{slug}`) renders the Events-owned `EventsCardViewComponent` (`src/Sections/Humans.Events/ViewComponents/EventsCardViewComponent.cs`) through Camps' `ICampPart` seam (`Section.cs` contributes `new CampPart(typeof(EventsCardViewComponent))`; Camps' `CampPartsViewComponent` invokes it by `Type` with `CampPartArgs(CampId)`, peterdrier/Humans#1815), which reads `IEventService` with the request-abort token to list the camp's approved events — title, category, description, schedule, venue, host — with per-row favourite hearts that toggle in place via the JSON favourites API (`POST /api/events/favourites/{eventId}`, no page reload). Events contributes the same component to profile pages through `IUserPart`; Users and Camps each compose their own descriptor and supply the target id, so neither view names Events. The component auto-hides when there are no approved events or the Events feature is off. Profile cards show only the user's personal (non-camp) submitted events — events submitted under a camp appear on the camp's page.

@@ -56,7 +56,8 @@ internal static class BulkEventCsvParser
                 string.IsNullOrWhiteSpace(record.Host) ? null : record.Host,
                 isRecurring,
                 string.IsNullOrWhiteSpace(record.RecurrenceDays) ? null : record.RecurrenceDays,
-                priority));
+                priority,
+                string.IsNullOrWhiteSpace(record.Barrio) ? null : record.Barrio.Trim()));
         }
 
         return new(errors.Count == 0 ? rows : [], errors);

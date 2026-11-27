@@ -2,7 +2,8 @@ namespace Humans.Events.Services.Dtos;
 
 /// <summary>
 /// A single parsed data row from a barrio bulk-upload CSV. <see cref="Id"/> is
-/// null for new events and set when editing an existing one.
+/// null for new events and set when editing an existing one. <see cref="Barrio"/> is ignored by a camp's own upload
+/// and names the host camp in the admin import.
 /// </summary>
 internal sealed record BulkCsvRow(
     int RowNumber,
@@ -17,7 +18,8 @@ internal sealed record BulkCsvRow(
     string? Host,
     bool IsRecurring,
     string? RecurrenceDays,
-    int? PriorityRank);
+    int? PriorityRank,
+    string? Barrio = null);
 
 /// <summary>Per-row validation failure surfaced back to the uploader.</summary>
 internal sealed record BulkImportRowError(int RowNumber, string Title, IReadOnlyList<string> Errors);

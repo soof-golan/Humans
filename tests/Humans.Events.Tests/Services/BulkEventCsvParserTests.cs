@@ -276,6 +276,29 @@ public sealed class BulkEventCsvParserTests
         error.Args.Should().Equal(2);
         _localizer[error.Key, error.Args].Value.Should().Be("Row 2: DurationMinutes is not an integer.");
     }
+
+    [HumansFact]
+    public void Parse_AdminImportExample_YieldsValidRowsNamingTheCamp()
+    {
+        var category = new Humans.Events.Services.Dtos.EventCategoryView(
+            Guid.NewGuid(), "Wellness", "wellness", false, 0, true);
+        var bytes = EventBulkUploadTemplateBuilder.BuildAdminImportExample(
+            ["Kitchen", "Dome"], [category], DateTimeZone.Utc, new LocalDate(2026, 7, 8),
+            new NodaTime.Testing.FakeClock(Instant.FromUtc(2026, 5, 5, 12, 0)), text => text);
+
+        var parsed = BulkEventCsvParser.Parse(HumansCsv.Utf8WithBom.GetString(bytes));
+
+        parsed.Errors.Should().BeEmpty();
+        parsed.Rows.Should().HaveCount(2).And.OnlyContain(row =>
+            row.Id == null && string.Equals(row.Barrio, "Kitchen", StringComparison.Ordinal)
+            && string.Equals(row.Category, "Wellness", StringComparison.Ordinal)
+            && string.Equals(row.Date, "2026-07-08", StringComparison.Ordinal));
+        EventBulkImportValidator.ValidateRows(
+                parsed.Rows,
+                [new Humans.Events.Domain.EventCategory { Id = category.Id, Name = "Wellness", IsActive = true }],
+                [], new LocalDate(2026, 7, 8), 6, DateTimeZone.Utc, _localizer)
+            .Should().BeEmpty();
+    }
 }
 
 public sealed class EventRecurrenceDaysTests

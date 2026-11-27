@@ -263,6 +263,17 @@ internal sealed class CachingEventService(
             return result;
         }, ct);
 
+    public Task<BulkImportResult> AdminImportAsync(
+        Guid actorUserId, IReadOnlyList<BulkCsvRow> rows, EventSettingsInfo burn, CancellationToken ct = default) =>
+        MutateAsync(async () =>
+        {
+            var result = await WithInnerAsync(inner => inner.AdminImportAsync(actorUserId, rows, burn, ct));
+            // Imported events are Approved, so they enter the cached programme.
+            if (result.CreatedCount > 0)
+                await RefreshAllEventsAsync(ct);
+            return result;
+        }, ct);
+
     public async Task<IReadOnlyList<ApprovedEventView>> GetApprovedEventsAsync(
         Guid? campId, Guid? venueId, Guid? categoryId, string? q,
         IReadOnlyList<string> excludedSlugs, CancellationToken ct = default)

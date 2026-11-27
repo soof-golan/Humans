@@ -1581,6 +1581,75 @@ public sealed class EventServiceTests
         _repo.SaveChangesCount.Should().Be(0);
     }
 
+    [HumansFact]
+    public async Task AdminImportAsync_ExampleFile_CreatesApprovedEventsWithAudit()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var (burn, campId) = ArrangeAdminImport();
+        var actorId = Guid.NewGuid();
+        var example = EventBulkUploadTemplateBuilder.BuildAdminImportExample(
+            ["Kitchen"], await _service.GetActiveCategoriesAsync(ct), burn.TimeZone, burn.GateOpeningDate, _clock,
+            text => text);
+        var rows = BulkEventCsvParser.Parse(HumansCsv.Utf8WithBom.GetString(example)).Rows;
+
+        var result = await _service.AdminImportAsync(actorId, rows, burn, ct);
+
+        result.HasErrors.Should().BeFalse();
+        result.CreatedCount.Should().Be(2);
+        _repo.Events.Should().HaveCount(2).And.OnlyContain(e =>
+            e.Status == EventStatus.Approved && e.CampId == campId && e.SubmitterUserId == actorId
+            && e.EventSettingsId == burn.Id);
+        _repo.Events.SelectMany(e => e.EventModerationActions).Should().HaveCount(2).And.OnlyContain(a =>
+            a.Action == EventModerationActionType.Approved && a.ActorUserId == actorId);
+        await _audit.Received(1).LogAsync(EventsAuditActions.EventsImported, "EventGuide", _repo.Settings!.Id,
+            "2 entries imported as approved", actorId);
+    }
+
+    [HumansTheory]
+    [InlineData("kitchen", false, "Yoga", null)]
+    [InlineData("Nowhere", false, "Yoga", "Barrio 'Nowhere' matches no camp in this event.")]
+    [InlineData(null, false, "Yoga", "Barrio is required: name the host camp.")]
+    [InlineData("Kitchen", true, "Yoga", "Id must be empty: the import only creates new entries.")]
+    [InlineData("Kitchen", false, "", "Title is required.")]
+    public async Task AdminImportAsync_RowProblem_ImportsNothing(
+        string? barrio, bool withId, string title, string? expectedError)
+    {
+        using var culture = new CultureScope("en");
+        var (burn, _) = ArrangeAdminImport();
+        var valid = Row(rowNumber: 2, date: "2026-07-02") with { Barrio = "Kitchen" };
+        var tested = Row(id: withId ? Guid.NewGuid() : null, title: title, rowNumber: 3, date: "2026-07-02")
+            with { Barrio = barrio };
+
+        var result = await _service.AdminImportAsync(
+            Guid.NewGuid(), [valid, tested], burn, TestContext.Current.CancellationToken);
+
+        if (expectedError is null)
+        {
+            result.CreatedCount.Should().Be(2);
+            return;
+        }
+        result.Errors.Should().ContainSingle().Which.Should().Match<BulkImportRowError>(error =>
+            error.RowNumber == 3 && error.Errors.Contains(expectedError));
+        _repo.Events.Should().BeEmpty();
+        _repo.SaveChangesCount.Should().Be(0);
+        _audit.ReceivedCalls().Should().BeEmpty();
+    }
+
+    private (EventSettingsInfo Burn, Guid CampId) ArrangeAdminImport()
+    {
+        var burn = BurnFixtures.Burn(year: 2026);
+        _repo.Settings = new EventGuideSettings { Id = Guid.NewGuid(), EventSettingsId = burn.Id };
+        _repo.Categories.Add(new EventCategory { Id = Guid.NewGuid(), Name = "Workshop", Slug = "workshop", IsActive = true });
+        var campId = Guid.NewGuid();
+        var season = new CampSeasonInfo(
+            Guid.NewGuid(), campId, 2026, null, "Kitchen", "", "en", [],
+            default, default, default, default, 1, null, null, null, 0, null, null)
+        { EventSettingsId = burn.Id };
+        _camps.GetCampsForEventAsync(burn.Id, Arg.Any<CancellationToken>())
+            .Returns([new CampInfo(campId, "kitchen", "camp@example.org", "", false, 0, [season])]);
+        return (burn, campId);
+    }
+
     [HumansTheory]
     [InlineData("0000-07-08", "09:30", 0, false)]
     [InlineData("-0001-07-08", "09:30", 0, false)]

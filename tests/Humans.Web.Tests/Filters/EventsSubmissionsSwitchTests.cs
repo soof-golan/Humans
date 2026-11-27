@@ -77,6 +77,9 @@ public sealed class EventsSubmissionsSwitchTests(NoDatabaseFactory factory) : IC
     [InlineData("EventsAdminController", "Categories")]
     [InlineData("EventsDashboardController", "Index")]
     [InlineData("EventsExportController", "Index")]
+    [InlineData("EventsImportController", "Index")]
+    [InlineData("EventsImportController", "Example")]
+    [InlineData("EventsImportController", "Import")]
     public async Task OnResourceExecution_SubmissionsOff_ManageAnswersNotFound(string controller, string action) =>
         (await RunsAsync(controller, action, Submissions)).Should().BeFalse();
 
@@ -93,6 +96,7 @@ public sealed class EventsSubmissionsSwitchTests(NoDatabaseFactory factory) : IC
     [InlineData("/Events/Barrio/kitchen/Submit", Submissions)]
     [InlineData("/Events/Moderate", Submissions)]
     [InlineData("/Events/Admin/Categories", Submissions)]
+    [InlineData("/Events/Import", Submissions)]
     public void SectionOfUrl_EventsRoute_MapsToItsSwitch(string url, string expected)
     {
         using var client = factory.CreateClient();

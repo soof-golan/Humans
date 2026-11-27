@@ -93,7 +93,87 @@ internal static class EventBulkUploadTemplateBuilder
             });
         }
 
-        return HumansCsv.WriteBytes(
+        return Write(banner, records);
+    }
+
+    /// <summary>
+    /// The admin import's example: the camp upload's columns, a banner for the admin rules (<c>Barrio</c> names the
+    /// host camp, <c>Id</c> stays blank) and two rows that import as they stand while the first camp and category
+    /// exist. <paramref name="terms"/> puts the banner in the deployment's words.
+    /// </summary>
+    public static byte[] BuildAdminImportExample(
+        IReadOnlyList<string> campNames, IReadOnlyList<EventCategoryView> categories,
+        DateTimeZone? timeZone, LocalDate? gateDate, IClock clock, Func<string, string> terms)
+    {
+        var banner = new[]
+        {
+            " ─────────────────────────────────────────────────────────────────────────────",
+            " {Term:guide-entry} GUIDE — Admin import example",
+            " ─────────────────────────────────────────────────────────────────────────────",
+            "",
+            " HOW TO USE",
+            "   1. One row per new {term:guide-entry}. Replace the example rows; keep the header row.",
+            "   2. Every row must pass, or nothing is imported and the page lists each row's problems.",
+            "   3. Imported {term:guide-entry|other} are approved: they appear in the guide straight away.",
+            "   4. Save as CSV (UTF-8). Columns may be in any order and extra columns are ignored.",
+            "",
+            " FIELDS",
+            "   Id             Leave empty. The import only creates new {term:guide-entry|other}.",
+            "   Barrio         Required. The host camp's name or slug, as listed below.",
+            "   Status         Ignored.",
+            "   Category       Must match exactly one of the valid categories listed below.",
+            "   Date           Format: yyyy-MM-dd  (e.g. 2026-07-08)",
+            "   StartTime      Format: HH:mm       (e.g. 09:30)",
+            "   DurationMinutes  Integer, 15–480, in 15-minute increments.",
+            "   IsRecurring    true or false.",
+            "   RecurrenceDays  Only used when IsRecurring is true. Space-separated: Mon Tue Wed Thu Fri Sat Sun",
+            "   PriorityRank   1–100 for the print guide (1 = highest), or empty.",
+            "",
+            " VALID CATEGORIES",
+            $"   {string.Join(", ", categories.Select(category => category.Name))}",
+            "",
+            " VALID CAMPS",
+            $"   {string.Join(", ", campNames)}",
+            "",
+            " ─────────────────────────────────────────────────────────────────────────────",
+        }.Select(line => terms(line));
+
+        var date = (gateDate ?? clock.TodayIn(timeZone)).ToInvariantDate();
+        var camp = campNames.FirstOrDefault() ?? "Example Camp";
+        var category = categories.FirstOrDefault()?.Name ?? "Workshop";
+        var records = new List<BulkEventCsvRecord>
+        {
+            new()
+            {
+                Barrio = camp,
+                Title = "Intro to Juggling",
+                Description = "Bring nothing but curiosity: we provide the balls.",
+                Category = category,
+                Date = date,
+                StartTime = "14:00",
+                DurationMinutes = "60",
+                IsRecurring = "false",
+                PriorityRank = "1",
+            },
+            new()
+            {
+                Barrio = camp,
+                Title = "Sunset Sound Bath",
+                Description = "Lie down and listen.",
+                Category = category,
+                Date = date,
+                StartTime = "19:30",
+                DurationMinutes = "90",
+                LocationNote = "Behind the dome",
+                Host = "Robin",
+                IsRecurring = "false",
+            },
+        };
+        return Write(banner, records);
+    }
+
+    private static byte[] Write(IEnumerable<string> banner, List<BulkEventCsvRecord> records) =>
+        HumansCsv.WriteBytes(
             csv =>
             {
                 foreach (var line in banner)
@@ -105,5 +185,4 @@ internal static class EventBulkUploadTemplateBuilder
             // A round-trip data file: injection escaping would prepend apostrophes that come back as data on
             // re-upload, dirtying untouched rows.
             config => config with { Injection = CsvInjection.None, CommentPrefix = '#' });
-    }
 }

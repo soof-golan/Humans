@@ -7,8 +7,9 @@ namespace Humans.Events.Services;
 /// validation stay in the parser and validator so per-row errors can be collected.
 /// </summary>
 /// <remarks>
-/// Matched by header name, so uploaders may reorder columns, keep extra ones, or omit optional ones. <c>Barrio</c> and
-/// <c>Status</c> are ignored on upload; <c>Id</c> is blank for new events.
+/// Matched by header name, so uploaders may reorder columns, keep extra ones, or omit optional ones. <c>Status</c> is
+/// ignored on upload, and <c>Barrio</c> too on a camp's own upload; the admin import reads it as the host camp.
+/// <c>Id</c> is blank for new events.
 /// </remarks>
 [CsvRecord]
 internal sealed partial class BulkEventCsvRecord
