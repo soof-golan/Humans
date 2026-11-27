@@ -59,6 +59,35 @@ public sealed class EventSettingsViewModelTests
     }
 
     [HumansFact]
+    public void MapAddresses_RoundTripThroughTheForm()
+    {
+        var form = EventSettingsFormMapper.ToViewModel(SavedRow() with
+        {
+            MapEmbedUrl = "https://placement.example.org/burn-2026",
+            MapSignInUrl = "https://api.placement.example.org/auth/ensure",
+        });
+
+        var parsed = EventSettingsFormMapper.Parse(form);
+
+        parsed.Settings!.MapEmbedUrl.Should().Be("https://placement.example.org/burn-2026");
+        parsed.Settings.MapSignInUrl.Should().Be("https://api.placement.example.org/auth/ensure");
+    }
+
+    /// <summary>Each year's burn has its own placement site; the map's sign-in server stays.</summary>
+    [HumansFact]
+    public void NextEvent_ClearsMapAddressKeepsSignIn()
+    {
+        var next = EventSettingsFormMapper.NextEvent(SavedRow() with
+        {
+            MapEmbedUrl = "https://placement.example.org/burn-2026",
+            MapSignInUrl = "https://api.placement.example.org/auth/ensure",
+        });
+
+        next.MapEmbedUrl.Should().BeNull();
+        next.MapSignInUrl.Should().Be("https://api.placement.example.org/auth/ensure");
+    }
+
+    [HumansFact]
     public void Parse_DerivesYearFromTheGateOpeningDate()
     {
         var form = EventSettingsFormMapper.ToViewModel(SavedRow());

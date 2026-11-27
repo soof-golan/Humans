@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace Humans.Settings.Controllers;
 
 /// <summary>
-/// Kiez Burn fork: the external-link forms on the event tab (wiki, map, map sign-in, privacy policy). Beside
+/// Kiez Burn fork: the app-wide link forms on the event tab (wiki, privacy policy). Beside
 /// <see cref="SettingsAdminController"/> under the same <c>/Settings/Admin</c> prefix, so upstream edits to it
 /// merge cleanly.
 /// </summary>
@@ -23,22 +23,11 @@ internal sealed class SettingsLinksController(
     public Task<IActionResult> Wiki(string? wikiUrl, CancellationToken ct = default) =>
         SaveAsync((actor, c) => settingsService.SaveWikiUrlAsync(wikiUrl, actor, c), "Wiki link saved.", ct);
 
-    [HttpPost("Map")]
-    [ValidateAntiForgeryToken]
-    public Task<IActionResult> Map(string? mapEmbedUrl, CancellationToken ct = default) =>
-        SaveAsync((actor, c) => settingsService.SaveMapEmbedUrlAsync(mapEmbedUrl, actor, c), "Map address saved.", ct);
-
     [HttpPost("PrivacyPolicy")]
     [ValidateAntiForgeryToken]
     public Task<IActionResult> PrivacyPolicy(string? privacyPolicyUrl, CancellationToken ct = default) =>
         SaveAsync((actor, c) => settingsService.SavePrivacyPolicyUrlAsync(privacyPolicyUrl, actor, c),
             "Privacy policy link saved.", ct);
-
-    [HttpPost("MapSignIn")]
-    [ValidateAntiForgeryToken]
-    public Task<IActionResult> MapSignIn(string? mapSignInUrl, CancellationToken ct = default) =>
-        SaveAsync((actor, c) => settingsService.SaveMapSignInUrlAsync(mapSignInUrl, actor, c),
-            "Map sign-in address saved.", ct);
 
     private async Task<IActionResult> SaveAsync(
         Func<Guid, CancellationToken, Task<EventSettingsSaveResult>> save, string saved, CancellationToken ct)

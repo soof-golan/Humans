@@ -6,28 +6,37 @@ using Microsoft.Extensions.Hosting;
 namespace Humans.Settings.Services;
 
 /// <summary>
-/// The deployment's admin-set addresses (wiki, embedded map), held in memory because the top nav and the response
-/// headers ask on every request and a nav item's visibility check is synchronous. Read once at startup;
+/// The deployment's admin-set addresses (wiki, privacy policy), held in memory because the top nav and the public
+/// policy page ask on every request and a nav item's visibility check is synchronous. Read once at startup;
 /// <see cref="Set"/> is called by the one write path.
 /// </summary>
 internal sealed class ExternalLinks(IServiceScopeFactory scopeFactory, ILogger<ExternalLinks> logger)
     : IHostedService, IPrivacyPolicyLink
 {
+    /// <summary>The app-wide map address from before it belonged to the event; read only as a fallback.</summary>
+    internal const string LegacyMapEmbedUrlKey = "Links:MapEmbedUrl";
+
+    /// <summary>The app-wide map sign-in address from before it belonged to the event; read only as a fallback.</summary>
+    internal const string LegacyMapSignInUrlKey = "Links:MapSignInUrl";
+
     private static readonly string[] Keys =
-        [SettingKeys.WikiUrl, SettingKeys.MapEmbedUrl, SettingKeys.MapSignInUrl, SettingKeys.PrivacyPolicyUrl];
+        [SettingKeys.WikiUrl, SettingKeys.PrivacyPolicyUrl, LegacyMapEmbedUrlKey, LegacyMapSignInUrlKey];
 
     string? IPrivacyPolicyLink.Url => Get(SettingKeys.PrivacyPolicyUrl);
-
-    /// <summary>Null when the embedded map has no sign-in step.</summary>
-    public string? MapSignInUrl => Get(SettingKeys.MapSignInUrl);
 
     private readonly ConcurrentDictionary<string, string> _urls = new(StringComparer.Ordinal);
 
     /// <summary>Null when no wiki is set, which hides the nav entry.</summary>
     public string? WikiUrl => Get(SettingKeys.WikiUrl);
 
-    /// <summary>Null when no map is set, which hides the nav entry and the page.</summary>
-    public string? MapEmbedUrl => Get(SettingKeys.MapEmbedUrl);
+    /// <summary>
+    /// Stands in for an active event with no map of its own until the <c>settings.map-addresses-to-active-event</c>
+    /// data migration moves it there and clears it.
+    /// </summary>
+    public string? LegacyMapEmbedUrl => Get(LegacyMapEmbedUrlKey);
+
+    /// <inheritdoc cref="LegacyMapEmbedUrl" />
+    public string? LegacyMapSignInUrl => Get(LegacyMapSignInUrlKey);
 
     public void Set(string key, string? url)
     {

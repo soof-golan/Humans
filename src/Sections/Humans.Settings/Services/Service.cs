@@ -83,15 +83,6 @@ internal sealed class Service(
         string? url, Guid actorUserId, CancellationToken cancellationToken = default) =>
         SaveLinkAsync(SettingKeys.WikiUrl, AuditEntityTypes.WikiLink, "wiki link", url, actorUserId, cancellationToken);
 
-    public Task<EventSettingsSaveResult> SaveMapEmbedUrlAsync(
-        string? url, Guid actorUserId, CancellationToken cancellationToken = default) =>
-        SaveLinkAsync(SettingKeys.MapEmbedUrl, AuditEntityTypes.MapEmbed, "map address", url, actorUserId, cancellationToken);
-
-    public Task<EventSettingsSaveResult> SaveMapSignInUrlAsync(
-        string? url, Guid actorUserId, CancellationToken cancellationToken = default) =>
-        SaveLinkAsync(
-            SettingKeys.MapSignInUrl, AuditEntityTypes.MapSignIn, "map sign-in address", url, actorUserId, cancellationToken);
-
     public Task<EventSettingsSaveResult> SavePrivacyPolicyUrlAsync(
         string? url, Guid actorUserId, CancellationToken cancellationToken = default) =>
         SaveLinkAsync(
@@ -102,12 +93,8 @@ internal sealed class Service(
         string key, string auditEntityType, string name, string? url, Guid actorUserId, CancellationToken cancellationToken)
     {
         var trimmed = url?.Trim() ?? string.Empty;
-        if (trimmed.Length > 0
-            && !(Uri.TryCreate(trimmed, UriKind.Absolute, out var parsed)
-                 && string.Equals(parsed.Scheme, Uri.UriSchemeHttps, StringComparison.Ordinal)))
-        {
+        if (!IsHttpsOrEmpty(trimmed))
             return new(false, $"The {name} must be a full https:// address.");
-        }
 
         await repository.SetValueAsync(key, trimmed, cancellationToken);
         externalLinks.Set(key, trimmed);
@@ -118,6 +105,14 @@ internal sealed class Service(
 
         return new(true);
     }
+
+    private static bool IsHttpsOrEmpty(string trimmed) =>
+        trimmed.Length == 0
+        || (Uri.TryCreate(trimmed, UriKind.Absolute, out var parsed)
+            && string.Equals(parsed.Scheme, Uri.UriSchemeHttps, StringComparison.Ordinal));
+
+    /// <summary>Trimmed, and null when blank.</summary>
+    private static string? Address(string? url) => string.IsNullOrWhiteSpace(url) ? null : url.Trim();
 
     public async Task<EventSettingsSaveResult> SaveRetentionDaysAsync(
         int days, Guid actorUserId, CancellationToken cancellationToken = default)
@@ -139,6 +134,16 @@ internal sealed class Service(
     {
         if (ValidateEventDates(settings) is { } dateError)
             return new(false, dateError);
+
+        settings = settings with
+        {
+            MapEmbedUrl = Address(settings.MapEmbedUrl),
+            MapSignInUrl = Address(settings.MapSignInUrl),
+        };
+        if (!IsHttpsOrEmpty(settings.MapEmbedUrl ?? string.Empty))
+            return new(false, "The map address must be a full https:// address.");
+        if (!IsHttpsOrEmpty(settings.MapSignInUrl ?? string.Empty))
+            return new(false, "The map sign-in address must be a full https:// address.");
 
         if (settings.Status == EventSettingsStatus.Active
             && await repository.AnyOtherActiveEventSettingsAsync(settings.Id, cancellationToken))
@@ -194,7 +199,8 @@ internal sealed class Service(
             + $"gate opening {LocalDatePattern.Iso.Format(settings.GateOpeningDate)}, "
             + $"build starts day {settings.BuildStartOffset}, event ends day {settings.EventEndOffset}, "
             + $"strike ends day {settings.StrikeEndOffset}, status {settings.Status}, "
-            + $"sections switched off: {(settings.SwitchedOffSections is { Count: > 0 } off ? string.Join(", ", off) : "none")}.";
+            + $"sections switched off: {(settings.SwitchedOffSections is { Count: > 0 } off ? string.Join(", ", off) : "none")}, "
+            + $"map {settings.MapEmbedUrl ?? "none"}, map sign-in {settings.MapSignInUrl ?? "none"}.";
         await auditLog.LogAsync(
             SettingsAuditActions.EventSettingsUpdated, AuditEntityTypes.EventSettings, settings.Id, description, actorUserId);
 
@@ -356,7 +362,9 @@ internal sealed class Service(
         Status: src.Status,
         EarlyEntryStartOffset: src.EarlyEntryStartOffset,
         IsOffSeason: src.IsOffSeason ?? false,
-        SwitchedOffSections: src.SwitchedOffSections is null ? null : [.. src.SwitchedOffSections]);
+        SwitchedOffSections: src.SwitchedOffSections is null ? null : [.. src.SwitchedOffSections],
+        MapEmbedUrl: src.MapEmbedUrl,
+        MapSignInUrl: src.MapSignInUrl);
 
     private static EventSettings ToEntity(EventSettingsInfo src) => new()
     {
@@ -376,5 +384,7 @@ internal sealed class Service(
         EarlyEntryStartOffset = src.EarlyEntryStartOffset,
         IsOffSeason = src.IsOffSeason,
         SwitchedOffSections = src.SwitchedOffSections is { Count: > 0 } names ? [.. names] : null,
+        MapEmbedUrl = src.MapEmbedUrl,
+        MapSignInUrl = src.MapSignInUrl,
     };
 }

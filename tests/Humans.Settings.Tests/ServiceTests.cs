@@ -55,13 +55,42 @@ public sealed class ServiceTests
     [Xunit.InlineData("http://map.example.org")]
     [Xunit.InlineData("map.example.org")]
     [Xunit.InlineData("javascript:alert(1)")]
-    public async Task SaveMapEmbedUrlAsync_RefusesAnythingButAnHttpsAddress(string url)
+    public async Task SaveEventSettingsAsync_NonHttpsMapAddress_Refused(string url)
     {
-        var result = await BuildSut().SaveMapEmbedUrlAsync(url, Actor, TestContext.Current.CancellationToken);
+        var ct = TestContext.Current.CancellationToken;
+        var sut = BuildSut();
+        var dto = MakeDto(Guid.NewGuid(), EventSettingsStatus.Inactive);
 
-        result.Succeeded.Should().BeFalse();
-        _links.MapEmbedUrl.Should().BeNull();
+        (await sut.SaveEventSettingsAsync(dto with { MapEmbedUrl = url }, Actor, ct)).Succeeded.Should().BeFalse();
+        (await sut.SaveEventSettingsAsync(dto with { MapSignInUrl = url }, Actor, ct)).Succeeded.Should().BeFalse();
+
+        await _repository.DidNotReceive().UpsertEventSettingsAsync(
+            Arg.Any<EventSettings>(), Arg.Any<Instant>(), Arg.Any<CancellationToken>());
+    }
+
+    [HumansFact]
+    public async Task SaveEventSettingsAsync_MapAddresses_SavedTrimmedOnTheEvent()
+    {
+        var id = Guid.NewGuid();
+
+        var result = await BuildSut().SaveEventSettingsAsync(
+            MakeDto(id, EventSettingsStatus.Inactive) with
+            {
+                MapEmbedUrl = " https://placement.example.org/burn-2027 ",
+                MapSignInUrl = " ",
+            },
+            Actor, TestContext.Current.CancellationToken);
+
+        result.Succeeded.Should().BeTrue();
+        await _repository.Received(1).UpsertEventSettingsAsync(
+            Arg.Is<EventSettings>(e =>
+                e.Id == id && e.MapEmbedUrl == "https://placement.example.org/burn-2027" && e.MapSignInUrl == null),
+            Now, Arg.Any<CancellationToken>());
         await _repository.DidNotReceiveWithAnyArgs().SetValueAsync(default!, default!, default);
+        await _auditLog.Received(1).LogAsync(
+            SettingsAuditActions.EventSettingsUpdated, AuditEntityTypes.EventSettings, id,
+            Arg.Is<string>(d => d.Contains("map https://placement.example.org/burn-2027, map sign-in none")),
+            Actor, Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
     [HumansFact]
@@ -80,53 +109,6 @@ public sealed class ServiceTests
 
         (await sut.SavePrivacyPolicyUrlAsync(" ", Actor, ct)).Succeeded.Should().BeTrue();
         link.Url.Should().BeNull();
-    }
-
-    [HumansFact]
-    public async Task SaveMapSignInUrlAsync_RefusesNonHttpsAddress()
-    {
-        var ct = TestContext.Current.CancellationToken;
-        var sut = BuildSut();
-
-        (await sut.SaveMapSignInUrlAsync("http://api.map.example.org/auth/ensure", Actor, ct)).Succeeded.Should().BeFalse();
-        _links.MapSignInUrl.Should().BeNull();
-
-        (await sut.SaveMapSignInUrlAsync("https://api.map.example.org/auth/ensure", Actor, ct)).Succeeded.Should().BeTrue();
-        _links.MapSignInUrl.Should().Be("https://api.map.example.org/auth/ensure");
-        _links.MapEmbedUrl.Should().BeNull("the sign-in address is not the framed address");
-        await _repository.Received(1).SetValueAsync(
-            SettingKeys.MapSignInUrl, "https://api.map.example.org/auth/ensure", ct);
-
-        (await sut.SaveMapSignInUrlAsync("", Actor, ct)).Succeeded.Should().BeTrue();
-        _links.MapSignInUrl.Should().BeNull();
-    }
-
-    [HumansFact]
-    public async Task SaveMapEmbedUrlAsync_AllowsTheMapFrame()
-    {
-        var ct = TestContext.Current.CancellationToken;
-        var sut = BuildSut();
-        var services = new Microsoft.Extensions.DependencyInjection.ServiceCollection();
-        Microsoft.Extensions.DependencyInjection.ServiceCollectionServiceExtensions.AddSingleton(services, _links);
-        using var provider =
-            Microsoft.Extensions.DependencyInjection.ServiceCollectionContainerBuilderExtensions.BuildServiceProvider(services);
-        var frames = (Humans.Base.Interfaces.ISectionFrameSources)new KiezBurnContributions();
-        frames.FrameSources(provider).Should().BeEmpty("no map is set");
-
-        (await sut.SaveMapEmbedUrlAsync(" https://map.example.org/site ", Actor, ct)).Succeeded.Should().BeTrue();
-
-        _links.MapEmbedUrl.Should().Be("https://map.example.org/site");
-        _links.WikiUrl.Should().BeNull("the two addresses are separate");
-        frames.FrameSources(provider).Should().Equal("https://map.example.org/site");
-        await _repository.Received(1).SetValueAsync(SettingKeys.MapEmbedUrl, "https://map.example.org/site", ct);
-        await _auditLog.Received(1).LogAsync(
-            SettingsAuditActions.EventSettingsUpdated, AuditEntityTypes.MapEmbed, Guid.Empty,
-            "Map address set to https://map.example.org/site.",
-            Actor, Arg.Any<Guid?>(), Arg.Any<string?>());
-
-        (await sut.SaveMapEmbedUrlAsync("", Actor, ct)).Succeeded.Should().BeTrue();
-        _links.MapEmbedUrl.Should().BeNull("an empty address hides the page and its nav entry");
-        frames.FrameSources(provider).Should().BeEmpty();
     }
 
     [HumansTheory]
@@ -972,5 +954,134 @@ public sealed class ServiceTests
         result.Succeeded.Should().BeFalse();
         await _repository.DidNotReceiveWithAnyArgs().SetValueAsync(default!, default!);
         _auditLog.ReceivedCalls().Should().BeEmpty();
+    }
+
+    private const string LegacyMap = "https://placement.example.org/burn-2026";
+    private const string LegacySignIn = "https://api.placement.example.org/auth/ensure";
+
+    private sealed class BuiltInMap : IReplacedByExternalMap;
+
+    /// <summary>The app's wiring over a real in-memory repository: the cache, the service behind it, the active-event holder.</summary>
+    private sealed record RealStack(DbContextOptions<SettingsDbContext> Options, CachingSettingsService Cache, SectionSwitches Switches)
+    {
+        public ServiceProvider Services(ExternalLinks links)
+        {
+            var services = new ServiceCollection();
+            services.AddSingleton<ISettingsService>(Cache);
+            services.AddSingleton<ISettingsWriteService>(Cache);
+            services.AddSingleton(links);
+            return services.BuildServiceProvider();
+        }
+    }
+
+    private async Task<RealStack> BuildRealStackAsync(params object[] rows)
+    {
+        var options = new DbContextOptionsBuilder<SettingsDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options;
+        await using (var seed = new SettingsDbContext(options))
+        {
+            seed.AddRange(rows);
+            await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        CachingSettingsService? cache = null;
+        SectionSwitches? switches = null;
+        var services = new ServiceCollection();
+        services.AddKeyedScoped<ISettingsWriteService>(CachingSettingsService.InnerServiceKey, (_, _) => new Service(
+            new Repository(new TestDbContextFactory<SettingsDbContext>(options)), _auditLog, _sectionCatalog, _links,
+            [switches!], cache!, _clock, Microsoft.Extensions.Logging.Abstractions.NullLogger<Service>.Instance));
+        services.AddSingleton<ISettingsService>(_ => cache!);
+        var provider = services.BuildServiceProvider();
+        cache = new CachingSettingsService(provider.GetRequiredService<IServiceScopeFactory>(),
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<CachingSettingsService>.Instance);
+        switches = new SectionSwitches(provider.GetRequiredService<IServiceScopeFactory>(), _links, [new BuiltInMap()],
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<SectionSwitches>.Instance);
+        await cache.ReloadAsync();
+        return new RealStack(options, cache, switches);
+    }
+
+    private static Humans.Base.Interfaces.DataMigration MapAddressesMigration() =>
+        ((Humans.Base.Interfaces.ISectionDataMigrations)new KiezBurnContributions()).Migrations()
+            .Single(m => string.Equals(m.Key, KiezBurnContributions.MapAddressesKey, StringComparison.Ordinal));
+
+    [HumansFact]
+    public async Task InactiveEventsMap_HasNoEffect()
+    {
+        var withMap = MakeEntity(Guid.NewGuid(), isActive: false);
+        withMap.GateOpeningDate = new LocalDate(2025, 7, 9);
+        withMap.MapEmbedUrl = LegacyMap;
+        var stack = await BuildRealStackAsync(withMap, MakeEntity(Guid.NewGuid()));
+
+        stack.Switches.MapEmbedUrl.Should().BeNull();
+        (await stack.Switches.GetSwitchedOffAsync(TestContext.Current.CancellationToken)).Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task MapAddressesMigration_MovesAddressesOntoTheActiveEvent()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var active = MakeEntity(Guid.NewGuid());
+        var stack = await BuildRealStackAsync(active,
+            new Setting { Key = ExternalLinks.LegacyMapEmbedUrlKey, Value = LegacyMap },
+            new Setting { Key = ExternalLinks.LegacyMapSignInUrlKey, Value = LegacySignIn });
+        _links.Set(ExternalLinks.LegacyMapEmbedUrlKey, LegacyMap);
+        _links.Set(ExternalLinks.LegacyMapSignInUrlKey, LegacySignIn);
+        using var services = stack.Services(_links);
+        var migration = MapAddressesMigration();
+
+        (await migration.Status(services, ct)).PendingRows.Should().BeEquivalentTo(new[]
+        {
+            new[] { "Map address", LegacyMap, "Nowhere 2026", "(empty)" },
+            new[] { "Map sign-in address", LegacySignIn, "Nowhere 2026", "(empty)" },
+        });
+
+        (await migration.Apply(services, Actor, ct)).Should().Be(2);
+
+        await using var db = new SettingsDbContext(stack.Options);
+        var row = await db.EventSettings.AsNoTracking().SingleAsync(e => e.Id == active.Id, ct);
+        row.MapEmbedUrl.Should().Be(LegacyMap);
+        row.MapSignInUrl.Should().Be(LegacySignIn);
+        (await db.Settings.AsNoTracking().Select(s => s.Value).ToListAsync(ct)).Should().OnlyContain(v => v.Length == 0);
+        _links.LegacyMapEmbedUrl.Should().BeNull();
+        stack.Switches.MapEmbedUrl.Should().Be(LegacyMap, "the event carries it now, so nothing visibly changes");
+        await _auditLog.Received(1).LogAsync(
+            SettingsAuditActions.EventSettingsUpdated, AuditEntityTypes.EventSettings, active.Id,
+            Arg.Is<string>(d => d.Contains($"map {LegacyMap}, map sign-in {LegacySignIn}")),
+            Actor, Arg.Any<Guid?>(), Arg.Any<string?>());
+
+        (await migration.Status(services, ct)).Done.Should().BeTrue();
+        (await migration.Apply(services, Actor, ct)).Should().Be(0);
+    }
+
+    [HumansFact]
+    public async Task MapAddressesMigration_EventsOwnAddressIsKept()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var active = MakeEntity(Guid.NewGuid());
+        active.MapEmbedUrl = "https://placement.example.org/burn-2027";
+        var stack = await BuildRealStackAsync(active,
+            new Setting { Key = ExternalLinks.LegacyMapEmbedUrlKey, Value = LegacyMap });
+        using var services = stack.Services(_links);
+
+        (await MapAddressesMigration().Apply(services, Actor, ct)).Should().Be(1);
+
+        await using var db = new SettingsDbContext(stack.Options);
+        (await db.EventSettings.AsNoTracking().SingleAsync(ct)).MapEmbedUrl.Should().Be("https://placement.example.org/burn-2027");
+        (await MapAddressesMigration().Status(services, ct)).Done.Should().BeTrue();
+    }
+
+    [HumansFact]
+    public async Task MapAddressesMigration_NoActiveEvent_StaysPending()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var stack = await BuildRealStackAsync(MakeEntity(Guid.NewGuid(), isActive: false),
+            new Setting { Key = ExternalLinks.LegacyMapEmbedUrlKey, Value = LegacyMap });
+        using var services = stack.Services(_links);
+        var migration = MapAddressesMigration();
+
+        (await migration.Apply(services, Actor, ct)).Should().Be(0);
+
+        (await migration.Status(services, ct)).PendingRows.Should().ContainSingle()
+            .Which.Should().Equal("Map address", LegacyMap, "(no active event)", "(empty)");
     }
 }

@@ -5,10 +5,10 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Humans.Settings.Controllers;
 
-/// <summary>The external map an admin set, embedded under the top nav. The view's model is its address.</summary>
+/// <summary>The active event's external map, embedded under the top nav. The view's model is its address.</summary>
 [Authorize]
 [Route("Map")]
-internal sealed class MapController(ExternalLinks links) : Controller
+internal sealed class MapController(SectionSwitches activeEvent) : Controller
 {
     /// <summary>Set before the first bounce, so a browser passes through the map's sign-in once per session.</summary>
     internal const string SignInTriedCookie = "map-sso";
@@ -19,13 +19,13 @@ internal sealed class MapController(ExternalLinks links) : Controller
     [HttpGet("")]
     public IActionResult Index()
     {
-        if (links.MapEmbedUrl is not { } url)
+        if (activeEvent.MapEmbedUrl is not { } url)
             return NotFound();
 
         // A frame cannot take the visitor through the identity provider the two sites share, so the whole tab goes
         // once, before the frame loads, and comes back here whether or not it signed anyone in. The cookie is the
         // loop guard: it is set before leaving, so no answer from the other side can send the browser round again.
-        if (links.MapSignInUrl is { } signIn
+        if (activeEvent.MapSignInUrl is { } signIn
             && !Request.Query.ContainsKey(ReturnedMarker)
             && !Request.Cookies.ContainsKey(SignInTriedCookie))
         {

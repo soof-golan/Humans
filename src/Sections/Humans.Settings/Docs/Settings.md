@@ -24,7 +24,7 @@ with `DateFormattingExtensions.Iso8601InstantPattern`, using the shared seconds-
   in `SettingKeys`; values are strings, parsed by the caller.
 - **EventSettings** is one event cycle's app-wide values: name, public year,
   gate-opening date, build/event/strike offsets, early-entry window and capacity,
-  off-season flag, switched-off sections. Crosses the boundary as `EventSettingsInfo`.
+  off-season flag, switched-off sections, map addresses. Crosses the boundary as `EventSettingsInfo`.
 - **The event timezone is global.** One `settings_system_values` key, `Event:TimeZoneId`
   (absent means Europe/Madrid), applies to every event. `EventSettingsInfo.TimeZoneId`
   is filled from it on every read.
@@ -97,6 +97,8 @@ with `DateFormattingExtensions.Iso8601InstantPattern`, using the shared seconds-
 | Status | EventSettingsStatus | |
 | IsOffSeason | bool | Admin-set "this cycle is wrapped" switch, a checkbox on the event form. Tickets' and Shifts' member-dashboard cards hide behind it. Deriving it from `StrikeEndOffset` is deferred to the settings revamp. |
 | SwitchedOffSections | JSON `List<string>`, nullable | Section names switched off while this event is active; null is none. Read by everything else through `ISectionSwitches` ([section-activation](../../../../docs/features/global/section-activation.md#per-event-switches)). |
+| MapEmbedUrl | string(1000), nullable | Absolute https address of the event's external map (its placement site); null is none. Used only while the event is active |
+| MapSignInUrl | string(1000), nullable | Absolute https address on the map's own server that signs the visitor in; null skips the step. Used only while the event is active |
 | CreatedAt / UpdatedAt | Instant | Stamped by the repository upsert |
 
 **Indexes / constraints:** PKs only — every row rule below is service-enforced
@@ -110,8 +112,8 @@ named by `SectionMigrationsHistory.TableFor`.
 | Actor | Capabilities |
 |-------|--------------|
 | Any section (code) | Read/write `settings_system_values` keys and read the timezone via `ISettingsService`; read `settings_events` via `GetActiveEventSettings` / `GetEventSettingsByIdAsync` / `GetAllEventSettingsAsync` |
-| Any authenticated member | Views the active event's values, read-only, on the `/Settings#event` tab; follows `/Wiki` and views `/Map` while their addresses are set |
-| Admin | Edits event rows (including which sections are switched off for the event), starts a new cycle, makes an event active and sets the timezone, from the `/Settings#event` tab, and sets the retention period from the admin-only `/Settings#retention` tab (both post to `SettingsAdminController`); sets the wiki link, privacy policy link and map addresses on the event tab (posts to `SettingsLinksController`) |
+| Any authenticated member | Views the active event's values, read-only, on the `/Settings#event` tab; follows `/Wiki` while its address is set and views `/Map` while the active event has a map |
+| Admin | Edits event rows (including which sections are switched off for the event and its map addresses), starts a new cycle, makes an event active and sets the timezone, from the `/Settings#event` tab, and sets the retention period from the admin-only `/Settings#retention` tab (both post to `SettingsAdminController`); sets the wiki and privacy policy links on the event tab (posts to `SettingsLinksController`) |
 | Board, Admin | Edit the deployment's terminology on the `/Settings#terminology` tab (posts to `SettingsTerminologyController`) |
 
 `SettingsAdminController` is `PolicyNames.AdminOnly`, class-level (pinned in
@@ -162,13 +164,29 @@ named by `SectionMigrationsHistory.TableFor`.
   shows a Wiki entry that goes to `/Wiki`, which redirects there; empty hides the
   entry and `/Wiki` answers 404. `ExternalLinks` holds the value in memory, read
   at startup and replaced by that one write path.
-- **The embedded map address is an absolute https address, or empty.** Key
-  `Links:MapEmbedUrl`, set from the same tab (`SaveMapEmbedUrlAsync`, audited as
-  entity `MapEmbed`), held by `ExternalLinks` like the wiki link. While it is set
-  the top nav shows a Map entry (where City Planning's sits) that goes to `/Map`:
-  the standard layout with the address in an iframe under the nav
-  (`allow="geolocation"`, no sandbox) and an "open in a new tab" corner button over it. Empty hides
-  the entry and `/Map` answers 404.
+- **The map belongs to the event, and only the active event's counts.** Each event
+  row carries its own `MapEmbedUrl` and `MapSignInUrl` (each an absolute https
+  address or empty, stored trimmed or null), edited on the event form and saved,
+  validated and audited with the rest of the row (`SaveEventSettingsAsync`). A new
+  cycle's form ("Create next event") starts with no map address, since each event
+  has its own placement site, and the previous sign-in address. `SectionSwitches`
+  holds the active event's addresses in memory with its switches and name, flushed
+  by every event-settings write; with no active event, or a failed read, there is
+  no map (`SectionSwitchesTests`, `ServiceTests.InactiveEventsMap_HasNoEffect`).
+- **The embedded map shows while the active event has one.** The top nav shows a
+  Map entry (where City Planning's sits) that goes to `/Map`: the standard layout
+  with the address in an iframe under the nav (`allow="geolocation"`, no sandbox)
+  and an "open in a new tab" corner button over it. No address hides the entry and
+  `/Map` answers 404.
+- **The app-wide map keys are legacy, read only as a fallback.** `Links:MapEmbedUrl`
+  and `Links:MapSignInUrl` (`ExternalLinks.LegacyMap*Key`) predate per-event maps and
+  have no write path. While one is set it stands in for the active event's empty
+  field. The `settings.map-addresses-to-active-event` data migration
+  (`/Debug/DataMigrations`, contributed by `KiezBurnContributions`) lists them,
+  copies each onto the active event where the event has none (a normal audited
+  event save naming the applying admin), then clears the key; with no active event
+  it does nothing and stays pending. Once production reports it done, a retirement
+  PR deletes the migration, the fallback and the two keys.
 - **An organisation may point at its own privacy policy.** Key
   `Links:PrivacyPolicyUrl` (absolute https or empty; `SavePrivacyPolicyUrlAsync`,
   audited as entity `PrivacyPolicyLink`). While it is set, the Shell's built-in
@@ -177,18 +195,17 @@ named by `SectionMigrationsHistory.TableFor`.
   memory by `ExternalLinks`, so that public page still needs no database. A
   member's own visibility settings (`/Profile/Privacy`) are a different page and
   unaffected.
-- **The embedded map may have a sign-in step.** Key `Links:MapSignInUrl`
-  (absolute https or empty; `SaveMapSignInUrlAsync`, audited as entity
-  `MapSignIn`) is an address on the map's own server. A frame cannot take a
-  visitor through the identity provider the two sites share, so while the key is
+- **The embedded map may have a sign-in step.** The active event's
+  `MapSignInUrl` is an address on the map's own server. A frame cannot take a
+  visitor through the identity provider the two sites share, so while it is
   set, `/Map` first redirects the whole tab to it with
   `?return_to=<this site>/Map?sso=1`, once per browser session, and renders the
   frame when the tab comes back, signed in there or not. The session cookie
   `map-sso` is set before leaving and is the loop guard: with it, or with the
   `sso` marker in the query, `/Map` never redirects. The other server decides
   which return addresses it accepts.
-- **Only the map's origin is allowed to be framed.** `Section` contributes the
-  address through `ISectionFrameSources`; the Shell (`FrameOrigins`) reduces it to
+- **Only the active event's map origin is allowed to be framed.** `KiezBurnContributions`
+  contributes the address through `ISectionFrameSources`; the Shell (`FrameOrigins`) reduces it to
   `https://host[:port]` and, only while one is set, adds
   `frame-src 'self' <origin>` to the Content-Security-Policy and lists the origin
   under `geolocation` in the Permissions-Policy (otherwise `geolocation=()`).
@@ -310,6 +327,6 @@ tab, rendered by `RetentionSettingsTabViewComponent`; `ISectionJobs` — `settin
 
 Kiez Burn fork, through `KiezBurnContributions` (`KiezBurn.cs`): the `/Settings#terminology` tab; the active
 event's name beside the brand (`header-brand` slot); `ISectionNav` — the Map and Wiki entries;
-`ISectionFrameSources` — the embedded map's address.
+`ISectionFrameSources` — the active event's map address; `ISectionDataMigrations` — `settings.map-addresses-to-active-event`.
 
 Detail on the repository surface: [`data-access.md`](data-access.md).
