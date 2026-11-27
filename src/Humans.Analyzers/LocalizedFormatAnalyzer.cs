@@ -18,6 +18,7 @@ public sealed class LocalizedFormatAnalyzer : DiagnosticAnalyzer
     public const string DiagnosticId = "HUM0045";
 
     private const string LocalizedStringFullName = "Microsoft.Extensions.Localization.LocalizedString";
+    private const string LocalizerFullName = "Microsoft.Extensions.Localization.IStringLocalizer";
 
     public static readonly DiagnosticDescriptor Rule = new(
         id: DiagnosticId,
@@ -49,7 +50,7 @@ public sealed class LocalizedFormatAnalyzer : DiagnosticAnalyzer
 
         var format = op.Arguments.FirstOrDefault(a =>
             string.Equals(a.Parameter?.Name, "format", StringComparison.Ordinal));
-        if (format is null || !IsLocalized(format.Value))
+        if (format is null || !IsLocalized(format.Value) || InsideALocalizer(context.ContainingSymbol))
             return;
 
         var location = op.Syntax.GetLocation();
@@ -58,6 +59,11 @@ public sealed class LocalizedFormatAnalyzer : DiagnosticAnalyzer
 
         context.ReportDiagnostic(Diagnostic.Create(Rule, location));
     }
+
+    // A decorating IStringLocalizer implements the indexer, so formatting there is the one place it belongs.
+    private static bool InsideALocalizer(ISymbol? symbol) =>
+        symbol?.ContainingType?.AllInterfaces.Any(i =>
+            string.Equals(i.ToDisplayString(), LocalizerFullName, StringComparison.Ordinal)) == true;
 
     private static bool IsLocalized(IOperation value)
     {

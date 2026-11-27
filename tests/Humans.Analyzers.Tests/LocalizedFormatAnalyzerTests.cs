@@ -32,6 +32,15 @@ public class LocalizedFormatAnalyzerTests
                 public string Indexer(int n) => localizer["K", n];
                 public string Literal(int n) => string.Format(CultureInfo.InvariantCulture, "{0}", n);
             }
+
+            // A decorating localizer is the indexer: formatting is its job.
+            internal sealed class Decorator(IStringLocalizer inner) : IStringLocalizer
+            {
+                public LocalizedString this[string name] => inner[name];
+                public LocalizedString this[string name, params object[] arguments] =>
+                    Wrap(string.Format(CultureInfo.CurrentCulture, inner[name].Value, arguments));
+                private static LocalizedString Wrap(string s) => new();
+            }
         }
         """;
 
