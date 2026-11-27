@@ -65,13 +65,19 @@ internal static class AdminNavItems
         ILogger logger)
     {
         var user = context.User;
+        var switchedOff = context.SwitchedOffSections();
+        var routes = switchedOff.Count == 0 ? null : serviceProvider.GetService<SectionRoutes>();
         var visible = new List<AdminSidebarItemViewModel>(group.Items.Count);
         foreach (var item in group.Items)
         {
             if (item.EnvironmentGate is not null && !item.EnvironmentGate(environment))
                 continue;
 
-            if (SectionRoutes.IsSwitchedOff(context, item.Controller, item.Action))
+            // A switched-on section's group can hold a page of a switched-off one (Gate's first tab is a Tickets page),
+            // or of a switched-off part: drop that item, so the group keeps its row and heads it with a page that answers.
+            if (item.RawHref is { } href
+                    ? routes is not null && switchedOff.IsSwitchedOff(routes.SectionOfUrl(href, context.Request.PathBase))
+                    : SectionRoutes.IsSwitchedOff(context, item.Controller, item.Action))
                 continue;
 
             if (item.Policy is not null)
