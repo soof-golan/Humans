@@ -47,6 +47,11 @@
                 </div>
             }
         }
+        else
+        {
+            @* Empty in the default look: a palette script may draw the Kiez's own knot drawing here in place of a photo. *@
+            <div data-thread="knot" data-thread-seed="@Model.Id" aria-hidden="true"></div>
+        }
 
         <page-header title="@Model.Name">
             <page-header-subtitle>
@@ -317,7 +322,8 @@
                                 }
                                 <form asp-controller="Camp" asp-action="RequestMembership" asp-route-slug="@Model.Slug" method="post">
                                     @Html.AntiForgeryToken()
-                                    <button type="submit" class="btn btn-outline-primary w-100">
+                                    <button type="submit" class="btn btn-outline-primary w-100"
+                                            data-thread="bow" data-thread-key="kiez:@Model.Id" data-thread-state="open">
                                         <i class="fa-solid fa-hand me-1"></i> @Localizer["Camps_Details_RequestJoin", membershipYear]
                                     </button>
                                 </form>
@@ -330,7 +336,8 @@
                                 </div>
                                 <form asp-controller="Camp" asp-action="WithdrawMembershipRequest" asp-route-slug="@Model.Slug" asp-route-campMemberId="@Model.Membership.CampMemberId" method="post">
                                     @Html.AntiForgeryToken()
-                                    <button type="submit" class="btn btn-outline-secondary w-100" data-confirm="@Localizer["Camps_Details_WithdrawConfirm"]">
+                                    <button type="submit" class="btn btn-outline-secondary w-100" data-confirm="@Localizer["Camps_Details_WithdrawConfirm"]"
+                                            data-thread="bow" data-thread-key="kiez:@Model.Id" data-thread-state="pending">
                                         <i class="fa-solid fa-xmark me-1"></i> @Localizer["Camps_Details_WithdrawRequest"]
                                     </button>
                                 </form>
@@ -343,7 +350,8 @@
                                 </div>
                                 <form asp-controller="Camp" asp-action="LeaveMembership" asp-route-slug="@Model.Slug" asp-route-campMemberId="@Model.Membership.CampMemberId" method="post">
                                     @Html.AntiForgeryToken()
-                                    <button type="submit" class="btn btn-outline-warning w-100" data-confirm="@Localizer["Camps_Details_LeaveConfirm"]">
+                                    <button type="submit" class="btn btn-outline-warning w-100" data-confirm="@Localizer["Camps_Details_LeaveConfirm"]"
+                                            data-thread="bow" data-thread-key="kiez:@Model.Id" data-thread-state="done">
                                         <i class="fa-solid fa-right-from-bracket me-1"></i> @Localizer["Camps_Details_LeaveCamp"]
                                     </button>
                                 </form>

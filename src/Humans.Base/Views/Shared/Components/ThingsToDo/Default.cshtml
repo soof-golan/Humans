@@ -1,4 +1,8 @@
 @model Humans.Base.Models.ThingsToDoViewModel
+@*
+    The data-thread hooks let a palette script draw each item's state: a tangle in the mark slot while it is
+    open, a straight thread through the title once done (docs/features/global/deployment-palette.md).
+*@
 
 <div class="card mb-4 border-primary">
     <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
@@ -10,8 +14,9 @@
     <ul class="list-group list-group-flush">
         @foreach (var item in Model.Items)
         {
-            <li class="list-group-item d-flex align-items-start py-3">
-                <div class="me-3 mt-1">
+            <li class="list-group-item d-flex align-items-start py-3"
+                data-thread="todo" data-thread-key="@item.Key" data-thread-state="@(item.IsDone ? "done" : "open")">
+                <div class="me-3 mt-1" data-thread-part="mark">
                     @if (item.IsDone)
                     {
                         <i class="fa-solid fa-circle-check text-success fs-5"></i>
@@ -24,7 +29,7 @@
                 <div class="flex-grow-1">
                     <div class="d-flex justify-content-between align-items-start">
                         <div>
-                            <strong class="@(item.IsDone ? "text-muted text-decoration-line-through" : "")">
+                            <strong class="@(item.IsDone ? "text-muted text-decoration-line-through" : "")" data-thread-part="title">
                                 <i class="@item.IconClass me-1 @(item.IsDone ? "text-muted" : "text-primary")"></i>
                                 @item.Title
                             </strong>

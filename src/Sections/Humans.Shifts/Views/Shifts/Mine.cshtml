@@ -3,6 +3,8 @@
 @{
     ViewData["Title"] = Localizer["Shifts_MyShiftsTitle"].Value;
     var tz = Model.EventSettings?.TimeZone;
+    // Bail and Withdraw carry the bow a palette script may tie beside the label, keyed like the browse pages' own,
+    // and a range by its signup block (docs/features/global/deployment-palette.md).
 }
 
 <div class="container py-4">
@@ -31,7 +33,7 @@
         <div class="card border-primary mb-4">
             <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-2">
                 <div class="d-flex align-items-center gap-2">
-                    <i class="fa-solid fa-calendar-check fs-4 text-primary"></i>
+                    <i class="fa-solid fa-calendar-check fs-4 text-primary" data-decorative></i>
                     <span>@Localizer["Shifts_AvailabilityPromptText"]</span>
                 </div>
                 <a href="#availability-calendar" class="btn btn-primary">@Localizer["Shifts_SetAvailabilityCta"]</a>
@@ -87,7 +89,8 @@
                                     <button type="button" class="btn btn-sm btn-outline-danger"
                                             disabled
                                             aria-disabled="true"
-                                            title="@Localizer["Shifts_BailDisabledTooltip_EarlyEntryClosed"]">
+                                            title="@Localizer["Shifts_BailDisabledTooltip_EarlyEntryClosed"]"
+                                            data-thread="bow" data-thread-key="range:@block.Key" data-thread-state="done">
                                         <i class="fa-solid fa-lock me-1" aria-hidden="true"></i>@Localizer["Shifts_Bail"]
                                     </button>
                                 }
@@ -96,7 +99,8 @@
                                     <form asp-action="BailRange" method="post" class="d-inline">
                                         @Html.AntiForgeryToken()
                                         <input type="hidden" name="signupBlockId" value="@block.Key" />
-                                        <button type="submit" class="btn btn-sm btn-outline-danger">@Localizer["Shifts_Bail"]</button>
+                                        <button type="submit" class="btn btn-sm btn-outline-danger"
+                                                data-thread="bow" data-thread-key="range:@block.Key" data-thread-state="done">@Localizer["Shifts_Bail"]</button>
                                     </form>
                                 }
                             </div>
@@ -114,7 +118,8 @@
                                 <button type="button" class="btn btn-sm btn-outline-danger"
                                         disabled
                                         aria-disabled="true"
-                                        title="@Localizer["Shifts_BailDisabledTooltip_EarlyEntryClosed"]">
+                                        title="@Localizer["Shifts_BailDisabledTooltip_EarlyEntryClosed"]"
+                                        data-thread="bow" data-thread-key="shift:@item.Signup.Shift.Id" data-thread-state="done">
                                     <i class="fa-solid fa-lock me-1" aria-hidden="true"></i>@Localizer["Shifts_Bail"]
                                 </button>
                             }
@@ -123,18 +128,22 @@
                                 <form asp-action="Bail" method="post" class="d-inline">
                                     @Html.AntiForgeryToken()
                                     <input type="hidden" name="signupId" value="@item.Signup.Id" />
-                                    <button type="submit" class="btn btn-sm btn-outline-danger">@Localizer["Shifts_Bail"]</button>
+                                    <button type="submit" class="btn btn-sm btn-outline-danger"
+                                            data-thread="bow" data-thread-key="shift:@item.Signup.Shift.Id" data-thread-state="done">@Localizer["Shifts_Bail"]</button>
                                 </form>
                             }
                         </text>;
+                        // The block-* classes and data-blocks rows let a palette stack each shift as a block on a phone
+                        // (docs/features/global/deployment-palette.md). _Table can mark a cell by class only.
                         var upcomingTable = TableModel.For(individualItems)
-                            .Column(Localizer["Shifts_Department"].Value, r => r.DepartmentName)
-                            .Column(Localizer["Shifts_Shift"].Value, r => r.Signup.Rota.Name)
-                            .Template(Localizer["Shifts_Phase"].Value, upcomingPhaseCell)
-                            .Column(Localizer["Shifts_Date"].Value, r => es.GateOpeningDate.PlusDays(r.Signup.Shift.DayOffset).ToWeekdayDayMonth(), c => c.Css("text-nowrap"))
-                            .Column(Localizer["Shifts_Time"].Value, r => r.AbsoluteStart.ToTime(tz!))
-                            .Column(Localizer["Shifts_Duration"].Value, r => r.Signup.Shift.DurationHours + "h")
-                            .Template("", upcomingActionCell, c => c.NoSort())
+                            .Column(Localizer["Shifts_Department"].Value, r => r.DepartmentName, c => c.Css("block-eyebrow"))
+                            .Column(Localizer["Shifts_Shift"].Value, r => r.Signup.Rota.Name, c => c.Css("block-name"))
+                            .Template(Localizer["Shifts_Phase"].Value, upcomingPhaseCell, c => c.Css("block-meta"))
+                            .Column(Localizer["Shifts_Date"].Value, r => es.GateOpeningDate.PlusDays(r.Signup.Shift.DayOffset).ToWeekdayDayMonth(), c => c.Css("text-nowrap").Css("block-meta"))
+                            .Column(Localizer["Shifts_Time"].Value, r => r.AbsoluteStart.ToTime(tz!), c => c.Css("block-meta"))
+                            .Column(Localizer["Shifts_Duration"].Value, r => r.Signup.Shift.DurationHours + "h", c => c.Css("block-meta"))
+                            .Template("", upcomingActionCell, c => c.NoSort().Css("block-act"))
+                            .RowData("blocks", _ => null)
                             .Build();
                         <partial name="_Table" model="upcomingTable" />
                     }
@@ -163,7 +172,8 @@
                                 <button type="button" class="btn btn-sm btn-outline-secondary"
                                         disabled
                                         aria-disabled="true"
-                                        title="@Localizer["Shifts_BailDisabledTooltip_EarlyEntryClosed"]">
+                                        title="@Localizer["Shifts_BailDisabledTooltip_EarlyEntryClosed"]"
+                                        data-thread="bow" data-thread-key="shift:@item.Signup.Shift.Id" data-thread-state="pending">
                                     <i class="fa-solid fa-lock me-1" aria-hidden="true"></i>@Localizer["Shifts_WithdrawButton"]
                                 </button>
                             }
@@ -172,18 +182,20 @@
                                 <form asp-action="Bail" method="post" class="d-inline">
                                     @Html.AntiForgeryToken()
                                     <input type="hidden" name="signupId" value="@item.Signup.Id" />
-                                    <button type="submit" class="btn btn-sm btn-outline-secondary">@Localizer["Shifts_WithdrawButton"]</button>
+                                    <button type="submit" class="btn btn-sm btn-outline-secondary"
+                                            data-thread="bow" data-thread-key="shift:@item.Signup.Shift.Id" data-thread-state="pending">@Localizer["Shifts_WithdrawButton"]</button>
                                 </form>
                             }
                         </text>;
                         var pendingTable = TableModel.For(Model.Pending)
-                            .Column(Localizer["Shifts_Department"].Value, r => r.DepartmentName)
-                            .Column(Localizer["Shifts_Shift"].Value, r => r.Signup.Rota.Name)
-                            .Template(Localizer["Shifts_Phase"].Value, pendingPhaseCell)
-                            .Column(Localizer["Shifts_Date"].Value, r => es.GateOpeningDate.PlusDays(r.Signup.Shift.DayOffset).ToWeekdayDayMonth(), c => c.Css("text-nowrap"))
-                            .Column(Localizer["Shifts_Time"].Value, r => r.AbsoluteStart.ToTime(tz!))
-                            .Column(Localizer["Shifts_Duration"].Value, r => r.Signup.Shift.DurationHours + "h")
-                            .Template("", pendingActionCell, c => c.NoSort())
+                            .Column(Localizer["Shifts_Department"].Value, r => r.DepartmentName, c => c.Css("block-eyebrow"))
+                            .Column(Localizer["Shifts_Shift"].Value, r => r.Signup.Rota.Name, c => c.Css("block-name"))
+                            .Template(Localizer["Shifts_Phase"].Value, pendingPhaseCell, c => c.Css("block-meta"))
+                            .Column(Localizer["Shifts_Date"].Value, r => es.GateOpeningDate.PlusDays(r.Signup.Shift.DayOffset).ToWeekdayDayMonth(), c => c.Css("text-nowrap").Css("block-meta"))
+                            .Column(Localizer["Shifts_Time"].Value, r => r.AbsoluteStart.ToTime(tz!), c => c.Css("block-meta"))
+                            .Column(Localizer["Shifts_Duration"].Value, r => r.Signup.Shift.DurationHours + "h", c => c.Css("block-meta"))
+                            .Template("", pendingActionCell, c => c.NoSort().Css("block-act"))
+                            .RowData("blocks", _ => null)
                             .Build();
                     }
                     <partial name="_Table" model="pendingTable" />
@@ -210,13 +222,14 @@
                             <span class="badge bg-secondary">@Localizer.EnumDisplay(item.Signup.Status)</span>
                         </text>;
                         var pastTable = TableModel.For(Model.Past)
-                            .Column(Localizer["Shifts_Department"].Value, r => r.DepartmentName)
-                            .Column(Localizer["Shifts_Shift"].Value, r => r.Signup.Rota.Name)
-                            .Template(Localizer["Shifts_Phase"].Value, pastPhaseCell)
-                            .Column(Localizer["Shifts_Date"].Value, r => es.GateOpeningDate.PlusDays(r.Signup.Shift.DayOffset).ToWeekdayDayMonth(), c => c.Css("text-nowrap"))
-                            .Column(Localizer["Shifts_Time"].Value, r => r.AbsoluteStart.ToTime(tz!))
-                            .Column(Localizer["Shifts_Duration"].Value, r => r.Signup.Shift.DurationHours + "h")
-                            .Template(SharedLocalizer["Common_Status"].Value, pastStatusCell)
+                            .Column(Localizer["Shifts_Department"].Value, r => r.DepartmentName, c => c.Css("block-eyebrow"))
+                            .Column(Localizer["Shifts_Shift"].Value, r => r.Signup.Rota.Name, c => c.Css("block-name"))
+                            .Template(Localizer["Shifts_Phase"].Value, pastPhaseCell, c => c.Css("block-meta"))
+                            .Column(Localizer["Shifts_Date"].Value, r => es.GateOpeningDate.PlusDays(r.Signup.Shift.DayOffset).ToWeekdayDayMonth(), c => c.Css("text-nowrap").Css("block-meta"))
+                            .Column(Localizer["Shifts_Time"].Value, r => r.AbsoluteStart.ToTime(tz!), c => c.Css("block-meta"))
+                            .Column(Localizer["Shifts_Duration"].Value, r => r.Signup.Shift.DurationHours + "h", c => c.Css("block-meta"))
+                            .Template(SharedLocalizer["Common_Status"].Value, pastStatusCell, c => c.Css("block-act"))
+                            .RowData("blocks", _ => null)
                             .Build();
                     }
                     <partial name="_Table" model="pastTable" />

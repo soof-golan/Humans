@@ -1,5 +1,6 @@
 @model Humans.Calendar.Models.CalendarMonthViewModel
-@* Shared by List and Team; ViewData["ShowTeamName"] is the only difference. *@
+@* Shared by List and Team; ViewData["ShowTeamName"] is the only difference. data-blocks, data-block and data-source
+   are palette hooks (docs/features/global/deployment-palette.md). *@
 @{
     var showTeamName = ViewData["ShowTeamName"] as bool? ?? false;
     var zone = DateTimeZoneProviders.Tzdb[Model.ViewerTimezoneLabel];
@@ -38,8 +39,8 @@
         {
             var day = firstOfMonth.PlusDays(d - 1);
             var dayOccs = byDate.TryGetValue(day, out var list) ? list : [];
-            <tr>
-                <td style="width: 10rem"><strong>@day.ToWeekdayDayMonth()</strong></td>
+            <tr data-blocks>
+                <td style="width: 10rem" data-block="eyebrow"><strong>@day.ToWeekdayDayMonth()</strong></td>
                 <td>
                     @if (dayOccs.Count == 0)
                     {
@@ -51,7 +52,7 @@
                         {
                             var localStart = o.OccurrenceStartUtc?.InZone(zone).LocalDateTime;
                             var isCommunityItem = o.IsCommunityContribution();
-                            <div>
+                            <div data-source="@o.Source">
                                 <span class="badge bg-light text-dark">
                                     @switch (o.TimeLabelFor(day, zone))
                                     {

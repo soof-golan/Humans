@@ -1,0 +1,18 @@
+@using System.Text.RegularExpressions
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
+@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment Environment
+@*
+    The deployment palette's script: Branding:Palette may ship wwwroot/js/palettes/<palette>.js for what its stylesheet
+    cannot do alone. The layouts that load site.js render this right after it. Unset, or a palette that ships no script,
+    emits nothing.
+*@
+@{
+    var palette = Configuration["Branding:Palette"];
+    var known = !string.IsNullOrEmpty(palette)
+        && Regex.IsMatch(palette, "^[a-z0-9-]{1,40}$", RegexOptions.None, TimeSpan.FromMilliseconds(100))
+        && Environment.WebRootFileProvider.GetFileInfo($"js/palettes/{palette}.js").Exists;
+}
+@if (known)
+{
+    <script src="~/js/palettes/@(palette).js" asp-append-version="true" defer></script>
+}
