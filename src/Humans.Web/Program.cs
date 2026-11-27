@@ -371,6 +371,7 @@ if (builder.Services.AddTerminology(builder.Configuration, builder.Environment.C
 
 // Its "paths": the deployment's own first path segments, a map over the unchanged routes.
 builder.Services.AddDeploymentPaths();
+builder.Services.AddDeploymentViews(builder.Configuration);
 
 // BarriosPublic: nobodies.team + localhost dev for /api/barrios. EventsApi: open for PWA /api/events.
 builder.Services.AddCors(options =>
