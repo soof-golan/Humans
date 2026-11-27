@@ -27,6 +27,16 @@ primary_region = "fra"
   Branding__Terminology = "kiezburn"
   # Kiez Burn's own copies of stock pages (Views/Branding/kiezburn), the Tour among them.
   Branding__Views = "kiezburn"
+  # The /Guide pages and the helper's section docs come from this fork, not nobodies-collective/Humans@main. GitHub
+  # only (the reader uses its API), so the kiezburn branch must be pushed to the GitHub mirror as well as Codeberg.
+  Guide__Owner = "soof-golan"
+  Guide__Repository = "Humans"
+  Guide__Branch = "kiezburn"
+  # The helper's Community FAQ: topics are the markdown files in docs/community-kb of the same fork (empty for now),
+  # instead of Nobodies' nobodies-collective/knowledge-base, which answers about Elsewhere.
+  CommunityFaq__Owner = "soof-golan"
+  CommunityFaq__Repository = "Humans"
+  CommunityFaq__Branch = "kiezburn"
   # No commit-hash tooltip on the logo for Admins; /api/version still names the build.
   Branding__ShowBuildHash = "false"
   # Preview only: enables the admin-only /demo/seed page. Remove when the database is dropped for real use.
