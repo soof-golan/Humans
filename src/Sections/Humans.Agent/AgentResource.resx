@@ -89,6 +89,6 @@
   <data name="Agent_HttpError" xml:space="preserve"><value>Error: {0}</value></data>
   <data name="Agent_NetworkError" xml:space="preserve"><value>Network error.</value></data>
   <data name="Agent_DisabledReply" xml:space="preserve"><value>(The Assistant is currently turned off.)</value></data>
-  <data name="Agent_RateLimitedReply" xml:space="preserve"><value>(Daily limit reached — try again tomorrow.)</value></data>
+  <data name="Agent_RateLimitedReply" xml:space="preserve"><value>(Message limit reached — try again later.)</value></data>
   <data name="Agent_TurnErrorReply" xml:space="preserve"><value>(Something went wrong answering that. Please try again.)</value></data>
 </root>

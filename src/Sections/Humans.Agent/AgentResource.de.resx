@@ -141,6 +141,6 @@
   <data name="Agent_HttpError" xml:space="preserve"><value>Fehler: {0}</value></data>
   <data name="Agent_NetworkError" xml:space="preserve"><value>Netzwerkfehler.</value></data>
   <data name="Agent_DisabledReply" xml:space="preserve"><value>(Der Assistent ist derzeit deaktiviert.)</value></data>
-  <data name="Agent_RateLimitedReply" xml:space="preserve"><value>(Tageslimit erreicht — versuche es morgen erneut.)</value></data>
+  <data name="Agent_RateLimitedReply" xml:space="preserve"><value>(Nachrichtenlimit erreicht — versuche es später erneut.)</value></data>
   <data name="Agent_TurnErrorReply" xml:space="preserve"><value>(Beim Beantworten ist etwas schiefgegangen. Bitte versuche es erneut.)</value></data>
 </root>

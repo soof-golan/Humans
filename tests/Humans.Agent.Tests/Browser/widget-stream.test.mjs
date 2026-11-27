@@ -31,7 +31,7 @@ async function submit(chunks, status = 200) {
     const elements = Object.fromEntries(['agentPanel', 'agentPanelClose', 'agentMessages', 'agentComposer', 'agentInput', 'agentSend'].map(id => [id, new Element()]));
     elements.agentPanel.dataset = {
         networkErrorText: 'Network error.', turnErrorText: 'Turn failed.', handoffDraftedText: 'Issue drafted.',
-        httpErrorText: 'Error: {0}', rateLimitedText: 'Daily limit reached.', disabledText: 'Assistant is off.'
+        httpErrorText: 'Error: {0}', rateLimitedText: 'Message limit reached.', disabledText: 'Assistant is off.'
     };
     elements.agentInput.value = 'Question';
     let index = 0;
@@ -74,7 +74,7 @@ test('a transport failure before the first answer shows the network error', asyn
     assert.equal((await submit([new Error('disconnect')])).textContent, 'Network error.');
 });
 test('a refused quota preflight shows the rate-limit reply', async () => {
-    assert.equal((await submit([], 429)).textContent, 'Daily limit reached.');
+    assert.equal((await submit([], 429)).textContent, 'Message limit reached.');
 });
 test('a disabled-assistant preflight shows the disabled reply', async () => {
     assert.equal((await submit([], 503)).textContent, 'Assistant is off.');
