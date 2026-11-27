@@ -77,6 +77,14 @@ internal interface IEventManagement : IEventService
         CancellationToken ct = default);
 
     /// <summary>
+    /// The admin import of the bulk-upload format, all or nothing: every row's <c>Barrio</c> names its host camp in
+    /// <paramref name="burn"/>, rows create new events only, and each is stored Approved with an Approved moderation
+    /// row naming <paramref name="actorUserId"/>. Ignores the submission window. Audits the created count.
+    /// </summary>
+    Task<BulkImportResult> AdminImportAsync(
+        Guid actorUserId, IReadOnlyList<BulkCsvRow> rows, EventSettingsInfo burn, CancellationToken ct = default);
+
+    /// <summary>
     /// Existing non-withdrawn submissions, or one example row when there are none, plus the instructional banner.
     /// Events cannot see camp identity, so the caller resolves <paramref name="campName"/>.
     /// </summary>

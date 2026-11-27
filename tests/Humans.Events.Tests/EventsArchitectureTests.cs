@@ -55,6 +55,15 @@ public class EventsArchitectureTests
         }
     }
 
+    /// <summary>An import approves, so Board (which may read the dashboard) may not import.</summary>
+    [HumansFact]
+    public void EventsImportController_RequiresEventsManagePolicy()
+    {
+        RouteFor<EventsImportController>().Should().Be("Events/Import");
+        typeof(EventsImportController).GetCustomAttribute<AuthorizeAttribute>(inherit: false)!
+            .Policy.Should().Be(EventsPolicies.Manage);
+    }
+
     [HumansFact]
     public void EventsSubmissionSurface_RequiresAnAuthenticatedUser()
     {

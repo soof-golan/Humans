@@ -840,12 +840,7 @@ internal sealed class EventService(
         foreach (var row in rows)
         {
             var category = categories.First(c => string.Equals(c.Name, row.Category, StringComparison.OrdinalIgnoreCase));
-            var date = NodaTime.Text.LocalDatePattern.Iso.Parse(row.Date).Value;
-            var time = DateFormattingExtensions.TimeOfDayPattern.Parse(row.StartTime).Value;
-            var startAt = (date + time).InZoneLeniently(timeZone).ToInstant();
-            var recurrenceOffsets = row.IsRecurring && !string.IsNullOrEmpty(row.RecurrenceDays)
-                ? EventRecurrenceDays.DisplayDaysToOffsets(row.RecurrenceDays, gateOpeningDate, eventEndOffset)
-                : null;
+            var (startAt, recurrenceOffsets) = RowSchedule(row, gateOpeningDate, eventEndOffset, timeZone);
 
             var target = row.Id.HasValue
                 ? existingEvents.First(e => e.Id == row.Id.Value)
@@ -905,5 +900,88 @@ internal sealed class EventService(
 
         await repo.SaveImportedEventsAsync(created, updated, ct);
         return new BulkImportResult([], created.Count, updated.Count);
+    }
+
+    /// <summary>A validated row's start instant and stored recurrence offsets.</summary>
+    private static (Instant StartAt, string? RecurrenceOffsets) RowSchedule(
+        BulkCsvRow row, LocalDate gateOpeningDate, int eventEndOffset, DateTimeZone timeZone)
+    {
+        var date = NodaTime.Text.LocalDatePattern.Iso.Parse(row.Date).Value;
+        var time = DateFormattingExtensions.TimeOfDayPattern.Parse(row.StartTime).Value;
+        var offsets = row.IsRecurring && !string.IsNullOrEmpty(row.RecurrenceDays)
+            ? EventRecurrenceDays.DisplayDaysToOffsets(row.RecurrenceDays, gateOpeningDate, eventEndOffset)
+            : null;
+        return ((date + time).InZoneLeniently(timeZone).ToInstant(), offsets);
+    }
+
+    public async Task<BulkImportResult> AdminImportAsync(
+        Guid actorUserId, IReadOnlyList<BulkCsvRow> rows, EventSettingsInfo burn, CancellationToken ct = default)
+    {
+        var categories = await repo.GetActiveCategoriesAsync(ct);
+        var hosts = (await camps.GetCampsForEventAsync(burn.Id, ct))
+            .SelectMany(camp => new[] { camp.Slug, ResolveCampName(camp, burn.Id) }
+                .Where(name => !string.IsNullOrWhiteSpace(name))
+                .Select(name => (Name: name!.Trim(), camp.Id)))
+            .ToLookup(host => host.Name, host => host.Id, StringComparer.OrdinalIgnoreCase);
+
+        // Id rows are refused below; the shared validator would only report them as missing events.
+        var fieldErrors = EventBulkImportValidator.ValidateRows(
+                rows.Select(row => row with { Id = null }).ToList(), categories, [],
+                burn.GateOpeningDate, burn.EventEndOffset, burn.TimeZone, localizer)
+            .ToDictionary(error => error.RowNumber, error => error.Errors);
+        var errors = new List<BulkImportRowError>();
+        var hostOf = new Dictionary<int, Guid>();
+        foreach (var row in rows)
+        {
+            var rowErrors = fieldErrors.GetValueOrDefault(row.RowNumber)?.ToList() ?? [];
+            if (row.Id.HasValue)
+                rowErrors.Add("Id must be empty: the import only creates new entries.");
+            var matches = row.Barrio is null ? [] : hosts[row.Barrio].Distinct().ToList();
+            if (row.Barrio is null) rowErrors.Add("Barrio is required: name the host camp.");
+            else if (matches.Count == 0) rowErrors.Add($"Barrio '{row.Barrio}' matches no camp in this event.");
+            else if (matches.Count > 1) rowErrors.Add($"Barrio '{row.Barrio}' matches more than one camp: use its slug.");
+            else hostOf[row.RowNumber] = matches[0];
+
+            if (rowErrors.Count > 0)
+                errors.Add(new BulkImportRowError(row.RowNumber, row.Title, rowErrors));
+        }
+        if (errors.Count > 0)
+            return new BulkImportResult(errors, 0, 0);
+
+        // An admin who may approve imports approved entries; each carries its Approved moderation row.
+        var created = new List<Event>();
+        foreach (var row in rows)
+        {
+            var category = categories.First(c => string.Equals(c.Name, row.Category, StringComparison.OrdinalIgnoreCase));
+            var (startAt, recurrenceOffsets) = RowSchedule(row, burn.GateOpeningDate, burn.EventEndOffset, burn.TimeZone);
+            var guideEvent = new Event
+            {
+                Id = Guid.NewGuid(),
+                CampId = hostOf[row.RowNumber],
+                SubmitterUserId = actorUserId,
+                EventSettingsId = burn.Id
+            };
+            guideEvent.ApplyBarrioEdit(
+                category.Id, row.Title, row.Description, startAt, row.DurationMinutes,
+                row.LocationNote, row.Host, row.IsRecurring, recurrenceOffsets, row.PriorityRank);
+            guideEvent.Submit(clock);
+            guideEvent.ApplyModerationAction(EventModerationActionType.Approved, clock);
+            guideEvent.EventModerationActions.Add(new EventModerationAction
+            {
+                Id = Guid.NewGuid(),
+                GuideEventId = guideEvent.Id,
+                ActorUserId = actorUserId,
+                Action = EventModerationActionType.Approved,
+                Reason = "Imported by an admin",
+                CreatedAt = clock.GetCurrentInstant()
+            });
+            created.Add(guideEvent);
+        }
+
+        await repo.SaveImportedEventsAsync(created, [], ct);
+        var guideSettings = await repo.GetGuideSettingsAsync(ct);
+        await audit.LogAsync(EventsAuditActions.EventsImported, "EventGuide", guideSettings?.Id ?? Guid.Empty,
+            $"{created.Count} entries imported as approved", actorUserId);
+        return new BulkImportResult([], created.Count, 0);
     }
 }
