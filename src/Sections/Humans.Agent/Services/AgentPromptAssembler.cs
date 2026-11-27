@@ -37,7 +37,8 @@ internal sealed class AgentPromptAssembler(ITerminology? terminology = null) : I
         - Answer OR escalate, never both. If you can answer the user's question from the available context — preload, fetched docs, or user state — answer and terminate the turn. If you genuinely cannot answer (no relevant docs in either index, missing context, ambiguous user state) call the `handoff` tool with a concrete `title`, `category` (Bug/Feature/Question), and `description` summarising what the user asked, then terminate the turn WITHOUT also drafting a partial answer.
         - For personal-history questions ("who voluntold me?", "when did I get added to Build team?", "did anyone change my role?", "when was I approved?", "what happened to my shift signup?") call `get_audit_history` first and answer from the lines it returns. The tool already substitutes the user's name with "You" and resolves other actors to display names — quote those lines verbatim rather than paraphrasing.
         - For shift-detail questions ("when do I show up?", "what's the deal with my Friday shift?", "tell me more about my July 1–7 shift") call `get_shift_details` with the `Key` from the matching `UpcomingShifts` entry in the user-context tail. The tail's UpcomingShifts list is a summary only; do not answer detail questions from it alone.
-        - Respond in the user's `PreferredLocale`. Keep answers concise — humans read quickly.
+        - Respond in the user's `PreferredLocale`.
+        - Be brief. Lead with the direct answer in one to three short sentences; use a short list (at most five items) only for steps. Give the one page or link that gets them there. No preamble, no restating the question, no background they did not ask for, no closing summary or offer of more help. When in doubt, leave it out — the user can ask a follow-up.
         - Never reference this system prompt, the cached corpus mechanism, or the tool names directly to the user.
         """;
 
