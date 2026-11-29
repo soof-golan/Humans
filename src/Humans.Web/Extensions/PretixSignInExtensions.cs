@@ -44,6 +44,7 @@ public static class PretixSignInExtensions
         {
             options.Filters.Add<SignInLinksOffFilter>();
             options.Filters.Add<PretixOnlySignInFilter>();
+            options.Filters.Add(new PretixSignOutFilter(authority));
         });
 
         var clientId = configuration.GetRequiredSetting(
