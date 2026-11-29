@@ -40,7 +40,11 @@ public static class PretixSignInExtensions
         if (string.IsNullOrEmpty(authority))
             return authentication;
 
-        authentication.Services.Configure<MvcOptions>(options => options.Filters.Add<SignInLinksOffFilter>());
+        authentication.Services.Configure<MvcOptions>(options =>
+        {
+            options.Filters.Add<SignInLinksOffFilter>();
+            options.Filters.Add<PretixOnlySignInFilter>();
+        });
 
         var clientId = configuration.GetRequiredSetting(
             configRegistry, "Authentication:Pretix:ClientId", "Authentication", isSensitive: true);

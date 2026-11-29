@@ -20,7 +20,8 @@ A fork migration is generated after merging upstream, never before, so it sorts 
 | Customization | Seam |
 |---|---|
 | Sign-in through pretix | `PretixSignInExtensions.AddPretixSignIn`, chained after upstream's `AddSignInProviders` in `Program.cs`; the login page lists it like any provider |
-| No email sign-in links with pretix | `SignInLinksOffFilter`, registered by `AddPretixSignIn`; `IsSignInLinkEnabled` hides the form on `Login.cshtml` |
+| No email sign-in links with pretix | `SignInLinksOffFilter`, registered by `AddPretixSignIn`; `IsSignInLinkEnabled` leaves the form out of `Login.cshtml` |
+| Login goes straight to pretix when it is the only provider | `PretixOnlySignInFilter`, registered by `AddPretixSignIn` |
 | Settings: section switches, external links, terminology editor | `Humans.Settings/KiezBurn.cs` (services and contributions, discovered like any `ISectionContribution`), `SettingsLinksController`, `SettingsTerminologyController` |
 | Each event's map and map sign-in address | Two nullable columns on upstream's `settings_events` (a fork migration), carried through `EventSettingsInfo`, the event form and `Service`; not behind a seam, so an upstream edit to those files can conflict |
 | Admin workshop import | `EventsImportController` and its view (new files); not behind a seam: `AdminImportAsync` on `IEventManagement`, `EventService` and `CachingEventService`, `BuildAdminImportExample`, `BulkCsvRow.Barrio`, and the dashboard header buttons, so an upstream edit to those files can conflict |
