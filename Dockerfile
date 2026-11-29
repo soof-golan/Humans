@@ -1,3 +1,4 @@
+# syntax=docker/dockerfile:1
 # Build stage
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
@@ -9,12 +10,15 @@ WORKDIR /src
 COPY .editorconfig Directory.Build.props Directory.Packages.props ./
 COPY src/ src/
 
-# Restore packages
-RUN dotnet restore src/Humans.Web/Humans.Web.csproj
+# Restore packages. The cache mount keeps NuGet's package folder on the builder between builds, so a source edit
+# that re-runs this layer no longer downloads every package again.
+RUN --mount=type=cache,id=humans-nuget,target=/root/.nuget/packages \
+    dotnet restore src/Humans.Web/Humans.Web.csproj
 
 # Coolify passes SOURCE_COMMIT as a build arg; deploy-qa.sh sets it from the host repo
 ARG SOURCE_COMMIT=""
-RUN dotnet publish src/Humans.Web/Humans.Web.csproj -c Release -o /app/publish \
+RUN --mount=type=cache,id=humans-nuget,target=/root/.nuget/packages \
+    dotnet publish src/Humans.Web/Humans.Web.csproj -c Release -o /app/publish \
         -p:TreatWarningsAsErrors=false \
         -p:SourceRevisionId="${SOURCE_COMMIT}"
 
