@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using AwesomeAssertions;
 using Humans.Web.Tests.Infrastructure;
 using Xunit;
@@ -26,7 +25,7 @@ public sealed class LoginPageMethodsTests(NoDatabaseFactory factory) : IClassFix
 
         var html = await app.CreateClient().GetStringAsync("/Account/Login");
 
-        SignInLinkFormTag(html).Should().Contain("d-none");
+        html.Should().NotContain("SignInLinkRequest");
     }
 
     [HumansFact]
@@ -34,9 +33,6 @@ public sealed class LoginPageMethodsTests(NoDatabaseFactory factory) : IClassFix
     {
         var html = await factory.CreateClient().GetStringAsync("/Account/Login");
 
-        SignInLinkFormTag(html).Should().Contain("d-flex");
+        html.Should().Contain("SignInLinkRequest");
     }
-
-    private static string SignInLinkFormTag(string html) =>
-        Regex.Match(html, "<form[^>]*SignInLinkRequest[^>]*>", RegexOptions.None, TimeSpan.FromSeconds(1)).Value;
 }
