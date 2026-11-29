@@ -67,7 +67,9 @@
                     }
                 }
 
-                <form asp-controller="Account" asp-action="SignInLinkRequest" method="post" class="d-flex gap-2 justify-content-center" hidden="@(!Config.IsSignInLinkEnabled())">
+                @if (Config.IsSignInLinkEnabled())
+                {
+                <form asp-controller="Account" asp-action="SignInLinkRequest" method="post" class="d-flex gap-2 justify-content-center">
                     <input type="hidden" name="returnUrl" value="@ViewData["ReturnUrl"]" />
                     <input type="email" name="email" class="form-control" style="max-width: 280px;"
                            placeholder="@Localizer["Login_SignInLink_Placeholder"]" required />
@@ -76,6 +78,7 @@
                         @Localizer["Login_SignInLink_Submit"]
                     </button>
                 </form>
+                }
             </div>
         </div>
     </div>
