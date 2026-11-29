@@ -112,6 +112,8 @@ public sealed class ShiftSignupServiceEarlyEntryTests : ShiftsTestHarness
         SeedSignup(Guid.NewGuid(), finalDayShift.Id, SignupStatus.Confirmed);
         await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
 
+        // The day list is formatted in the current culture, which on a developer's machine is their own.
+        using var culture = new Humans.Base.Extensions.CultureScope("en-US");
         var result = await _service.SignUpRangeAsync(Guid.NewGuid(), rota.Id, -3, -1);
 
         result.Success.Should().BeTrue();
