@@ -86,6 +86,9 @@ public sealed class Section : ISection, ISectionAdminNav, ISectionEndpoints, ISe
                     return Task.CompletedTask;
                 };
             });
+        // AddMcp names its scheme, and the login page lists every named scheme as a way to sign in.
+        services.Configure<AuthenticationOptions>(options =>
+            options.SchemeMap[McpAuthenticationDefaults.AuthenticationScheme].DisplayName = null);
         services.Configure<McpServerOptions>(McpToolScopeGate.Install);
         services.AddHttpContextAccessor();
 
