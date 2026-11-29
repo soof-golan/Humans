@@ -15,12 +15,6 @@ behind a seam, so an upstream edit to the same area merges without a conflict.
 
 A fork migration is generated after merging upstream, never before, so it sorts after every upstream migration.
 
-## Deploying
-
-From a clean `git checkout --detach origin/kiezburn`, run `scripts/kiezburn/deploy.sh`. Fly builds the image while
-the tests run locally on the .NET 10 SDK (Homebrew `dotnet@10`; a native build is several times faster than one in
-Docker on macOS), and the image is released only if they pass.
-
 ## Where the customizations live
 
 | Customization | Seam |
