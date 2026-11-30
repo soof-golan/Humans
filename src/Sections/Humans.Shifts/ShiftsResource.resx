@@ -54,6 +54,8 @@
   <data name="Shifts_BrowseTitle" xml:space="preserve"><value>Browse Volunteer Options</value></data>
   <data name="Shifts_Department" xml:space="preserve"><value>Department</value></data>
   <data name="Shifts_AllDepartments" xml:space="preserve"><value>All Departments</value></data>
+  <data name="Shifts_CreateShift" xml:space="preserve"><value>Create shift</value></data>
+  <data name="Shifts_CreateShift_PickDepartment" xml:space="preserve"><value>Choose a department</value></data>
   <data name="Shifts_DayFilter_Label" xml:space="preserve"><value>Day</value></data>
   <data name="Shifts_DayFilter_AllDays" xml:space="preserve"><value>All Days</value></data>
   <data name="Shifts_PieCoverage_RowAria" xml:space="preserve"><value>Department coverage pies — click a pie to filter the page</value></data>

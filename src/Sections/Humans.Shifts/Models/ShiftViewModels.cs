@@ -196,6 +196,9 @@ internal sealed class ShiftBrowseViewModel
 
     /// <summary>Across all events, for the build/strike conflict-confirmation modal.</summary>
     public IReadOnlyList<UserSignupConflictItem> UserActiveSignups { get; set; } = [];
+
+    /// <summary>Targets of the "Create shift" control; empty hides it.</summary>
+    public IReadOnlyList<TeamInfo> ManageableDepartments { get; set; } = [];
 }
 
 internal sealed class DepartmentOption

@@ -98,6 +98,12 @@
   <data name="Shifts_AllDepartments" xml:space="preserve">
     <value>Alle Abteilungen</value>
   </data>
+  <data name="Shifts_CreateShift" xml:space="preserve">
+    <value>Schicht erstellen</value>
+  </data>
+  <data name="Shifts_CreateShift_PickDepartment" xml:space="preserve">
+    <value>Abteilung wählen</value>
+  </data>
   <data name="Shifts_DayFilter_Label" xml:space="preserve">
     <value>Tag</value>
   </data>

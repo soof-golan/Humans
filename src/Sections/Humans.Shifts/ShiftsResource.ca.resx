@@ -98,6 +98,12 @@
   <data name="Shifts_AllDepartments" xml:space="preserve">
     <value>Tots els departaments</value>
   </data>
+  <data name="Shifts_CreateShift" xml:space="preserve">
+    <value>Crear torn</value>
+  </data>
+  <data name="Shifts_CreateShift_PickDepartment" xml:space="preserve">
+    <value>Tria un departament</value>
+  </data>
   <data name="Shifts_DayFilter_Label" xml:space="preserve">
     <value>Dia</value>
   </data>

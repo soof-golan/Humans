@@ -98,6 +98,12 @@
   <data name="Shifts_AllDepartments" xml:space="preserve">
     <value>Alle afdelingen</value>
   </data>
+  <data name="Shifts_CreateShift" xml:space="preserve">
+    <value>Dienst aanmaken</value>
+  </data>
+  <data name="Shifts_CreateShift_PickDepartment" xml:space="preserve">
+    <value>Kies een afdeling</value>
+  </data>
   <data name="Shifts_DayFilter_Label" xml:space="preserve">
     <value>Dag</value>
   </data>

@@ -68,7 +68,8 @@ internal sealed class ShiftsController(
             tagIds,
             sort,
             periods,
-            isPrivileged),
+            isPrivileged,
+            user.Id),
             HttpContext.RequestAborted);
 
         model.UserId = user.Id;

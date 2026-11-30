@@ -5,6 +5,7 @@ using Humans.Shifts.Contracts;
 using Humans.Shifts.Domain;
 using Humans.Shifts.Models;
 using Humans.Shifts.Services.Dtos;
+using Humans.Teams.Contracts;
 using Humans.Users.Contracts;
 using Microsoft.Extensions.DependencyInjection;
 using NodaTime;
@@ -266,6 +267,9 @@ internal sealed class CachingShiftService(
 
     public Task<bool> CanManageOrApproveAnyShiftsAsync(Guid userId, CancellationToken ct = default) =>
         MgmtAsync(m => m.CanManageOrApproveAnyShiftsAsync(userId, ct));
+
+    public Task<IReadOnlyList<TeamInfo>> GetManageableDepartmentsAsync(Guid userId, CancellationToken ct = default) =>
+        MgmtAsync(m => m.GetManageableDepartmentsAsync(userId, ct));
 
     public Task<IReadOnlyList<RotaSearchHit>> SearchAsync(
         string query, int max, CancellationToken cancellationToken = default) =>
