@@ -424,7 +424,7 @@ public class ProfileControllerEditTests
         _userService.GetUserInfoAsync(_userId, Arg.Any<CancellationToken>()).Returns(info);
         if (serviceRefusal)
             _profileEditorService.SaveProfileAsync(Arg.Any<Guid>(), Arg.Any<ProfileSaveRequest>(), Arg.Any<CancellationToken>(), Arg.Any<IReadOnlyList<ContactFieldEditDto>?>(), Arg.Any<IReadOnlyList<ProfileLanguageInfo>?>(), Arg.Any<IReadOnlyCollection<Guid>?>())
-                .Returns(new ProfileEditResult(false, ErrorKey: "Users_Profile_BurnerCVRequired"));
+                .Returns(new ProfileEditResult(false, ErrorKey: "Users_Profile_InvalidLocation"));
         else
             _controller.ModelState.AddModelError(nameof(ProfileViewModel.BurnerName), "Invalid");
         var model = MakeValidModel();
@@ -489,14 +489,14 @@ public class ProfileControllerEditTests
     public async Task Edit_Post_ServiceRefusal_UsesExistingLocalizedFeedbackAndStopsAfterSaveEffects()
     {
         _profileEditorService.SaveProfileAsync(Arg.Any<Guid>(), Arg.Any<ProfileSaveRequest>(), Arg.Any<CancellationToken>(), Arg.Any<IReadOnlyList<ContactFieldEditDto>?>(), Arg.Any<IReadOnlyList<ProfileLanguageInfo>?>(), Arg.Any<IReadOnlyCollection<Guid>?>())
-            .Returns(new ProfileEditResult(false, ErrorKey: "Users_Profile_BurnerCVRequired"));
+            .Returns(new ProfileEditResult(false, ErrorKey: "Users_Profile_InvalidLocation"));
         var model = MakeValidModel();
 
         var result = await _controller.Edit(model);
 
         result.Should().BeOfType<ViewResult>().Which.Model.Should().BeSameAs(model);
-        _controller.ModelState[nameof(ProfileViewModel.NoPriorBurnExperience)]!.Errors.Should().ContainSingle()
-            .Which.ErrorMessage.Should().Be("Users_Profile_BurnerCVRequired");
+        _controller.ModelState[string.Empty]!.Errors.Should().ContainSingle()
+            .Which.ErrorMessage.Should().Be("Users_Profile_InvalidLocation");
         await _userService.DidNotReceiveWithAnyArgs().SaveProfileLanguagesAsync(default, default!);
         await _onboardingService.DidNotReceiveWithAnyArgs().ProfileSavedAsync(default);
     }

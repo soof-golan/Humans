@@ -411,7 +411,7 @@ A contact is identified by `ContactSource != null && LastSignInAt == null`. When
 | ContributionInterests | string? | null | Skills / availability statement (publicly visible on profile). |
 | BoardNotes | string? | null | Notes from the human intended for the Board (self + Board only). |
 | AdminNotes | string? (4000) | null | Admin-only notes (not visible to the human). |
-| NoPriorBurnExperience | bool | false | When true, CV entries are not required during onboarding. |
+| NoPriorBurnExperience | bool | false | When true, the edit form hides the CV entries; the CV counts as complete in profile completion. |
 | CreatedAt | Instant | — | Set on insert. |
 | UpdatedAt | Instant | — | Maintained by services. |
 

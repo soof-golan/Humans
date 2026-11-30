@@ -795,20 +795,15 @@ public sealed class ProfileServiceTests : ServiceTestHarness
     }
 
     [HumansFact]
-    public async Task SaveProfileAsync_EmptyCvWithoutNoPriorExperienceFlag_ReturnsRefusalWithoutWrites()
+    public async Task SaveProfileAsync_EmptyCvWithoutNoPriorExperienceFlag_Saves()
     {
         var userId = Guid.NewGuid();
         await SeedUserAsync(userId);
         var request = MakeRequest() with { VolunteerHistory = [], NoPriorBurnExperience = false };
 
-        var act = () => _editor.SaveProfileAsync(userId, request, ct: Xunit.TestContext.Current.CancellationToken);
+        var result = await _editor.SaveProfileAsync(userId, request, ct: Xunit.TestContext.Current.CancellationToken);
 
-        var result = await act();
-
-        result.Succeeded.Should().BeFalse();
-        result.ErrorKey.Should().Be("Users_Profile_BurnerCVRequired");
-        await _userService.DidNotReceiveWithAnyArgs().SaveProfileAsync(default, default!);
-        (await Db.Profiles.CountAsync(Xunit.TestContext.Current.CancellationToken)).Should().Be(0);
+        result.Succeeded.Should().BeTrue();
     }
 
     [HumansFact]

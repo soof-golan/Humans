@@ -9,8 +9,6 @@ internal sealed class ProfileEditorService(
     IContactFieldService contactFieldService,
     ILogger<ProfileEditorService> logger) : IProfileEditorService
 {
-    /// <summary>Refusal key for a CV payload with no entries and no "no prior experience" tick.</summary>
-    internal const string BurnerCvRequiredErrorKey = "Users_Profile_BurnerCVRequired";
     internal const string InvalidLocationErrorKey = "Users_Profile_InvalidLocation";
 
     private const int MaxProfilePictureUploadBytes = 20 * 1024 * 1024;
@@ -110,13 +108,6 @@ internal sealed class ProfileEditorService(
         if (request.Latitude is { } latitude && latitude is not (>= -90d and <= 90d)
             || request.Longitude is { } longitude && longitude is not (>= -180d and <= 180d))
             return InvalidLocationErrorKey;
-
-        // Entries or "no prior experience", checked only when a CV payload is present: name-only
-        // saves leave history untouched and must not be blocked.
-        if (request.VolunteerHistory is { Count: 0 } && !request.NoPriorBurnExperience)
-        {
-            return BurnerCvRequiredErrorKey;
-        }
         return null;
     }
 
