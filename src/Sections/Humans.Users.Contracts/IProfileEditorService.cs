@@ -4,8 +4,7 @@ namespace Humans.Users.Contracts;
 public interface IProfileEditorService
 {
     /// <summary>
-    /// Backstops the cross-field rules (a CV payload needs entries or <c>NoPriorBurnExperience</c>) with a refusal
-    /// before any write. Optional contacts and languages replace those collections; null leaves them unchanged.
+    /// Refuses an invalid request before any write. Optional contacts and languages replace those collections; null leaves them unchanged.
     /// Cross-section after-save effects belong to the controller, never here.
     /// </summary>
     Task<ProfileEditResult> SaveProfileAsync(

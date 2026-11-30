@@ -182,8 +182,7 @@ internal sealed class ProfileController(
         var errorKey = result.ErrorKey;
 
         var field = result.ErrorField?.Replace("ContactFields[", "EditableContactFields[", StringComparison.Ordinal)
-            ?? (string.Equals(errorKey, ProfileEditorService.BurnerCvRequiredErrorKey, StringComparison.Ordinal)
-                ? nameof(model.NoPriorBurnExperience) : string.Empty);
+            ?? string.Empty;
         if (string.Equals(field, nameof(ProfileSaveRequest.ProfilePictureData), StringComparison.Ordinal))
             field = nameof(model.ProfilePictureUpload);
         var message = result.ErrorArgumentKey is { } labelKey && errorKey is not null

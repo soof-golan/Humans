@@ -186,8 +186,8 @@ Legal first name(s), last name, emergency contact, board notes. Prefixed with lo
 - **ShowPrivateFirst:** Private → General → Contributor
 - `ShowPrivateFirst` is true when FirstName, LastName, and EmergencyContactName are all empty (new user hasn't filled them in yet)
 
-### Burner CV Validation
-Users must provide at least one Burner CV entry **or** check the "No prior burn experience" checkbox. Validated both client-side (on submit) and server-side. Profile fields and submitted CV history commit together and finish in order per member, keeping the declaration and history from the same submission together even if saving fails.
+### Burner CV Saving
+The Burner CV is optional: a profile saves with no entries and no "No prior burn experience" tick. Profile fields and submitted CV history commit together and finish in order per member, keeping the declaration and history from the same submission together even if saving fails.
 
 ## Validation Rules
 
@@ -198,7 +198,7 @@ Users must provide at least one Burner CV entry **or** check the "No prior burn 
 | BurnerName | Required, max 100 chars (form) |
 | Bio | Optional, max 1000 chars (form) |
 | CountryCode | Optional, ISO 3166-1 alpha-2 |
-| Burner CV | At least one entry OR NoPriorBurnExperience checked |
+| Burner CV | Optional |
 
 ## Admin Capabilities
 

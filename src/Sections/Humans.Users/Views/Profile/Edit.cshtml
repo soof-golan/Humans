@@ -370,9 +370,6 @@
                         <label asp-for="NoPriorBurnExperience" class="form-check-label">@Localizer["Users_Profile_NoPriorBurnExperience"]</label>
                         <span asp-validation-for="NoPriorBurnExperience" class="text-danger d-block"></span>
                     </div>
-                    <div id="cvRequiredAlert" class="alert alert-danger d-none">
-                        @Localizer["Users_Profile_BurnerCVRequired"]
-                    </div>
 
                     <hr />
 
@@ -865,28 +862,6 @@
                 container.appendChild(row);
                 setupLanguageRow(row);
                 row.querySelector('.language-code-select').focus();
-            });
-        })();
-    </script>
-    <script nonce="@Context.Items["CspNonce"]">
-        (function() {
-            const form = document.querySelector('form[action*="Edit"]');
-            const checkbox = document.getElementById('noPriorBurnCheckbox');
-            const historyContainer = document.getElementById('volunteerHistoryContainer');
-            const cvAlert = document.getElementById('cvRequiredAlert');
-            if (!form || !checkbox || !historyContainer || !cvAlert) return;
-
-            checkbox.addEventListener('change', () => cvAlert.classList.add('d-none'));
-
-            form.addEventListener('submit', function(e) {
-                const hasRows = historyContainer.querySelectorAll('.volunteer-history-row').length > 0;
-                if (!checkbox.checked && !hasRows) {
-                    e.preventDefault();
-                    cvAlert.classList.remove('d-none');
-                    cvAlert.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                } else {
-                    cvAlert.classList.add('d-none');
-                }
             });
         })();
     </script>
