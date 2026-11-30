@@ -31,3 +31,26 @@
 
     <button type="submit" class="btn btn-primary">Save</button>
 </form>
+
+<hr />
+<h3 class="h5">Shift tags</h3>
+<p class="small text-muted mb-2">@Html.Terms("Coordinators tag rotas with these, and volunteers filter and set preferences by them. Deleting a tag removes it from every rota and every volunteer's preferences.")</p>
+<div class="mw-540">
+    @foreach (var tag in Model.Tags)
+    {
+        <div class="d-flex gap-2 mb-2">
+            <form class="d-flex gap-2 flex-grow-1" method="post" asp-controller="Shifts" asp-action="RenameTag" asp-route-tagId="@tag.Id">
+                <input name="name" value="@tag.Name" maxlength="100" required class="form-control form-control-sm" aria-label="Tag name" />
+                <button type="submit" class="btn btn-outline-secondary btn-sm">Rename</button>
+            </form>
+            <form method="post" asp-controller="Shifts" asp-action="DeleteTag" asp-route-tagId="@tag.Id"
+                  data-confirm="@Html.Terms("Delete this tag from every rota and every volunteer's preferences?")">
+                <button type="submit" class="btn btn-outline-danger btn-sm">Delete</button>
+            </form>
+        </div>
+    }
+    <form class="d-flex gap-2 mt-3" method="post" asp-controller="Shifts" asp-action="AddTag">
+        <input name="name" maxlength="100" required class="form-control form-control-sm" placeholder="New tag" aria-label="New tag name" />
+        <button type="submit" class="btn btn-primary btn-sm">Add</button>
+    </form>
+</div>

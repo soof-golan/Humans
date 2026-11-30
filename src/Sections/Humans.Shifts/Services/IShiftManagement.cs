@@ -145,6 +145,12 @@ internal interface IShiftManagement
     /// <summary>Matches existing names case-insensitively.</summary>
     Task<ShiftTagSummary> GetOrCreateTagAsync(string name);
 
+    /// <summary>False when the tag is gone or another tag already has the name, case-insensitively.</summary>
+    Task<bool> RenameTagAsync(Guid tagId, string name, Guid actorUserId);
+
+    /// <summary>Also drops the tag from its rotas and from volunteers' preferences. False when the tag is gone.</summary>
+    Task<bool> DeleteTagAsync(Guid tagId, Guid actorUserId);
+
     /// <summary>Null when <paramref name="eventSettingsId"/> resolves to no event.</summary>
     Task<PostEventStats?> GetPostEventStatsAsync(
         Guid eventSettingsId,

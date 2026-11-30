@@ -333,6 +333,31 @@ internal sealed partial class ShiftRepository : IShiftManagementRepository
         return tag;
     }
 
+    public async Task<bool> RenameTagAsync(Guid tagId, string name, CancellationToken ct = default)
+    {
+        await using var ctx = await _factory.CreateDbContextAsync(ct);
+        var tag = await ctx.ShiftTags.FirstOrDefaultAsync(t => t.Id == tagId, ct);
+        if (tag is null) return false;
+
+        tag.Name = name;
+        await ctx.SaveChangesAsync(ct);
+        return true;
+    }
+
+    public async Task<string?> DeleteTagAsync(Guid tagId, CancellationToken ct = default)
+    {
+        await using var ctx = await _factory.CreateDbContextAsync(ct);
+        var tag = await ctx.ShiftTags
+            .Include(t => t.Rotas)
+            .Include(t => t.VolunteerPreferences)
+            .FirstOrDefaultAsync(t => t.Id == tagId, ct);
+        if (tag is null) return null;
+
+        ctx.ShiftTags.Remove(tag);
+        await ctx.SaveChangesAsync(ct);
+        return tag.Name;
+    }
+
     public async Task SetVolunteerTagPreferencesAsync(
         Guid userId, IReadOnlyList<Guid> tagIds, CancellationToken ct = default)
     {
