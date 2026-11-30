@@ -239,6 +239,13 @@ internal sealed class CachingShiftService(
     public Task<ShiftTagSummary> GetOrCreateTagAsync(string name) =>
         MgmtAsync(m => m.GetOrCreateTagAsync(name));
 
+    // Cached rotas carry their tag names.
+    public Task<bool> RenameTagAsync(Guid tagId, string name, Guid actorUserId) =>
+        WriteAsync(() => MgmtAsync(m => m.RenameTagAsync(tagId, name, actorUserId)), AllRotas);
+
+    public Task<bool> DeleteTagAsync(Guid tagId, Guid actorUserId) =>
+        WriteAsync(() => MgmtAsync(m => m.DeleteTagAsync(tagId, actorUserId)), AllRotas);
+
     // ── User views ──────────────────────────────────────────────────────
 
     public async ValueTask<ShiftUserView> GetUserAsync(Guid userId, CancellationToken ct = default) =>

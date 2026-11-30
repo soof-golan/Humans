@@ -12,10 +12,12 @@ internal sealed class ShiftsSettingsTabViewComponent(
 {
     public async Task<IViewComponentResult> InvokeAsync()
     {
-        var active = await burnSettings.GetActiveAsync(HttpContext.RequestAborted);
-        if (active is null) return View(new EventSettingsViewModel());
-
-        var knobs = await shiftMgmt.GetKnobsAsync(active.Id, HttpContext.RequestAborted);
-        return View(EventSettingsFormMapper.ToViewModel(knobs, active));
+        var ct = HttpContext.RequestAborted;
+        var active = await burnSettings.GetActiveAsync(ct);
+        var model = active is null
+            ? new EventSettingsViewModel()
+            : EventSettingsFormMapper.ToViewModel(await shiftMgmt.GetKnobsAsync(active.Id, ct), active);
+        model.Tags = [.. (await shiftMgmt.GetTagsAsync(ct: ct)).OrderBy(t => t.Name, StringComparer.OrdinalIgnoreCase)];
+        return View(model);
     }
 }

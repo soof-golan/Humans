@@ -993,6 +993,23 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
     private static readonly Guid ActorId = Guid.NewGuid();
 
     [HumansFact]
+    public async Task RenameTagAsync_RefusesAnotherTagsNameInAnyCase()
+    {
+        var tag = new ShiftTag { Id = Guid.NewGuid(), Name = "Working in the sun" };
+        ShiftsDb.ShiftTags.AddRange(tag, new ShiftTag { Id = Guid.NewGuid(), Name = "Heavy lifting" });
+        await ShiftsDb.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+
+        var refused = await _service.RenameTagAsync(tag.Id, " heavy LIFTING ", ActorId);
+        var recased = await _service.RenameTagAsync(tag.Id, " working in the SUN ", ActorId);
+
+        refused.Should().BeFalse();
+        recased.Should().BeTrue();
+        ShiftsDb.ChangeTracker.Clear();
+        (await ShiftsDb.ShiftTags.AsNoTracking().SingleAsync(t => t.Id == tag.Id, Xunit.TestContext.Current.CancellationToken))
+            .Name.Should().Be("working in the SUN");
+    }
+
+    [HumansFact]
     public async Task SaveKnobsAsync_NoRowYet_CreatesOneOnDemand()
     {
         var eventId = Guid.NewGuid();

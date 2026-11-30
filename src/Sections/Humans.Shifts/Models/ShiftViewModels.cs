@@ -18,6 +18,10 @@ namespace Humans.Shifts.Models;
 /// </summary>
 internal sealed class EventSettingsViewModel : IValidatableObject
 {
+    // Edited by their own forms beside this one, not posted with it.
+    [BindNever]
+    public IReadOnlyList<ShiftTagSummary> Tags { get; set; } = [];
+
     [BindRequired]
     public bool IsShiftBrowsingOpen { get; set; }
 

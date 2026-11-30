@@ -405,6 +405,61 @@ internal sealed class ShiftsController(
         return Redirect("/Settings#shifts");
     }
 
+    [HttpPost("Settings/Tags")]
+    [ValidateAntiForgeryToken]
+    [Authorize(Policy = PolicyNames.AdminOnly)]
+    public async Task<IActionResult> AddTag(string? name)
+    {
+        if (!IsValidTagName(name))
+        {
+            SetError("A tag name is required and must be 100 characters or fewer.");
+            return Redirect("/Settings#shifts");
+        }
+
+        var tag = await shiftMgmt.GetOrCreateTagAsync(name!);
+        SetSuccess($"Tag \"{tag.Name}\" added.");
+        return Redirect("/Settings#shifts");
+    }
+
+    [HttpPost("Settings/Tags/{tagId:guid}/Rename")]
+    [ValidateAntiForgeryToken]
+    [Authorize(Policy = PolicyNames.AdminOnly)]
+    public async Task<IActionResult> RenameTag(Guid tagId, string? name)
+    {
+        if (!IsValidTagName(name))
+        {
+            SetError("A tag name is required and must be 100 characters or fewer.");
+            return Redirect("/Settings#shifts");
+        }
+
+        var actor = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
+        if (actor is null) return Challenge();
+
+        if (await shiftMgmt.RenameTagAsync(tagId, name!, actor.Id))
+            SetSuccess("Tag renamed.");
+        else
+            SetError("That tag no longer exists, or another tag already has that name.");
+        return Redirect("/Settings#shifts");
+    }
+
+    [HttpPost("Settings/Tags/{tagId:guid}/Delete")]
+    [ValidateAntiForgeryToken]
+    [Authorize(Policy = PolicyNames.AdminOnly)]
+    public async Task<IActionResult> DeleteTag(Guid tagId)
+    {
+        var actor = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
+        if (actor is null) return Challenge();
+
+        if (await shiftMgmt.DeleteTagAsync(tagId, actor.Id))
+            SetSuccess("Tag deleted.");
+        else
+            SetError("That tag no longer exists.");
+        return Redirect("/Settings#shifts");
+    }
+
+    private static bool IsValidTagName(string? name) =>
+        !string.IsNullOrWhiteSpace(name) && name.Trim().Length <= 100;
+
     // Signups can span cycles, so each renders against its own rota's burn, resolved once up front: a lookup in
     // the projection would be an N+1.
     private async Task<IReadOnlyList<UserSignupConflictItem>> LoadUserActiveSignupsForUiAsync(Guid userId)

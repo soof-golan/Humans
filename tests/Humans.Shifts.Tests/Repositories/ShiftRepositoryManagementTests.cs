@@ -206,6 +206,52 @@ public sealed class ShiftRepositoryManagementTests : IDisposable
     }
 
     [HumansFact]
+    public async Task RenameTagAsync_RenamesOnlyThatTag()
+    {
+        var tag = new ShiftTag { Id = Guid.NewGuid(), Name = "Working in the sun" };
+        var other = new ShiftTag { Id = Guid.NewGuid(), Name = "Heavy lifting" };
+        _shiftsDbContext.ShiftTags.AddRange(tag, other);
+        await _shiftsDbContext.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+
+        var renamed = await _repo.RenameTagAsync(tag.Id, "Working by the fire", Xunit.TestContext.Current.CancellationToken);
+        var missing = await _repo.RenameTagAsync(Guid.NewGuid(), "Nope", Xunit.TestContext.Current.CancellationToken);
+
+        renamed.Should().BeTrue();
+        missing.Should().BeFalse();
+        var names = await _shiftsDbContext.ShiftTags.AsNoTracking()
+            .Select(t => t.Name).ToListAsync(Xunit.TestContext.Current.CancellationToken);
+        names.Should().BeEquivalentTo(["Working by the fire", "Heavy lifting"]);
+    }
+
+    [HumansFact]
+    public async Task DeleteTagAsync_LeavesNoRotaOrPreferenceReferencingIt()
+    {
+        var (_, rota) = await SeedRotaAsync(RotaPeriod.Event);
+        var tag = new ShiftTag { Id = Guid.NewGuid(), Name = "Working in the sun" };
+        var kept = new ShiftTag { Id = Guid.NewGuid(), Name = "Heavy lifting" };
+        _shiftsDbContext.ShiftTags.AddRange(tag, kept);
+        rota.Tags.Add(tag);
+        rota.Tags.Add(kept);
+        _shiftsDbContext.VolunteerTagPreferences.AddRange(
+            new VolunteerTagPreference { Id = Guid.NewGuid(), UserId = Guid.NewGuid(), ShiftTagId = tag.Id },
+            new VolunteerTagPreference { Id = Guid.NewGuid(), UserId = Guid.NewGuid(), ShiftTagId = kept.Id });
+        await _shiftsDbContext.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+
+        var deleted = await _repo.DeleteTagAsync(tag.Id, Xunit.TestContext.Current.CancellationToken);
+        var missing = await _repo.DeleteTagAsync(tag.Id, Xunit.TestContext.Current.CancellationToken);
+
+        deleted.Should().Be("Working in the sun");
+        missing.Should().BeNull();
+        _shiftsDbContext.ChangeTracker.Clear();
+        var rotaTags = await _shiftsDbContext.Rotas.AsNoTracking().Where(r => r.Id == rota.Id)
+            .SelectMany(r => r.Tags).Select(t => t.Id).ToListAsync(Xunit.TestContext.Current.CancellationToken);
+        rotaTags.Should().Equal(kept.Id);
+        var preferred = await _shiftsDbContext.VolunteerTagPreferences.AsNoTracking()
+            .Select(v => v.ShiftTagId).ToListAsync(Xunit.TestContext.Current.CancellationToken);
+        preferred.Should().Equal(kept.Id);
+    }
+
+    [HumansFact]
     public async Task SetVolunteerTagPreferencesAsync_ReplacesExisting()
     {
         var userId = Guid.NewGuid();

@@ -71,6 +71,12 @@ internal partial interface IShiftManagementRepository : IRepository
     /// <summary>Matches existing names case-insensitively.</summary>
     Task<ShiftTag> GetOrCreateTagAsync(string name, CancellationToken ct = default);
 
+    /// <summary>False when no tag has <paramref name="tagId"/>.</summary>
+    Task<bool> RenameTagAsync(Guid tagId, string name, CancellationToken ct = default);
+
+    /// <summary>Also drops the tag from its rotas and from volunteers' preferences. Null when no tag has <paramref name="tagId"/>.</summary>
+    Task<string?> DeleteTagAsync(Guid tagId, CancellationToken ct = default);
+
     /// <summary>Delete-then-insert in one save.</summary>
     Task SetVolunteerTagPreferencesAsync(
         Guid userId, IReadOnlyList<Guid> tagIds, CancellationToken ct = default);

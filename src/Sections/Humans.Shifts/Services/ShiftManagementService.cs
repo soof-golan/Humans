@@ -1332,6 +1332,32 @@ internal sealed class ShiftManagementService(
         return new ShiftTagSummary(tag.Id, tag.Name);
     }
 
+    public async Task<bool> RenameTagAsync(Guid tagId, string name, Guid actorUserId)
+    {
+        var trimmed = name.Trim();
+        var tags = await repo.GetTagsAsync();
+        var tag = tags.FirstOrDefault(t => t.Id == tagId);
+        if (tag is null || tags.Any(t => t.Id != tagId && string.Equals(t.Name, trimmed, StringComparison.OrdinalIgnoreCase)))
+            return false;
+
+        if (!await repo.RenameTagAsync(tagId, trimmed)) return false;
+        await auditLogService.LogAsync(
+            ShiftsAuditActions.ShiftTagRenamed, nameof(ShiftTag), tagId,
+            $"Shift tag \"{tag.Name}\" renamed to \"{trimmed}\".", actorUserId);
+        return true;
+    }
+
+    public async Task<bool> DeleteTagAsync(Guid tagId, Guid actorUserId)
+    {
+        var name = await repo.DeleteTagAsync(tagId);
+        if (name is null) return false;
+
+        await auditLogService.LogAsync(
+            ShiftsAuditActions.ShiftTagDeleted, nameof(ShiftTag), tagId,
+            $"Shift tag \"{name}\" deleted, with its rota tags and volunteer preferences.", actorUserId);
+        return true;
+    }
+
     public async Task<bool> SetVolunteerTagPreferencesAsync(Guid userId, IReadOnlyList<Guid> tagIds)
     {
         var knownIds = (await repo.GetTagsAsync()).Select(tag => tag.Id).ToHashSet();
