@@ -230,7 +230,7 @@
                         <form asp-action="DeleteRota" asp-route-slug="@Model.Department.Slug" asp-route-rotaId="@rota.Id" method="post" class="d-inline">
                             @Html.AntiForgeryToken()
                             <button type="submit" class="btn btn-sm btn-outline-danger"
-                                    data-confirm="Delete this rota and all its shifts?">
+                                    data-confirm="@Html.Terms("Delete this rota and all its shifts?")">
                                 Delete
                             </button>
                         </form>
@@ -341,7 +341,7 @@
                                     </div>
                                     <div class="col-md-2">
                                         <button type="submit" class="btn btn-warning"
-                                                data-confirm="Move this rota and all its shifts to the selected team?">
+                                                data-confirm="@Html.Terms("Move this rota and all its shifts to the selected team?")">
                                             Move
                                         </button>
                                     </div>
@@ -939,7 +939,7 @@
     @if (Model.CanManageShifts)
     {
         <div class="card mb-4">
-            <div class="card-header"><h5 class="mb-0">Create Rota</h5></div>
+            <div class="card-header"><h5 class="mb-0">@Html.Terms("Create rota")</h5></div>
             <div class="card-body">
                 <form asp-action="CreateRota" asp-route-slug="@Model.Department.Slug" method="post">
                     @Html.AntiForgeryToken()
@@ -1018,10 +1018,10 @@
         </div>
 
         <div class="card mb-4">
-            <div class="card-header"><h5 class="mb-0">Email everyone in upcoming rotas</h5></div>
+            <div class="card-header"><h5 class="mb-0">@Html.Terms("Email everyone in upcoming rotas")</h5></div>
             <div class="card-body">
                 <p class="mb-2">
-                    Send a single message to every human signed up on any of this team's current or upcoming rotas.
+                    @Html.Terms("Send a single message to every human signed up on any of this team's current or upcoming rotas.")
                     Each recipient gets one email listing their own shifts; replies come back to you.
                 </p>
                 <a asp-action="EmailTeamRotas" asp-route-slug="@Model.Department.Slug" class="btn btn-outline-primary">
