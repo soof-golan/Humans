@@ -23,12 +23,15 @@
                 <span>@Localizer["Agent_Help_Menu_TalkWithAgent"]</span>
             </button>
         }
-        <button type="button" role="menuitem" class="help-widget-menu-item"
-                id="helpWidgetIssueItem"
-                data-bs-toggle="modal" data-bs-target="#issuesWidgetModal">
-            <i class="fa-solid fa-circle-exclamation me-2 text-primary"></i>
-            <span>@Localizer["Agent_Help_Menu_CreateIssue"]</span>
-        </button>
+        @if (Model.IssuesAvailable)
+        {
+            <button type="button" role="menuitem" class="help-widget-menu-item"
+                    id="helpWidgetIssueItem"
+                    data-bs-toggle="modal" data-bs-target="#issuesWidgetModal">
+                <i class="fa-solid fa-circle-exclamation me-2 text-primary"></i>
+                <span>@Localizer["Agent_Help_Menu_CreateIssue"]</span>
+            </button>
+        }
     </div>
 </div>
 
@@ -78,7 +81,10 @@
 }
 
 @* The modal markup lives in Issues (_IssueWidgetModal) so its copy resolves against IssuesResource. *@
-@await Html.PartialAsync("_IssueWidgetModal", Model.PagePath)
+@if (Model.IssuesAvailable)
+{
+    @await Html.PartialAsync("_IssueWidgetModal", Model.PagePath)
+}
 
 <link rel="stylesheet" href="~/_content/Humans.Agent/css/agent.css" asp-append-version="true" />
 @if (Model.AgentAvailable)
