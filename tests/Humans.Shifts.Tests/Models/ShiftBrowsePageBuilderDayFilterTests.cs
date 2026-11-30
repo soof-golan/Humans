@@ -60,7 +60,8 @@ public class ShiftBrowsePageBuilderDayFilterTests
         TagIds: null,
         Sort: sort,
         Periods: null,
-        IsPrivileged: false);
+        IsPrivileged: false,
+        UserId: Guid.NewGuid());
 
     [HumansTheory]
     [Xunit.InlineData("999")]

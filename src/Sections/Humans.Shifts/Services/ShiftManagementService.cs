@@ -49,6 +49,23 @@ internal sealed class ShiftManagementService(
         (await Permissions.GetOwnersAsync(userId, ShiftsPermissions.Manage, ct)).Count > 0
         || (await Permissions.GetOwnersAsync(userId, ShiftsPermissions.Approve, ct)).Count > 0;
 
+    public async Task<IReadOnlyList<TeamInfo>> GetManageableDepartmentsAsync(Guid userId, CancellationToken ct = default) =>
+        SelectManageableDepartments(
+            await Permissions.GetOwnersAsync(userId, ShiftsPermissions.Manage, ct),
+            await TeamService.GetTeamsAsync(ct));
+
+    /// <summary>Keeps the teams <see cref="CreateRotaAsync(Rota, IReadOnlyList{Guid})"/> accepts: active, and not a system team.</summary>
+    internal static IReadOnlyList<TeamInfo> SelectManageableDepartments(
+        IEnumerable<Owner> owners, IReadOnlyDictionary<Guid, TeamInfo> teams) =>
+        owners
+            .Where(o => string.Equals(o.Kind, TeamOwner.Kind, StringComparison.Ordinal))
+            .Select(o => teams.GetValueOrDefault(o.Id))
+            .OfType<TeamInfo>()
+            .Where(t => t.IsActive && t.SystemTeamType == SystemTeamType.None)
+            .DistinctBy(t => t.Id)
+            .OrderBy(t => t.Name, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
     public async Task<ShiftEventKnobs?> GetKnobsAsync(Guid eventSettingsId, CancellationToken ct = default)
     {
         var entity = await repo.GetEventSettingsByIdAsync(eventSettingsId, ct);

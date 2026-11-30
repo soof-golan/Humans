@@ -179,7 +179,7 @@ Selected routes:
 
 | Route | Purpose |
 |---|---|
-| `GET /Shifts` | Browse shifts (department/date/period/tag filters) |
+| `GET /Shifts` | Browse shifts (department/date/period/tag filters). A "Create shift" control links to `/Teams/{slug}/Shifts` for each active non-system team the viewer holds `Shifts.Manage` on (one team: a button; several: a menu); hidden when there are none |
 | `GET /Shifts/Mine` | Volunteer's own signups; range summaries reuse translated single-day/multi-day date-and-count templates in every supported culture |
 | `POST /Shifts/ToggleDay` | Per-day instant signup/bail on the browse page (AJAX, returns the re-rendered row); if the active event has disappeared, redirects to browse via `204` + `X-Redirect` without mutating signups |
 | `POST /Shifts/Bail` | Single bail |
@@ -396,7 +396,8 @@ Invalid rota and shift edits redisplay the team shift page without saving. Only 
 - Missing dietary info never blocks a signup (nobodies-collective/Humans#2104): no Sign-Up button is disabled for it and no signup path consults Cantina.
 - The advisory dietary-missing banner passes `HttpContext.RequestAborted` through its qualifying-signup and Cantina `GetDietaryProfileAsync` reads. It still suppresses operational failures so the Shifts page renders, but does not log a disconnected browser as a banner failure.
 
-- Regular humans **cannot** manage rotas or shifts. They can only browse and sign up.
+- Regular humans **cannot** manage rotas or shifts. They can only browse and sign up, and the browse page shows them no "Create shift" control.
+- Approve-only coordinators (`Shifts.Approve` without `Shifts.Manage`) get no "Create shift" control.
 - Coordinator range assignment requires both day offsets and rejects missing or malformed
   values with 400 after department authorization and rota ownership checks, before enrollment.
   Explicit day zero remains valid input.

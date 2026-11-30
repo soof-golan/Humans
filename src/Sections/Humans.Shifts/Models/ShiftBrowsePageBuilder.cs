@@ -22,7 +22,8 @@ internal sealed record ShiftBrowsePageRequest(
     IReadOnlyList<Guid>? TagIds,
     string? Sort,
     IReadOnlyList<string>? Periods,
-    bool IsPrivileged);
+    bool IsPrivileged,
+    Guid UserId);
 
 internal sealed class ShiftBrowsePageBuilder(
     IShiftManagement shiftManagement,
@@ -142,7 +143,10 @@ internal sealed class ShiftBrowsePageBuilder(
             UserPreferredTagIds = request.UserTagPreferences.Select(t => t.ShiftTagId).ToHashSet(),
             MySignupCount = request.UserSignups.Count(s => s.Status is SignupStatus.Confirmed or SignupStatus.Pending),
             UserActiveSignups = request.UserActiveSignups,
-            CoveragePies = coveragePies
+            CoveragePies = coveragePies,
+            ManageableDepartments = request.IsPrivileged
+                ? await shiftManagement.GetManageableDepartmentsAsync(request.UserId, ct)
+                : []
         };
     }
 

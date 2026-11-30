@@ -107,11 +107,15 @@
     .disclosure-chevron.rotated {
         transform: rotate(90deg);
     }
+    .shifts-create-menu {
+        max-height: 60vh;
+        overflow-y: auto;
+    }
 </style>
 <div class="container py-4">
     @* shifts.js reads this for the InstantToggle AJAX. *@
     @Html.AntiForgeryToken()
-    <div class="d-flex justify-content-between align-items-center mb-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <ul class="nav nav-tabs shifts-nav-tabs border-0" role="tablist">
             <li class="nav-item" role="presentation">
                 <a class="nav-link active" asp-action="Index" role="tab" aria-selected="true" aria-current="page">@Localizer["Shifts_BrowseTitle"]</a>
@@ -126,9 +130,26 @@
                 </a>
             </li>
         </ul>
-        <div class="d-flex gap-2">
+        <div class="d-flex flex-wrap gap-2">
             @* The modal stays in the DOM for the "Learn more" button. *@
             <span class="shifts-hidden-info-btn"><vc:access-matrix section="Shifts" /></span>
+            @if (Model.ManageableDepartments.Count == 1)
+            {
+                <a asp-controller="ShiftAdmin" asp-action="Index" asp-route-slug="@Model.ManageableDepartments[0].Slug" class="btn btn-outline-primary btn-sm"><i class="fa-solid fa-plus me-1"></i>@Localizer["Shifts_CreateShift"] <i class="fa-solid fa-lock auth-lock-icon"></i></a>
+            }
+            else if (Model.ManageableDepartments.Count > 1)
+            {
+                <div class="dropdown">
+                    <button type="button" class="btn btn-outline-primary btn-sm dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false"><i class="fa-solid fa-plus me-1"></i>@Localizer["Shifts_CreateShift"] <i class="fa-solid fa-lock auth-lock-icon"></i></button>
+                    <ul class="dropdown-menu dropdown-menu-end shifts-create-menu">
+                        <li><h6 class="dropdown-header">@Localizer["Shifts_CreateShift_PickDepartment"]</h6></li>
+                        @foreach (var dept in Model.ManageableDepartments)
+                        {
+                            <li><a class="dropdown-item" asp-controller="ShiftAdmin" asp-action="Index" asp-route-slug="@dept.Slug">@dept.Name</a></li>
+                        }
+                    </ul>
+                </div>
+            }
             <a asp-controller="ShiftDashboard" asp-action="Index" class="btn btn-outline-warning btn-sm" authorize-policy="@ShiftsPolicies.DepartmentRead"><i class="fa-solid fa-gauge-high me-1"></i>Dashboard <i class="fa-solid fa-lock auth-lock-icon"></i></a>
             <a href="/Settings#shifts" class="btn btn-outline-secondary btn-sm" authorize-policy="AdminOnly"><i class="fa-solid fa-gear me-1"></i>Settings <i class="fa-solid fa-lock auth-lock-icon"></i></a>
         </div>

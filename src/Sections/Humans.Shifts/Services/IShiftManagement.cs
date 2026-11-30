@@ -1,6 +1,7 @@
 using Humans.Shifts.Services.Dtos;
 using Humans.Shifts.Domain;
 using Humans.Shifts.Contracts;
+using Humans.Teams.Contracts;
 
 using NodaTime;
 
@@ -59,6 +60,9 @@ internal interface IShiftManagement
 
     /// <summary>Holds <see cref="ShiftsPermissions.Approve"/> on the team.</summary>
     Task<bool> CanApproveSignupsAsync(Guid userId, Guid departmentTeamId, CancellationToken ct = default);
+
+    /// <summary>Active non-system teams the person holds <see cref="ShiftsPermissions.Manage"/> on, by name: where they may create rotas and shifts.</summary>
+    Task<IReadOnlyList<TeamInfo>> GetManageableDepartmentsAsync(Guid userId, CancellationToken ct = default);
 
     /// <summary>Tags change only when <see cref="UpdateRotaInput.TagIds"/> is non-null. False when the rota doesn't exist.</summary>
     Task<bool> UpdateRotaAsync(UpdateRotaInput input);
