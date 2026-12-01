@@ -25,7 +25,9 @@
       "Elsewhere": "Kiez Burn",
       // The association's name. A sentence ending on it keeps one full stop.
       "Nobodies Collective.": "Kiez Burn e.V.",
-      "Nobodies Collective": "Kiez Burn e.V."
+      "Nobodies Collective": "Kiez Burn e.V.",
+      // The phase before gate opening. "setup" and "set up" (onboarding, configuration) stay.
+      "set-up": "build"
     },
     // An entry in the Events guide is a workshop. "Event" itself stays: it is also the festival.
     "named": {

@@ -111,7 +111,7 @@
                     .Column("Confirmed", r => r.TotalConfirmed, o => o.End())
                     .Column("No-Shows", r => r.TotalNoShow, o => o.End())
                     .Template("Completion", completionCell, o => o.End(), sortBy: d => d.TotalConfirmed + d.TotalNoShow > 0 ? d.CompletionPct : (int?)null)
-                    .Template("Set-Up", setUpCell, o => o.Css("text-center").HeaderCss("text-center"), sortBy: d => d.Build.CompletionPct)
+                    .Template(Html.Terms("Set-Up"), setUpCell, o => o.Css("text-center").HeaderCss("text-center"), sortBy: d => d.Build.CompletionPct)
                     .Template("Event", eventCell, o => o.Css("text-center").HeaderCss("text-center"), sortBy: d => d.Event.CompletionPct)
                     .Template("Strike", strikeCell, o => o.Css("text-center").HeaderCss("text-center"), sortBy: d => d.Strike.CompletionPct)
                     .Css("align-middle")
