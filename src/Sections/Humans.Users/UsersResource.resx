@@ -417,6 +417,10 @@
   <data name="Users_Medical_NoneOnFile" xml:space="preserve"><value>No medical conditions on file.</value></data>
   <data name="Users_Medical_RevealFailed" xml:space="preserve"><value>Could not load the medical details.</value></data>
   <data name="Users_Medical_RevealTitle" xml:space="preserve"><value>Show medical details (every look is recorded in the audit log)</value></data>
+  <data name="Users_LegalName_RevealTitle" xml:space="preserve"><value>Show legal name (every look is recorded in the audit log)</value></data>
+  <data name="Users_LegalName_RevealFailed" xml:space="preserve"><value>Could not load the legal name.</value></data>
+  <data name="Users_LegalName_RevealsTitle" xml:space="preserve"><value>Who has looked at your legal name</value></data>
+  <data name="Users_LegalName_RevealsEmpty" xml:space="preserve"><value>Nobody outside the Board has looked at your legal name.</value></data>
   <data name="Users_Profile_InvalidLocation" xml:space="preserve"><value>Select a valid location.</value></data>
   <data name="Users_ProfileEdit_ShiftPreferences" xml:space="preserve"><value>Edit preferences</value></data>
   <data name="Users_ProfileEdit_ShiftPreferencesHelp" xml:space="preserve"><value>Select tags that match the kind of work you enjoy. Matching shifts will be highlighted with a star.</value></data>

@@ -785,6 +785,10 @@
   <data name="Users_Medical_NoneOnFile" xml:space="preserve"><value>No hi ha condicions mèdiques registrades.</value></data>
   <data name="Users_Medical_RevealFailed" xml:space="preserve"><value>No s'han pogut carregar les dades mèdiques.</value></data>
   <data name="Users_Medical_RevealTitle" xml:space="preserve"><value>Mostra les dades mèdiques (cada consulta queda registrada al registre d'auditoria)</value></data>
+  <data name="Users_LegalName_RevealTitle" xml:space="preserve"><value>Mostra el nom legal (cada consulta queda registrada al registre d'auditoria)</value></data>
+  <data name="Users_LegalName_RevealFailed" xml:space="preserve"><value>No s'ha pogut carregar el nom legal.</value></data>
+  <data name="Users_LegalName_RevealsTitle" xml:space="preserve"><value>Qui ha consultat el teu nom legal</value></data>
+  <data name="Users_LegalName_RevealsEmpty" xml:space="preserve"><value>Ningú de fora de la junta ha consultat el teu nom legal.</value></data>
   <data name="Users_Profile_InvalidLocation" xml:space="preserve"><value>Selecciona una ubicació vàlida.</value></data>
   <data name="Users_ProfileEdit_ShiftPreferences" xml:space="preserve">
     <value>Editar preferències</value>

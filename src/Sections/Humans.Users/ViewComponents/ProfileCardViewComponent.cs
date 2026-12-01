@@ -36,7 +36,7 @@ public sealed class ProfileCardViewComponent(
         var profile = info.Profile;
 
         var isOwnProfile = viewMode == ProfileCardViewMode.Self;
-        var canViewLegalName = viewMode != ProfileCardViewMode.Public;
+        var showsBoardInfo = viewMode != ProfileCardViewMode.Public;
         var viewerUserId = userId; // default for self/admin
 
         if (viewMode == ProfileCardViewMode.Public)
@@ -47,8 +47,17 @@ public sealed class ProfileCardViewComponent(
             if (viewer is null) return Content(string.Empty);
 
             viewerUserId = viewer.Id;
-            canViewLegalName = await systemRoleService.IsUserBoardMemberAsync(viewerUserId, ct);
+            showsBoardInfo = await systemRoleService.IsUserBoardMemberAsync(viewerUserId, ct);
         }
+
+        // Kiez Burn fork: an admin card outside the Board masks the legal name behind the audited reveal.
+        var canViewLegalName = viewMode switch
+        {
+            ProfileCardViewMode.Self => true,
+            ProfileCardViewMode.Public => showsBoardInfo,
+            _ => await Services.LegalNameService.CanViewDirectlyAsync(
+                userService, systemRoleService, userId, UserClaimsPrincipal.GetUserId(), ct),
+        };
 
         var contactFields = profile is not null
             ? await contactFieldService.GetVisibleContactFieldsAsync(userId, viewerUserId, ct)
@@ -89,13 +98,14 @@ public sealed class ProfileCardViewComponent(
             BirthdayDay = profile?.BirthdayDay,
             Bio = profile?.Bio,
             ContributionInterests = profile?.ContributionInterests,
-            BoardNotes = canViewLegalName ? profile?.BoardNotes : null,
+            BoardNotes = showsBoardInfo ? profile?.BoardNotes : null,
             FirstName = canViewLegalName && profile is not null ? info.FirstName : null,
             LastName = canViewLegalName && profile is not null ? info.LastName : null,
-            EmergencyContactName = canViewLegalName ? profile?.EmergencyContactName : null,
-            EmergencyContactPhone = canViewLegalName ? profile?.EmergencyContactPhone : null,
-            EmergencyContactRelationship = canViewLegalName ? profile?.EmergencyContactRelationship : null,
+            EmergencyContactName = showsBoardInfo ? profile?.EmergencyContactName : null,
+            EmergencyContactPhone = showsBoardInfo ? profile?.EmergencyContactPhone : null,
+            EmergencyContactRelationship = showsBoardInfo ? profile?.EmergencyContactRelationship : null,
             ViewMode = viewMode,
+            ShowsBoardInfo = showsBoardInfo,
             CanViewLegalName = canViewLegalName,
             UserEmails = visibleEmails.OrderBy(e => e.Email, StringComparer.OrdinalIgnoreCase).Select(e => new UserEmailDisplayViewModel
             {

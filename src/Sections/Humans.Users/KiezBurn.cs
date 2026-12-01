@@ -27,6 +27,7 @@ internal static class KiezBurnServices
     internal static void Register(IServiceCollection services)
     {
         services.AddScoped<MedicalConditionsPurge>();
+        services.AddScoped<Services.LegalNameService>();
         services.AddSingleton<IAuditActionContributor, KiezBurnAuditActions>();
     }
 }
@@ -35,6 +36,10 @@ internal sealed class KiezBurnAuditActions : AuditActionContributor
 {
     public static readonly AuditActionDefinition MedicalConditionsPurged =
         new("MedicalConditionsPurged", AuditKept.Forever, Verb: "purged the medical conditions of");
+
+    // Entity "User" + the subject's id is what the member's own profile lists.
+    public static readonly AuditActionDefinition LegalNameRevealed =
+        new("LegalNameRevealed", AuditKept.Forever, Verb: "looked at the legal name of");
 }
 
 /// <summary>Clears every member's medical conditions, auditing each one. Never hands out the text.</summary>

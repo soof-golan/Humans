@@ -22,6 +22,11 @@ internal sealed class ProfileCardViewModel
     public string? EmergencyContactPhone { get; set; }
     public string? EmergencyContactRelationship { get; set; }
     public ProfileCardViewMode ViewMode { get; set; }
+
+    /// <summary>The Board information card: the member, the Board, and admin cards.</summary>
+    public bool ShowsBoardInfo { get; set; }
+
+    /// <summary>The member and the Board only; an admin card outside the Board shows the audited reveal instead.</summary>
     public bool CanViewLegalName { get; set; }
     public string? PreferredLanguage { get; set; }
 

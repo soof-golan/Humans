@@ -1,6 +1,6 @@
 @model Humans.Users.Models.ProfileCardViewModel
 
-@if (Model.CanViewLegalName)
+@if (Model.ShowsBoardInfo)
 {
     <div class="card mb-4">
         <div class="card-header d-flex justify-content-between align-items-center">
@@ -19,7 +19,39 @@
             <dl class="row mb-0">
                 <dt class="col-3">@Localizer["Users_Profile_LegalName"]</dt>
                 <dd class="col-9">
-                    @if (!string.IsNullOrEmpty(Model.FirstName) || !string.IsNullOrEmpty(Model.LastName))
+                    @if (!Model.CanViewLegalName)
+                    {
+                        @* Kiez Burn fork: outside the Board the name is not in the page. Each click is one audited
+                           reveal, listed to the member on their own profile. *@
+                        <span class="text-muted me-2" aria-hidden="true">••••••</span>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" id="legal-name-reveal"
+                                authorize-policy="@UsersPolicies.Read"
+                                data-reveal-url="@Url.Action("RevealLegalName", "ProfileView", new { id = Model.UserId })"
+                                data-none-text="@SharedLocalizer["Common_NotProvided"].Value"
+                                data-failed-text="@Localizer["Users_LegalName_RevealFailed"].Value">
+                            <i class="fa-solid fa-eye me-1"></i>@Localizer["Users_LegalName_RevealTitle"]
+                        </button>
+                        <script>
+                            document.getElementById('legal-name-reveal')?.addEventListener('click', function () {
+                                var btn = this;
+                                btn.disabled = true;
+                                Humans.postJson(btn.getAttribute('data-reveal-url'))
+                                    .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
+                                    .then(function (data) {
+                                        var text = document.createElement('span');
+                                        if (!data.text) text.className = 'text-muted';
+                                        text.textContent = data.text || btn.getAttribute('data-none-text');
+                                        btn.previousElementSibling?.remove();
+                                        btn.replaceWith(text);
+                                    })
+                                    .catch(function () {
+                                        btn.disabled = false;
+                                        btn.title = btn.getAttribute('data-failed-text');
+                                    });
+                            });
+                        </script>
+                    }
+                    else if (!string.IsNullOrEmpty(Model.FirstName) || !string.IsNullOrEmpty(Model.LastName))
                     {
                         @($"{Model.FirstName} {Model.LastName}")
                     }

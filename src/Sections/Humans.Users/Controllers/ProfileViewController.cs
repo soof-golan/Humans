@@ -29,7 +29,8 @@ internal sealed class ProfileViewController(
     IGovernanceService governanceService,
     ISystemRoleService roleAssignments,
     IAuthorizationService authorizationService,
-    MedicalConditionsService medicalConditions) : HumansControllerBase(userService)
+    MedicalConditionsService medicalConditions,
+    LegalNameService legalNames) : HumansControllerBase(userService)
 {
     private readonly IUserManagement _userService = userService;
 
@@ -174,6 +175,21 @@ internal sealed class ProfileViewController(
         // Null text is "nothing on file": the button shows for every viewer the policy admits, because no
         // other section may know whether a member has conditions.
         var text = await medicalConditions.RevealAsync(id, actor.Id, ct);
+        return Json(new { text });
+    }
+
+    /// <summary>
+    /// Kiez Burn fork: hands one member's legal name to a Users reader outside the Board and records who looked. The
+    /// card masks it for them; the member and the Board see it there outright.
+    /// </summary>
+    [HttpPost("{id:guid}/LegalName/Reveal")]
+    [Authorize(Policy = UsersPolicies.Read)]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> RevealLegalName(Guid id, CancellationToken ct)
+    {
+        if (await GetCurrentUserInfoAsync(ct) is not { } actor) return Forbid();
+
+        var text = await legalNames.RevealAsync(id, actor.Id, ct);
         return Json(new { text });
     }
 }

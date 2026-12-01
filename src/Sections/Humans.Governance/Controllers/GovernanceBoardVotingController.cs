@@ -79,8 +79,9 @@ internal sealed class GovernanceBoardVotingController(
         {
             ApplicationId = application.ApplicationId,
             UserId = application.UserId,
-            FirstName = application.FirstName,
-            LastName = application.LastName,
+            // Kiez Burn fork: legal names are the Board's; an admin outside it reveals one from the applicant's card.
+            FirstName = RoleChecks.IsBoard(User) ? application.FirstName : string.Empty,
+            LastName = RoleChecks.IsBoard(User) ? application.LastName : string.Empty,
             MembershipTier = application.MembershipTier,
             ApplicationMotivation = application.Motivation,
             AdditionalInfo = application.AdditionalInfo,

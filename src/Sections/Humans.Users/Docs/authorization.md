@@ -7,6 +7,7 @@
 | `UserEmailConfirmationController` (`/Users/Emails/Confirm`, `/Users/Emails/Merge`) | Class | Authenticated | `[Authorize]`; each action also requires the signed-in account to be the one the emailed token names |
 | `ProfileViewController.Picture` | Action | `AllowAnonymous` | Override |
 | `ProfileViewController.RevealMedical` (POST `{id:guid}/Medical/Reveal`) | Action | `Admin, Board` | `UsersPolicies.MedicalDataViewer` — returns the medical-conditions text as JSON and writes a `MedicalConditionsRevealed` audit entry per reveal, which is what admits Board |
+| `ProfileViewController.RevealLegalName` (POST `{id:guid}/LegalName/Reveal`) | Action | `UsersAdmin, Board, Admin` | `UsersPolicies.Read` — Kiez Burn fork; returns the legal name as JSON and writes a `LegalNameRevealed` audit entry per reveal |
 | `ProfileViewController.PublicPopover` | Action | `AllowAnonymous` | Override (`[HttpGet("{id:guid}/PublicPopover")]`; 404s unless target is a coordinator on a public-page team) |
 | `ProfileEmailsController.AdminAddVerifiedEmail` (`{id:guid}/Admin/Emails/AddVerified`) | Action | `Admin` | `PolicyNames.AdminOnly` |
 | `ProfileEmailsController.AdminVerifyEmail` (`{id:guid}/Admin/Emails/Verify`) | Action | `Admin` | `PolicyNames.AdminOnly` |

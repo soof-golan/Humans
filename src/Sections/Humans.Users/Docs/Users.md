@@ -58,8 +58,8 @@ Extends `IdentityUser<Guid>` with project-specific columns.
 | Email | string | Computed from `UserEmails` (first verified, primary-preferred); falls back to `base.Email` when collection is not loaded. Override — not a plain column. |
 | DisplayName | string | `[Obsolete]` legacy Identity column (max 256, required). Nothing writes it on create or profile save (new rows hold `""`); left: merge/GDPR tombstone scrubs and the GDPR export. Column drop is nobodies-collective/Humans#1102. |
 | BurnerName | string? | The name we render (max 256), and the sole source for `UserInfo.BurnerName` (nobodies-collective/Humans#1098). Written by the profile save; null until supplied. There is no legacy `DisplayName` fallback. |
-| FirstName | string? | Legal given name (max 256, private: self + Board). The sole source for `UserInfo.FirstName`. Written by the profile save. |
-| LastName | string? | Legal family name (max 256, private: self + Board). The sole source for `UserInfo.LastName`. Written by the profile save. |
+| FirstName | string? | Legal given name (max 256, private: self + Board; anyone else only through the audited reveal). The sole source for `UserInfo.FirstName`. Written by the profile save. |
+| LastName | string? | Legal family name (max 256, private: self + Board; anyone else only through the audited reveal). The sole source for `UserInfo.LastName`. Written by the profile save. |
 | PreferredLanguage | string | UI / email locale, default `"en"` (max 10) |
 | ProfilePictureUrl | string? | Google profile picture URL (max 2048) |
 | CreatedAt | Instant | Set on insert; immutable (`init`) |
@@ -569,6 +569,7 @@ Self-service profile functionality lives under `/Profile`, split by shape across
 | `/Profile/{id}` | View another human's profile; `UsersPolicies.MedicalDataViewer` holders also get a medical-conditions card whose button calls the audited reveal |
 | `/Profile/{id}/Popover` | Quick profile popup |
 | `/Profile/{id}/Medical/Reveal` | POST (`UsersPolicies.MedicalDataViewer`: Admin, Board) — audited reveal of one member's medical conditions as JSON (`{ text }`, null when nothing is on file, then nothing is audited); a merged-away id resolves to the survivor. The actor is resolved first: a merged session audits the survivor, a missing account gets Forbid with no medical read. The button is a card on `/Profile/{id}` for policy holders, never on the member's own view |
+| `/Profile/{id}/LegalName/Reveal` | Kiez Burn fork. POST (`UsersPolicies.Read`: Users Admin, Board, Admin) — audited reveal of one member's legal name as JSON (`{ text }`, null when none is on file, then nothing is audited); records `LegalNameRevealed` against the member (a merged-away id resolves to the survivor). The button replaces the masked name on an admin profile card for a reader outside the Board |
 | `/Profile/{id}/PublicPopover` | `[AllowAnonymous]` — public-page coordinator popover; 404 unless the target coordinates a public-page team ([spec](features/public-coordinator-popover.md)) |
 | `/Email/SendMessage/{id}` | GET/POST — send facilitated message; served by Email's `FacilitatedMessageController` (the profile card links to it). Send as team is Teams' `/Teams/{teamId}/SendMessage/{id}`, offered by Teams' `Profile` user part |
 | `/Users/Birthdays` | Birthday calendar by month: every non-suspended human with a birthday set, with their non-system team names; linked from a member-dashboard card |
@@ -588,6 +589,8 @@ Self-service profile functionality lives under `/Profile`, split by shape across
 | `/Users/Admin/{id}/Purge` | POST (`AdminOnly`, non-Production only) — purge a human |
 
 Kiez Burn fork: the medical page, the reveal, the reveal card and the `medical` to-do are the `Users/Medical` part (`UsersParts.Medical`): switched off for the event, they answer 404 and disappear while the rest of the profile stays. The `users.purge-medical-conditions` data migration clears every member's `MedicalConditions` and records `MedicalConditionsPurged` per member; its status shows member ids and lengths, never the text.
+
+Kiez Burn fork: a legal name is the member's and the Board's. Every admin-mode profile card (`/Profile/{id}` for Teams readers, the admin detail page, the board-vote and consent-review applicant cards) masks it for any other viewer; a `UsersPolicies.Read` holder outside the Board reveals it through `POST /Profile/{id}/LegalName/Reveal`, and the member's own `/Profile/Me` lists every `LegalNameRevealed` entry. The admin human search drops legal-name matching outside the Board, and the Board-or-Admin pages that list legal names (`/Debug/Users`, team rosters, the board-vote detail) leave them empty for an Admin outside the Board. Operational surfaces keep the name: the consent review queue, Gate search, the early-entry roster and the expense payee.
 
 Admin-only flows for the section's cross-account hygiene (the `/Profile/Admin/*` routes pre-date `memory/architecture/no-admin-url-section.md` — not yet moved to `/<Section>/Admin/*`):
 

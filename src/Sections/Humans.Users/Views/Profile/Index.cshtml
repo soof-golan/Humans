@@ -36,6 +36,18 @@
 
         <vc:user-parts slot="@Humans.Base.Interfaces.UserPartSlots.Profile" user-id="@Model.UserId" view-mode="@cardViewMode" />
 
+        @if (Model.IsOwnProfile)
+        {
+            @* Kiez Burn fork: every legal-name reveal writes LegalNameRevealed against this member. The AuditLog
+               section ships no resource set, so the column headers are passed in. *@
+            <vc:audit-log entity-type="User" entity-id="@Model.UserId"
+                          actions="LegalNameRevealed" limit="50"
+                          layout="table" columns="when,actor"
+                          column-labels="@($"when:{SharedLocalizer["Common_Date"].Value},actor:{Localizer["Users_Medical_RevealedBy"].Value}")"
+                          title="@Localizer["Users_LegalName_RevealsTitle"].Value"
+                          empty-text="@Localizer["Users_LegalName_RevealsEmpty"].Value" />
+        }
+
         @if (!Model.IsOwnProfile && (await AuthService.AuthorizeAsync(User, UsersPolicies.MedicalDataViewer)).Succeeded)
         {
             @* Art. 9: the text is not in the page. Each click is one audited reveal, listed to the member. *@

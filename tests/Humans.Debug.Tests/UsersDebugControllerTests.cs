@@ -36,6 +36,19 @@ public class UsersDebugControllerTests
         };
     }
 
+    // The page reads the viewer's roles, as it does behind the BoardOrAdmin gate.
+    private static UsersDebugController Signed(UsersDebugController controller)
+    {
+        controller.ControllerContext = new ControllerContext
+        {
+            HttpContext = new Microsoft.AspNetCore.Http.DefaultHttpContext
+            {
+                User = new System.Security.Claims.ClaimsPrincipal(new System.Security.Claims.ClaimsIdentity("test")),
+            },
+        };
+        return controller;
+    }
+
     private static IConsentService NoReviews()
     {
         var consent = Substitute.For<IConsentService>();
@@ -50,7 +63,7 @@ public class UsersDebugControllerTests
         var users = new[] { MakeUserInfo(Guid.NewGuid(), "Human", true, false) };
         var service = Substitute.For<IUserService>();
         service.GetAllRawUserInfosAsync(Arg.Any<CancellationToken>()).Returns(users);
-        var controller = new UsersDebugController(service, NoReviews(), _tickets, Substitute.For<ICommunicationPreferenceService>());
+        var controller = Signed(new UsersDebugController(service, NoReviews(), _tickets, Substitute.For<ICommunicationPreferenceService>()));
         var first = (UsersDebugViewModel)((ViewResult)await controller.Index(page: 1, pageSize: 50)).Model!;
         first.Rows.Should().ContainSingle();
 
@@ -71,7 +84,7 @@ public class UsersDebugControllerTests
         userService.GetAllRawUserInfosAsync(Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<IReadOnlyCollection<UserInfo>>(users));
 
-        var controller = new UsersDebugController(userService, NoReviews(), _tickets, Substitute.For<ICommunicationPreferenceService>());
+        var controller = Signed(new UsersDebugController(userService, NoReviews(), _tickets, Substitute.For<ICommunicationPreferenceService>()));
 
         var result = await controller.Index(page: 1, pageSize: 50, sort: "displayName", dir: "asc", ct: Xunit.TestContext.Current.CancellationToken) as ViewResult;
 
@@ -96,7 +109,7 @@ public class UsersDebugControllerTests
         userService.GetAllRawUserInfosAsync(Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<IReadOnlyCollection<UserInfo>>(users));
 
-        var controller = new UsersDebugController(userService, NoReviews(), _tickets, Substitute.For<ICommunicationPreferenceService>());
+        var controller = Signed(new UsersDebugController(userService, NoReviews(), _tickets, Substitute.For<ICommunicationPreferenceService>()));
 
         var result = await controller.Index(page: 1, pageSize: 50, sort: "displayName", dir: "desc", ct: Xunit.TestContext.Current.CancellationToken) as ViewResult;
 
@@ -113,7 +126,7 @@ public class UsersDebugControllerTests
         userService.GetAllRawUserInfosAsync(Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<IReadOnlyCollection<UserInfo>>([holder, other]));
 
-        var result = await new UsersDebugController(userService, NoReviews(), _tickets, Substitute.For<ICommunicationPreferenceService>())
+        var result = await Signed(new UsersDebugController(userService, NoReviews(), _tickets, Substitute.For<ICommunicationPreferenceService>()))
             .Index(ct: Xunit.TestContext.Current.CancellationToken) as ViewResult;
 
         var rows = ((UsersDebugViewModel)result!.Model!).Rows;
@@ -131,7 +144,7 @@ public class UsersDebugControllerTests
         userService.GetAllRawUserInfosAsync(Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<IReadOnlyCollection<UserInfo>>(users));
 
-        var controller = new UsersDebugController(userService, NoReviews(), _tickets, Substitute.For<ICommunicationPreferenceService>());
+        var controller = Signed(new UsersDebugController(userService, NoReviews(), _tickets, Substitute.For<ICommunicationPreferenceService>()));
 
         var tooSmall = (UsersDebugViewModel)((ViewResult)await controller.Index(1, 1, ct: Xunit.TestContext.Current.CancellationToken)).Model!;
         tooSmall.PageSize.Should().Be(10);

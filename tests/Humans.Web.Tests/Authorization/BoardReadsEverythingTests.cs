@@ -40,6 +40,7 @@ public sealed class BoardReadsEverythingTests : IDisposable
         "CantinaController.RevealHealth",
         "CantinaController.RevealDayHealth",
         "ProfileViewController.RevealMedical",
+        "ProfileViewController.RevealLegalName",
         "GoogleController.SyncPreview",
         "GrantsAdminController",
         "PreapprovalsAdminController",

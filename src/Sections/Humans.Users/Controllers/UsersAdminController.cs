@@ -53,8 +53,12 @@ internal sealed class UsersAdminController(
         IReadOnlySet<Guid>? searchUserIds = null;
         if (!string.IsNullOrWhiteSpace(search))
         {
+            // Kiez Burn fork: a legal-name hit would hand the name to a reader outside the Board.
+            var fields = RoleChecks.IsBoard(User)
+                ? PersonSearchFields.AdminAll
+                : PersonSearchFields.AdminAll & ~PersonSearchFields.LegalName;
             var searchResults = await _userService.SearchUsersAsync(
-                search, PersonSearchFields.AdminAll, limit: int.MaxValue, ct);
+                search, fields, limit: int.MaxValue, ct);
 
             var byEmail = allUsers
                 .Where(u =>
