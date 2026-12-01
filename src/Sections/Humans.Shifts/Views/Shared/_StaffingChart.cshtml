@@ -90,7 +90,7 @@
                 plugins: {
                     tooltip: {
                         callbacks: {
-                            afterTitle: function(items) { return data[items[0].dataIndex].period; },
+                            afterTitle: function() { return @Json.Serialize(Html.Terms(group.Key)); },
                             footer: function(items) {
                                 var conf = 0, rem = 0;
                                 items.forEach(function(item) {
@@ -120,9 +120,9 @@
         if (totalSlots > 0)
         {
             <div class="card mb-4">
-                <div class="card-header"><h6 class="mb-0">@group.Key Staffing</h6></div>
+                <div class="card-header"><h6 class="mb-0">@Html.Terms(group.Key) Staffing</h6></div>
                 <div class="card-body">
-                    <canvas id="@chartKey" height="100" role="img" aria-label="@(group.Key) Staffing"></canvas>
+                    <canvas id="@chartKey" height="100" role="img" aria-label="@Html.Terms(group.Key) Staffing"></canvas>
                 </div>
             </div>
         }
