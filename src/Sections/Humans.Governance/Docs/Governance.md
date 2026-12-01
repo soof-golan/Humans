@@ -299,6 +299,8 @@ These controllers serve this section.
 | `GovernanceVotesController` | `GET /Governance/Votes` — every vote, Open first (authenticated) | `GET /Governance/Votes/{id}` — text, stats, and the ballot form for roster members | `POST /Governance/Votes/{id}/Ballot` — cast or change | `GET /Governance/Votes/{id}/Results` and `.../Results.csv` — the stored result (Closed only) |
 | `GovernanceVotesAdminController` | `GET /Governance/Votes/Admin` — all votes, all states (BoardOrAdmin) | `GET/POST /Governance/Votes/Admin/Create`, `.../Admin/{id}/Edit`, `POST .../Admin/{id}/Delete` — drafting (BoardOrAdmin) | `POST .../Admin/{id}/{Open,Stop,Extend,Cancel}` and `GET .../Admin/{id}/Peek` — lifecycle (AdminOnly) | `GET .../Admin/{id}/Ballots` — per-member ballots, Closed only, audited (BoardOrAdmin) |
 
+**Board with Governance switched off (Kiez Burn fork).** `GET /Governance/Board` (its own `Board` action, outranking the `{body}` template) and the three Board seat POSTs carry `[StaysOnWhenSectionIsOff]`, so an association that switches Governance off for the event still sees and edits its Board; the Asociados and Colaboradores pages, applications, voting and assembly votes answer 404. Auth's add-role page links to it.
+
 The member dashboard's Applications tile links to `/Governance/Applications` and uses the section's **My Applications** label; the generic Governance navigation label consistently links to `/Governance`.
 
 The Consent Admin review queue (`GET /Consent/ReviewQueue`, `POST /Consent/ReviewQueue/{id}/Clear`, etc.) belongs to the Consent section's `ConsentReviewQueueController`, not Governance.

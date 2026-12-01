@@ -160,7 +160,8 @@ switched off (its review queue, legal documents and signing pages go), but its
 `MyDataController`, a member's own data export and deletion request, carries the
 attribute. Switching Consent off while legal documents still require signing leaves
 new members unable to sign them, so they are never admitted: an organisation does
-that only when it requires none.
+that only when it requires none. On an action it exempts just that action: Governance's
+Board page and its seat editing stay on while the rest of Governance goes.
 
 **Switching off part of a section.** A switch can also take off one part of a section.
 `[SectionPart("Submissions")]` (Base) on a controller,

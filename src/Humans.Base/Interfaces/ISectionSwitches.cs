@@ -58,13 +58,16 @@ public static class SectionSwitchboard
     /// <summary>
     /// The switch that turns a type, or one of its actions, off: its section's name (<see cref="SectionNameOf"/>), or
     /// <c>&lt;Section&gt;/&lt;Part&gt;</c> when the action or the type is in a <see cref="SectionPartAttribute"/> part,
-    /// followed by <c>+&lt;Section&gt;</c> when it is also <see cref="SwitchedOffWithAttribute"/> another section.
+    /// followed by <c>+&lt;Section&gt;</c> when it is also <see cref="SwitchedOffWithAttribute"/> another section. A
+    /// name no switch has when the type or the action is <see cref="StaysOnWhenSectionIsOffAttribute"/>.
     /// </summary>
     public static string SwitchNameOf(Type type, MethodInfo? action = null)
     {
         var section = SectionNameOf(type);
         if (type.IsDefined(typeof(StaysOnWhenSectionIsOffAttribute), inherit: false))
             return section;
+        if (action?.IsDefined(typeof(StaysOnWhenSectionIsOffAttribute), inherit: false) == true)
+            return $"{type.FullName ?? type.Name}.{action.Name}";
 
         var part = action?.GetCustomAttribute<SectionPartAttribute>(inherit: false)
                    ?? type.GetCustomAttribute<SectionPartAttribute>(inherit: false);
