@@ -31,7 +31,8 @@ public sealed record SectionInfo(string Name, bool IsActive)
 
     /// <summary>
     /// The section's parts an admin can switch off on their own, as <c>&lt;Section&gt;/&lt;Part&gt;</c>
-    /// (<see cref="Humans.Base.Attributes.SectionPartAttribute"/>). Empty unless <see cref="CanBeSwitchedOff"/>.
+    /// (<see cref="Humans.Base.Attributes.SectionPartAttribute"/>). Empty for an inactive section; a section that
+    /// cannot be switched off as a whole (Users) may still have parts that can.
     /// </summary>
     public IReadOnlyList<string> SwitchableParts { get; init; } = [];
 

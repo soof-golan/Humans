@@ -112,7 +112,7 @@
                 <div class="card-body">
                     <div class="form-text mb-3">A ticked section is off while this event is the active one: its pages answer "not found" for everyone, admins included, and its links, dashboard cards and admin entries disappear. Its data is kept and its background jobs keep running, so unticking brings it straight back. A <em>Section/Part</em> entry switches off only that part of its section.</div>
                     <div class="row">
-                        @foreach (var name in SectionCatalog.Sections.Where(s => s.CanBeSwitchedOff).SelectMany(s => s.SwitchableParts.Prepend(s.Name)))
+                        @foreach (var name in SectionCatalog.Sections.SelectMany(s => s.CanBeSwitchedOff ? s.SwitchableParts.Prepend(s.Name) : s.SwitchableParts))
                         {
                             var inputId = $"switched-off-{name}";
                             <div class="col-md-4 col-6">

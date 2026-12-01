@@ -162,9 +162,8 @@ internal sealed class Service(
 
         var notSwitchable = (settings.SwitchedOffSections ?? [])
             .Where(name => !sectionCatalog.Sections.Any(section =>
-                section.CanBeSwitchedOff
-                && (string.Equals(section.Name, name, StringComparison.Ordinal)
-                    || section.SwitchableParts.Contains(name, StringComparer.Ordinal))))
+                (section.CanBeSwitchedOff && string.Equals(section.Name, name, StringComparison.Ordinal))
+                || section.SwitchableParts.Contains(name, StringComparer.Ordinal)))
             .ToList();
         if (notSwitchable.Count > 0)
         {

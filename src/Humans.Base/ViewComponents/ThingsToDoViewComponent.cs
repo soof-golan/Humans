@@ -1,3 +1,4 @@
+using Humans.Base.Hosting;
 using Humans.Base.Interfaces;
 using Humans.Base.Models;
 using Microsoft.AspNetCore.Mvc;
@@ -23,7 +24,8 @@ public class ThingsToDoViewComponent(
             try
             {
                 var contributed = await contributor.EntriesAsync(services, UserClaimsPrincipal, HttpContext.RequestAborted);
-                entries.AddRange(contributed.ToList());
+                // An entry leading into a switched-off part of a section that is still on.
+                entries.AddRange(contributed.Where(e => !SectionRoutes.IsSwitchedOff(HttpContext, e.Controller, e.Action)));
             }
             catch (Exception ex) when (ex is not OperationCanceledException || !HttpContext.RequestAborted.IsCancellationRequested)
             {

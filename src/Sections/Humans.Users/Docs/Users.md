@@ -587,6 +587,8 @@ Self-service profile functionality lives under `/Profile`, split by shape across
 | `/Users/Admin/Audience` | `AdminOnly` — audience-segmentation diagnostic (profile-completion × ticket-purchase); a cancelled request propagates rather than becoming an error redirect |
 | `/Users/Admin/{id}/Purge` | POST (`AdminOnly`, non-Production only) — purge a human |
 
+Kiez Burn fork: the medical page, the reveal, the reveal card and the `medical` to-do are the `Users/Medical` part (`UsersParts.Medical`): switched off for the event, they answer 404 and disappear while the rest of the profile stays. The `users.purge-medical-conditions` data migration clears every member's `MedicalConditions` and records `MedicalConditionsPurged` per member; its status shows member ids and lengths, never the text.
+
 Admin-only flows for the section's cross-account hygiene (the `/Profile/Admin/*` routes pre-date `memory/architecture/no-admin-url-section.md` — not yet moved to `/<Section>/Admin/*`):
 
 | Route | Purpose |

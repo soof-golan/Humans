@@ -10,6 +10,7 @@ namespace Humans.Users.Services;
 /// <c>UserInfo</c>, so no other section can see it; anyone but the owner gets it only through
 /// <see cref="RevealAsync"/>, which records who looked.
 /// </summary>
+[Humans.Base.Attributes.SectionPart(UsersParts.Medical)]
 internal sealed class MedicalConditionsService(
     IUserRepository repo,
     IUserService userService,
