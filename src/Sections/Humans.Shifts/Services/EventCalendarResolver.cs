@@ -52,5 +52,6 @@ internal sealed class EventCalendarResolver(ISettingsService settingsService, IS
         BarriosEarlyEntryAllocation: calendar.BarriosEarlyEntryAllocation is null
             ? null : new Dictionary<int, int>(calendar.BarriosEarlyEntryAllocation),
         EarlyEntryClose: calendar.EarlyEntryClose,
-        IsShiftBrowsingOpen: local?.IsShiftBrowsingOpen ?? false);
+        IsShiftBrowsingOpen: local?.IsShiftBrowsingOpen ?? false,
+        StrikeStartTime: calendar.StrikeStartTime);
 }

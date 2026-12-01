@@ -53,7 +53,7 @@ internal static class BuildSubPeriodClassifier
                 maxDayOffset = es.EventEndOffset;
                 break;
             case ShiftPeriod.Strike:
-                minDayOffset = es.EventEndOffset + 1;
+                minDayOffset = es.FirstStrikeDayOffset;
                 break;
         }
 

@@ -204,7 +204,7 @@ internal sealed class ShiftsDemoStory(
         var (first, last) = period switch
         {
             RotaPeriod.Build => (activeEvent.BuildStartOffset, -1),
-            RotaPeriod.Strike => (activeEvent.EventEndOffset + 1, activeEvent.StrikeEndOffset),
+            RotaPeriod.Strike => (activeEvent.FirstStrikeDayOffset, activeEvent.StrikeEndOffset),
             _ => (0, activeEvent.EventEndOffset),
         };
         if (last < first)

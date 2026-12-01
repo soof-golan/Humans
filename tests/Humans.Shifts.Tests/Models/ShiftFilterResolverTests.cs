@@ -3,6 +3,7 @@ using Humans.Shifts.Contracts;
 using Humans.Shifts.Models;
 using NodaTime;
 using Humans.Shifts.Services;
+using Xunit;
 
 namespace Humans.Shifts.Tests.Models;
 
@@ -71,6 +72,42 @@ public sealed class ShiftFilterResolverTests
         var (from, to) = ShiftFilterResolver.ResolvePeriodRange(ShiftPeriod.Strike, es);
         from.Should().Be(new LocalDate(2026, 7, 14));
         to.Should().Be(new LocalDate(2026, 7, 15));
+    }
+
+    [HumansFact]
+    public void ResolvePeriodRange_StrikeTime_StrikeTakesLastDay()
+    {
+        var es = MakeEventSettings(gate: new LocalDate(2026, 7, 9), buildStart: -7, eventEnd: 4, strikeEnd: 6)
+            with { StrikeStartTime = new LocalTime(12, 0) };
+
+        ShiftFilterResolver.ResolvePeriodRange(ShiftPeriod.Strike, es).From.Should().Be(new LocalDate(2026, 7, 13));
+        ShiftFilterResolver.ResolvePeriodRange(ShiftPeriod.Event, es).To.Should().Be(new LocalDate(2026, 7, 13));
+    }
+
+    [HumansTheory]
+    [InlineData(4, 11, false, ShiftPeriod.Event)]
+    [InlineData(4, 12, false, ShiftPeriod.Strike)]
+    [InlineData(4, 15, false, ShiftPeriod.Strike)]
+    [InlineData(4, 0, true, ShiftPeriod.Event)]
+    [InlineData(3, 20, false, ShiftPeriod.Event)]
+    [InlineData(5, 8, false, ShiftPeriod.Strike)]
+    [InlineData(-1, 12, false, ShiftPeriod.Build)]
+    public void ResolveShiftPeriod_StrikeTime_SplitsLastDay(
+        int dayOffset, int startHour, bool isAllDay, ShiftPeriod expected)
+    {
+        var es = MakeEventSettings(gate: new LocalDate(2026, 7, 9), buildStart: -7, eventEnd: 4, strikeEnd: 6)
+            with { StrikeStartTime = new LocalTime(12, 0) };
+
+        Humans.Shifts.Domain.Shift.ResolveShiftPeriod(dayOffset, new LocalTime(startHour, 0), isAllDay, es)
+            .Should().Be(expected);
+    }
+
+    [HumansFact]
+    public void ResolveShiftPeriod_NoStrikeTime_LastDayIsEvent()
+    {
+        var es = MakeEventSettings(gate: new LocalDate(2026, 7, 9), buildStart: -7, eventEnd: 4, strikeEnd: 6);
+
+        Humans.Shifts.Domain.Shift.ResolveShiftPeriod(4, new LocalTime(23, 0), false, es).Should().Be(ShiftPeriod.Event);
     }
 
     [HumansFact]

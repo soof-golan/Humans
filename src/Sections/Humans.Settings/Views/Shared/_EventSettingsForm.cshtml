@@ -43,6 +43,13 @@
                             <small class="form-text text-muted">The last strike day, also counted from gate opening, not a number of strike days. Strike starts the day after the event ends: the same number as Event End Offset means no strike days, one more means one.</small>
                         </div>
                     </div>
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label asp-for="StrikeStartTime" class="form-label">Strike Starts At</label>
+                            <input asp-for="StrikeStartTime" type="time" class="form-control" />
+                            <small class="form-text text-muted">Optional. A time on the last event day from which strike begins, such as 12:00 for a Sunday-noon strike. Shifts starting then or later that day count as strike, and strike rotas can use that day. Empty: strike starts the day after the event ends.</small>
+                        </div>
+                    </div>
                 </div>
             </div>
 

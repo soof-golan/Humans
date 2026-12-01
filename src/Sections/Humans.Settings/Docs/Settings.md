@@ -90,6 +90,7 @@ with `DateFormattingExtensions.Iso8601InstantPattern`, using the shared seconds-
 | GateOpeningDate | LocalDate | Day 0 of every offset |
 | BuildStartOffset | int | Negative |
 | EventEndOffset / StrikeEndOffset | int | |
+| StrikeStartTime | time? | Optional time on the last event day from which strike begins (a Sunday-noon strike); null means strike begins the day after. `IEventSettingsInfo.FirstStrikeDayOffset` derives the first strike day from it. A fork column. |
 | EarlyEntryCapacity | JSON `Dictionary<int,int>` | Step function, day offset → capacity; dictionary equality and hashing ignore insertion order |
 | BarriosEarlyEntryAllocation | JSON, nullable | |
 | EarlyEntryClose | Instant, nullable | |

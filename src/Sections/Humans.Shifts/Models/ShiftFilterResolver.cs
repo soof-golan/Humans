@@ -28,7 +28,7 @@ internal static class ShiftFilterResolver
                 es.GateOpeningDate,
                 es.GateOpeningDate.PlusDays(es.EventEndOffset)),
             ShiftPeriod.Strike => (
-                es.GateOpeningDate.PlusDays(es.EventEndOffset + 1),
+                es.GateOpeningDate.PlusDays(es.FirstStrikeDayOffset),
                 es.GateOpeningDate.PlusDays(es.StrikeEndOffset)),
             _ => (
                 es.GateOpeningDate.PlusDays(es.BuildStartOffset),

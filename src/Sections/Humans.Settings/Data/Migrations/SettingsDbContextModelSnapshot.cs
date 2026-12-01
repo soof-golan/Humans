@@ -78,6 +78,9 @@ namespace Humans.Settings.Data.Migrations
                     b.Property<int>("StrikeEndOffset")
                         .HasColumnType("integer");
 
+                    b.Property<LocalTime?>("StrikeStartTime")
+                        .HasColumnType("time");
+
                     b.Property<string>("SwitchedOffSections")
                         .HasColumnType("jsonb");
 

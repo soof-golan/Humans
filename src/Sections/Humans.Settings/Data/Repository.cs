@@ -117,6 +117,7 @@ internal sealed class Repository(IDbContextFactory<SettingsDbContext> factory)
             existing.BuildStartOffset = settings.BuildStartOffset;
             existing.EventEndOffset = settings.EventEndOffset;
             existing.StrikeEndOffset = settings.StrikeEndOffset;
+            existing.StrikeStartTime = settings.StrikeStartTime;
             existing.EarlyEntryCapacity = settings.EarlyEntryCapacity;
             existing.BarriosEarlyEntryAllocation = settings.BarriosEarlyEntryAllocation;
             existing.EarlyEntryClose = settings.EarlyEntryClose;

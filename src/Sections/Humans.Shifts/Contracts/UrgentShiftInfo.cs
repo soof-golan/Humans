@@ -55,7 +55,7 @@ public sealed record ShiftInfo(
         Shift.ResolveAbsoluteEnd(DayOffset, StartTime, Duration, IsAllDay, eventSettings);
 
     internal ShiftPeriod GetShiftPeriod(IEventSettingsInfo eventSettings) =>
-        Shift.ResolveShiftPeriod(DayOffset, eventSettings);
+        Shift.ResolveShiftPeriod(DayOffset, StartTime, IsAllDay, eventSettings);
 }
 
 /// <summary>Member names match <c>Rota</c>'s so the rota partials bind unchanged.</summary>

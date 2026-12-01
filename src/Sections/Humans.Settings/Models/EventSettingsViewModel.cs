@@ -27,6 +27,10 @@ internal sealed class EventSettingsViewModel
     [BindRequired]
     public int StrikeEndOffset { get; set; } = 9;
 
+    /// <summary><c>HH:mm</c>, or empty for strike from the day after the event.</summary>
+    [BindRequired]
+    public string? StrikeStartTime { get; set; }
+
     [BindRequired]
     public string EarlyEntryCapacityJson { get; set; } = "{}";
     [BindRequired]
@@ -75,6 +79,7 @@ internal static class EventSettingsFormMapper
         BuildStartOffset = src.BuildStartOffset,
         EventEndOffset = src.EventEndOffset,
         StrikeEndOffset = src.StrikeEndOffset,
+        StrikeStartTime = src.StrikeStartTime is { } strikeStart ? TimeOfDay.Format(strikeStart) : null,
         EarlyEntryCapacityJson = JsonSerializer.Serialize(src.EarlyEntryCapacity),
         BarriosEarlyEntryAllocationJson = src.BarriosEarlyEntryAllocation is not null
             ? JsonSerializer.Serialize(src.BarriosEarlyEntryAllocation)
@@ -131,6 +136,16 @@ internal static class EventSettingsFormMapper
                 errors.Add(new EventSettingsFormError("Invalid UTC instant format."));
         }
 
+        LocalTime? strikeStartTime = null;
+        if (!string.IsNullOrWhiteSpace(model.StrikeStartTime))
+        {
+            var parsedTime = TimeOfDay.Parse(model.StrikeStartTime.Trim());
+            if (parsedTime.Success)
+                strikeStartTime = parsedTime.Value;
+            else
+                errors.Add(new EventSettingsFormError("Invalid strike start time; use HH:mm."));
+        }
+
         var earlyEntryCapacity = ParseDictionary(
             model.EarlyEntryCapacityJson, nameof(model.EarlyEntryCapacityJson), errors) ?? [];
 
@@ -167,9 +182,12 @@ internal static class EventSettingsFormMapper
                 SwitchedOffSections: [.. model.SwitchedOffSections.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)],
                 // The service trims these and refuses anything but https.
                 MapEmbedUrl: model.MapEmbedUrl,
-                MapSignInUrl: model.MapSignInUrl),
+                MapSignInUrl: model.MapSignInUrl,
+                StrikeStartTime: strikeStartTime),
             []);
     }
+
+    private static LocalTimePattern TimeOfDay => DateFormattingExtensions.TimeOfDayPattern;
 
     private static Dictionary<int, int>? ParseDictionary(
         string? json, string fieldName, List<EventSettingsFormError> errors)

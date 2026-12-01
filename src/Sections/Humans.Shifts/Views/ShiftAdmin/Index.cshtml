@@ -503,7 +503,7 @@
                                                         {
                                                             RotaPeriod.Build => (Model.EventSettings.BuildStartOffset, -1),
                                                             RotaPeriod.Event => (0, Model.EventSettings.EventEndOffset),
-                                                            RotaPeriod.Strike => (Model.EventSettings.EventEndOffset + 1, Model.EventSettings.StrikeEndOffset),
+                                                            RotaPeriod.Strike => (Model.EventSettings.FirstStrikeDayOffset, Model.EventSettings.StrikeEndOffset),
                                                             _ => (Model.EventSettings.BuildStartOffset, Model.EventSettings.StrikeEndOffset)
                                                         };
                                                     }
@@ -673,7 +673,7 @@
                     var periodRange = rota.Period switch
                     {
                         RotaPeriod.Build => (Start: Model.EventSettings.BuildStartOffset, End: -1),
-                        RotaPeriod.Strike => (Start: Model.EventSettings.EventEndOffset + 1, End: Model.EventSettings.StrikeEndOffset),
+                        RotaPeriod.Strike => (Start: Model.EventSettings.FirstStrikeDayOffset, End: Model.EventSettings.StrikeEndOffset),
                         _ => (Start: Model.EventSettings.BuildStartOffset, End: Model.EventSettings.StrikeEndOffset) // All
                     };
                     var existingDayOffsets = rotaRow.Shifts.Select(s => s.Shift.DayOffset).Distinct().ToHashSet();
@@ -745,7 +745,7 @@
                     var rvPeriodRange = rota.Period switch
                     {
                         RotaPeriod.Build => (Start: Model.EventSettings.BuildStartOffset, End: -1),
-                        RotaPeriod.Strike => (Start: Model.EventSettings.EventEndOffset + 1, End: Model.EventSettings.StrikeEndOffset),
+                        RotaPeriod.Strike => (Start: Model.EventSettings.FirstStrikeDayOffset, End: Model.EventSettings.StrikeEndOffset),
                         _ => (Start: Model.EventSettings.BuildStartOffset, End: Model.EventSettings.StrikeEndOffset)
                     };
                     <div class="mt-3 border-top pt-3">
@@ -812,7 +812,7 @@
                                     {
                                         RotaPeriod.Build => (Model.EventSettings.BuildStartOffset, -1),
                                         RotaPeriod.Event => (0, Model.EventSettings.EventEndOffset),
-                                        RotaPeriod.Strike => (Model.EventSettings.EventEndOffset + 1, Model.EventSettings.StrikeEndOffset),
+                                        RotaPeriod.Strike => (Model.EventSettings.FirstStrikeDayOffset, Model.EventSettings.StrikeEndOffset),
                                         _ => (Model.EventSettings.BuildStartOffset, Model.EventSettings.StrikeEndOffset)
                                     };
                                     var genDefaultEnd = rota.Period switch
@@ -886,13 +886,13 @@
                                 {
                                     RotaPeriod.Build => (Model.EventSettings.BuildStartOffset, -1),
                                     RotaPeriod.Event => (0, Model.EventSettings.EventEndOffset),
-                                    RotaPeriod.Strike => (Model.EventSettings.EventEndOffset + 1, Model.EventSettings.StrikeEndOffset),
+                                    RotaPeriod.Strike => (Model.EventSettings.FirstStrikeDayOffset, Model.EventSettings.StrikeEndOffset),
                                     _ => (Model.EventSettings.BuildStartOffset, Model.EventSettings.StrikeEndOffset)
                                 };
                                 var createDefaultDay = rota.Period switch
                                 {
                                     RotaPeriod.Build => Model.EventSettings.BuildStartOffset,
-                                    RotaPeriod.Strike => Model.EventSettings.EventEndOffset + 1,
+                                    RotaPeriod.Strike => Model.EventSettings.FirstStrikeDayOffset,
                                     _ => 0
                                 };
                             }

@@ -123,6 +123,7 @@ public sealed class SettingsAdminControllerTests
     [Xunit.InlineData("BuildStartOffset", false)]
     [Xunit.InlineData("EventEndOffset", false)]
     [Xunit.InlineData("StrikeEndOffset", false)]
+    [Xunit.InlineData("StrikeStartTime", false)]
     [Xunit.InlineData("EarlyEntryCapacityJson", false)]
     [Xunit.InlineData("BarriosEarlyEntryAllocationJson", false)]
     [Xunit.InlineData("EarlyEntryClose", false)]
@@ -149,6 +150,7 @@ public sealed class SettingsAdminControllerTests
             ["BuildStartOffset"] = "-30",
             ["EventEndOffset"] = blankOptional ? "0" : "7",
             ["StrikeEndOffset"] = blankOptional ? "0" : "10",
+            ["StrikeStartTime"] = blankOptional ? "" : "12:00",
             ["EarlyEntryCapacityJson"] = blankOptional ? "{}" : "{\"-7\":50}",
             ["BarriosEarlyEntryAllocationJson"] = blankOptional ? "" : "{\"-7\":40}",
             ["EarlyEntryClose"] = blankOptional ? "" : "2026-07-01T12:00:00Z",
@@ -189,6 +191,7 @@ public sealed class SettingsAdminControllerTests
             saved.BuildStartOffset.Should().Be(-30);
             saved.EventEndOffset.Should().Be(blankOptional ? 0 : 7);
             saved.StrikeEndOffset.Should().Be(blankOptional ? 0 : 10);
+            saved.StrikeStartTime.Should().Be(blankOptional ? null : new LocalTime(12, 0));
             saved.EarlyEntryCapacity.Should().BeEquivalentTo(blankOptional ? new Dictionary<int, int>() : new() { [-7] = 50 });
             saved.BarriosEarlyEntryAllocation.Should().BeEquivalentTo(blankOptional ? null : new Dictionary<int, int> { [-7] = 40 });
             saved.EarlyEntryClose.Should().Be(blankOptional ? null : Instant.FromUtc(2026, 7, 1, 12, 0));
