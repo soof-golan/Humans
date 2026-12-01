@@ -100,11 +100,18 @@ internal sealed class Shift
     public bool IsEarlyEntry => DayOffset < 0;
 
     public ShiftPeriod GetShiftPeriod(IEventSettingsInfo eventSettings) =>
-        ResolveShiftPeriod(DayOffset, eventSettings);
+        ResolveShiftPeriod(DayOffset, StartTime, IsAllDay, eventSettings);
 
-    /// <summary><see cref="GetShiftPeriod"/> over a raw day offset.</summary>
-    internal static ShiftPeriod ResolveShiftPeriod(int dayOffset, IEventSettingsInfo eventSettings) =>
+    /// <summary>
+    /// <see cref="GetShiftPeriod"/> over raw fields. On the last event day a shift starting at or after
+    /// <see cref="IEventSettingsInfo.StrikeStartTime"/> is strike; an all-day shift starts with the day, so it is event.
+    /// </summary>
+    internal static ShiftPeriod ResolveShiftPeriod(
+        int dayOffset, LocalTime startTime, bool isAllDay, IEventSettingsInfo eventSettings) =>
         dayOffset < 0 ? ShiftPeriod.Build :
-        dayOffset <= eventSettings.EventEndOffset ? ShiftPeriod.Event :
+        dayOffset < eventSettings.EventEndOffset ? ShiftPeriod.Event :
+        dayOffset == eventSettings.EventEndOffset
+            && (isAllDay || eventSettings.StrikeStartTime is not { } strikeStart || startTime < strikeStart)
+            ? ShiftPeriod.Event :
         ShiftPeriod.Strike;
 }

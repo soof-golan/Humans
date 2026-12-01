@@ -18,8 +18,21 @@ public interface IEventSettingsInfo
     /// <summary>The date gates open — DayOffset 0.</summary>
     LocalDate GateOpeningDate { get; }
 
-    /// <summary>Offset for the last event day (inclusive). Strike starts at EventEndOffset + 1.</summary>
+    /// <summary>
+    /// Offset for the last event day (inclusive). Strike starts at EventEndOffset + 1, or on that day at
+    /// <see cref="StrikeStartTime"/> when one is set.
+    /// </summary>
     int EventEndOffset { get; }
+
+    /// <summary>
+    /// The time on the last event day from which strike begins (a burn that strikes from Sunday noon). Null: strike
+    /// begins the day after.
+    /// </summary>
+    LocalTime? StrikeStartTime { get; }
+
+    /// <summary>The first day a strike shift can fall on.</summary>
+    /// <remarks><c>sealed</c> so every implementer draws the boundary the same way.</remarks>
+    public sealed int FirstStrikeDayOffset => StrikeStartTime is null ? EventEndOffset + 1 : EventEndOffset;
 
     /// <summary>After this instant, non-privileged users cannot sign up for or bail build shifts.</summary>
     Instant? EarlyEntryClose { get; }

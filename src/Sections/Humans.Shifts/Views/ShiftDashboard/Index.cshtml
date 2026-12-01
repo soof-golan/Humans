@@ -98,6 +98,7 @@
                   data-gate-opening="@LocalDatePattern.Iso.Format(Model.EventSettings.GateOpeningDate)"
                   data-build-start-offset="@Model.EventSettings.BuildStartOffset"
                   data-event-end-offset="@Model.EventSettings.EventEndOffset"
+                  data-first-strike-offset="@Model.EventSettings.FirstStrikeDayOffset"
                   data-strike-end-offset="@Model.EventSettings.StrikeEndOffset"
                   data-firstcrew-offset="@Model.EventSettings.FirstCrewStartOffset"
                   data-setupweek-offset="@Model.EventSettings.SetupWeekStartOffset"
@@ -356,6 +357,7 @@
     var buildStartOffset = parseInt(form.getAttribute('data-build-start-offset') || '0', 10);
     var eventEndOffset = parseInt(form.getAttribute('data-event-end-offset') || '0', 10);
     var strikeEndOffset = parseInt(form.getAttribute('data-strike-end-offset') || '0', 10);
+    var firstStrikeOffset = parseInt(form.getAttribute('data-first-strike-offset') || String(eventEndOffset + 1), 10);
     var firstCrewOffset = parseInt(form.getAttribute('data-firstcrew-offset') || '0', 10);
     var setupWeekOffset = parseInt(form.getAttribute('data-setupweek-offset') || '0', 10);
     var preEventWeekOffset = parseInt(form.getAttribute('data-preeventweek-offset') || '0', 10);
@@ -371,7 +373,7 @@
     function periodOffsetRange(period) {
         if (period === 'Build') return [buildStartOffset, -1];
         if (period === 'Event') return [0, eventEndOffset];
-        if (period === 'Strike') return [eventEndOffset + 1, strikeEndOffset];
+        if (period === 'Strike') return [firstStrikeOffset, strikeEndOffset];
         return null; // "All" or unknown
     }
 

@@ -26,10 +26,14 @@ public sealed record EventSettingsInfo(
     bool IsOffSeason = false,
     IReadOnlyList<string>? SwitchedOffSections = null,
     string? MapEmbedUrl = null,
-    string? MapSignInUrl = null) : IEventSettingsInfo
+    string? MapSignInUrl = null,
+    LocalTime? StrikeStartTime = null) : IEventSettingsInfo
 {
     /// <inheritdoc cref="IEventSettingsInfo.TimeZone" />
     public DateTimeZone TimeZone => ((IEventSettingsInfo)this).TimeZone;
+
+    /// <inheritdoc cref="IEventSettingsInfo.FirstStrikeDayOffset" />
+    public int FirstStrikeDayOffset => ((IEventSettingsInfo)this).FirstStrikeDayOffset;
 
     /// <summary>
     /// Step function: the capacity at the largest key ≤ <paramref name="dayOffset"/>, or 0 if none qualifies.

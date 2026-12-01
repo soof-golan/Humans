@@ -69,19 +69,13 @@ internal sealed class ShiftBrowsePageBuilder(
         var allPeriodsSelected = activePeriods.Count == 3 ||
             (activePeriods.Count == 0 && string.IsNullOrEmpty(period));
 
-        var postFilterByPeriod = false;
-        if (activePeriods.Count > 0 && !allPeriodsSelected)
+        // Always filtered by period too: with a strike start time the last event day holds both event and strike.
+        var postFilterByPeriod = activePeriods.Count > 0 && !allPeriodsSelected;
+        if (postFilterByPeriod && activePeriods.Count == 1)
         {
-            if (activePeriods.Count == 1)
-            {
-                var (periodFrom, periodTo) = ShiftFilterResolver.ResolvePeriodRange(activePeriods[0], es);
-                filterFromDate ??= periodFrom;
-                filterToDate ??= periodTo;
-            }
-            else
-            {
-                postFilterByPeriod = true;
-            }
+            var (periodFrom, periodTo) = ShiftFilterResolver.ResolvePeriodRange(activePeriods[0], es);
+            filterFromDate ??= periodFrom;
+            filterToDate ??= periodTo;
         }
 
         var browseFlags = ShiftBrowseQueryFlags.IncludeSignups;

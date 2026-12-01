@@ -3,6 +3,7 @@ using AwesomeAssertions;
 using Humans.Settings.Contracts;
 using Humans.Settings.Models;
 using NodaTime;
+using Xunit;
 
 namespace Humans.Settings.Tests;
 
@@ -56,6 +57,38 @@ public sealed class EventSettingsViewModelTests
 
         parsed.Success.Should().BeTrue();
         parsed.Settings!.IsOffSeason.Should().BeTrue();
+    }
+
+    [HumansFact]
+    public void StrikeStartTime_RoundTripsThroughTheForm()
+    {
+        var form = EventSettingsFormMapper.ToViewModel(SavedRow() with { StrikeStartTime = new LocalTime(12, 0) });
+        form.StrikeStartTime.Should().Be("12:00");
+
+        EventSettingsFormMapper.Parse(form).Settings!.StrikeStartTime.Should().Be(new LocalTime(12, 0));
+    }
+
+    [HumansTheory]
+    [InlineData("")]
+    [InlineData(null)]
+    public void Parse_NoStrikeStartTime_StrikeStartsNextDay(string? entered)
+    {
+        var form = FilledForm();
+        form.StrikeStartTime = entered;
+
+        var settings = EventSettingsFormMapper.Parse(form).Settings!;
+
+        settings.StrikeStartTime.Should().BeNull();
+        settings.FirstStrikeDayOffset.Should().Be(settings.EventEndOffset + 1);
+    }
+
+    [HumansFact]
+    public void Parse_MalformedStrikeStartTime_IsRefused()
+    {
+        var form = FilledForm();
+        form.StrikeStartTime = "noon";
+
+        EventSettingsFormMapper.Parse(form).Success.Should().BeFalse();
     }
 
     [HumansFact]

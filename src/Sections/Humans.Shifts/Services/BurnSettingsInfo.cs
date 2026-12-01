@@ -24,7 +24,8 @@ internal sealed record BurnSettingsInfo(
     IReadOnlyDictionary<int, int> EarlyEntryCapacity,
     IReadOnlyDictionary<int, int>? BarriosEarlyEntryAllocation,
     Instant? EarlyEntryClose,
-    bool IsShiftBrowsingOpen) : IBurnSettingsInfo, IEventSettingsInfo
+    bool IsShiftBrowsingOpen,
+    LocalTime? StrikeStartTime = null) : IBurnSettingsInfo, IEventSettingsInfo
 {
     /// <summary>
     /// Capacity at the largest key at or below <paramref name="dayOffset"/>, else 0. Mirrors
@@ -49,6 +50,9 @@ internal sealed record BurnSettingsInfo(
     // cast.
     /// <inheritdoc cref="IEventSettingsInfo.TimeZone" />
     public DateTimeZone TimeZone => ((IEventSettingsInfo)this).TimeZone;
+
+    /// <inheritdoc cref="IEventSettingsInfo.FirstStrikeDayOffset" />
+    public int FirstStrikeDayOffset => ((IEventSettingsInfo)this).FirstStrikeDayOffset;
 
     /// <inheritdoc cref="IBurnSettingsInfo.IsEarlyEntryClosed" />
     public bool IsEarlyEntryClosed(Instant now) =>

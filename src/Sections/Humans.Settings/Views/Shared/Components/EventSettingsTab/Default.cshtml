@@ -27,9 +27,17 @@ else
 
         <dt class="col-sm-4 col-lg-3">@Localizer["Settings_StrikeWindow"]</dt>
         <dd class="col-sm-8 col-lg-9">
-            @if (Model.Settings.StrikeEndOffset > Model.Settings.EventEndOffset)
+            @{
+                var strikeStart = Model.Settings.StrikeStartTime;
+                var firstStrikeDay = string.IsNullOrEmpty(strikeStart) ? Model.Settings.EventEndOffset + 1 : Model.Settings.EventEndOffset;
+            }
+            @if (Model.Settings.StrikeEndOffset >= firstStrikeDay)
             {
-                @Localizer["Settings_StrikeRange", Model.Settings.EventEndOffset + 1, Model.Settings.StrikeEndOffset]
+                @Localizer["Settings_StrikeRange", firstStrikeDay, Model.Settings.StrikeEndOffset]
+                @if (!string.IsNullOrEmpty(strikeStart))
+                {
+                    <text> · @strikeStart</text>
+                }
             }
             else
             {

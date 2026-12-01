@@ -24,6 +24,9 @@ internal sealed class EventSettings : IEventSettingsInfo
     /// <summary>Inclusive.</summary>
     public int StrikeEndOffset { get; set; }
 
+    /// <inheritdoc cref="IEventSettingsInfo.StrikeStartTime" />
+    public LocalTime? StrikeStartTime { get; set; }
+
     /// <summary>
     /// Negative offset from which EE-grant holders may enter. Null until configured. <see cref="BuildStartOffset"/> ≤
     /// value &lt; 0.

@@ -199,6 +199,7 @@ internal sealed class Service(
             $"Event settings saved for '{settings.EventName}' ({settings.Year}): "
             + $"gate opening {LocalDatePattern.Iso.Format(settings.GateOpeningDate)}, "
             + $"build starts day {settings.BuildStartOffset}, event ends day {settings.EventEndOffset}, "
+            + $"strike starts {(settings.StrikeStartTime is { } strikeStart ? $"day {settings.EventEndOffset} at {Humans.Base.Extensions.DateFormattingExtensions.TimeOfDayPattern.Format(strikeStart)}" : "the day after")}, "
             + $"strike ends day {settings.StrikeEndOffset}, status {settings.Status}, "
             + $"sections switched off: {(settings.SwitchedOffSections is { Count: > 0 } off ? string.Join(", ", off) : "none")}, "
             + $"map {settings.MapEmbedUrl ?? "none"}, map sign-in {settings.MapSignInUrl ?? "none"}.";
@@ -371,7 +372,8 @@ internal sealed class Service(
         IsOffSeason: src.IsOffSeason ?? false,
         SwitchedOffSections: src.SwitchedOffSections is null ? null : CurrentSectionNames(src.SwitchedOffSections),
         MapEmbedUrl: src.MapEmbedUrl,
-        MapSignInUrl: src.MapSignInUrl);
+        MapSignInUrl: src.MapSignInUrl,
+        StrikeStartTime: src.StrikeStartTime);
 
     private static EventSettings ToEntity(EventSettingsInfo src) => new()
     {
@@ -393,5 +395,6 @@ internal sealed class Service(
         SwitchedOffSections = src.SwitchedOffSections is { Count: > 0 } names ? [.. names] : null,
         MapEmbedUrl = src.MapEmbedUrl,
         MapSignInUrl = src.MapSignInUrl,
+        StrikeStartTime = src.StrikeStartTime,
     };
 }

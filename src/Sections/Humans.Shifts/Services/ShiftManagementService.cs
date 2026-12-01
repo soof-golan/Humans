@@ -395,15 +395,17 @@ internal sealed class ShiftManagementService(
 
         foreach (var (dayOffset, staffing) in dailyStaffing.Where(d => !existingSet.Contains(d.Key)).OrderBy(d => d.Key))
         {
+            // Strike on the last event day starts at the strike time, not with the day.
+            var strikeStart = rota.Period == RotaPeriod.Strike && dayOffset == es.EventEndOffset ? es.StrikeStartTime : null;
             toInsert.Add(new Shift
             {
                 Id = Guid.NewGuid(),
                 RotaId = input.RotaId,
-                IsAllDay = true,
+                IsAllDay = strikeStart is null,
                 DayOffset = dayOffset,
                 // Ignored for all-day rows; midnight/24h is a neutral sentinel.
-                StartTime = LocalTime.Midnight,
-                Duration = Duration.FromHours(24),
+                StartTime = strikeStart ?? LocalTime.Midnight,
+                Duration = Duration.FromHours(24) - Duration.FromNanoseconds(strikeStart?.NanosecondOfDay ?? 0),
                 MinVolunteers = staffing.Min,
                 MaxVolunteers = staffing.Max,
                 CreatedAt = now,
@@ -628,7 +630,8 @@ internal sealed class ShiftManagementService(
                 var teamName = teamLookup.TryGetValue(s.Rota.TeamId, out var t) ? t.Name : string.Empty;
                 return ToUrgentShiftInfo(s.Shift, s.Rota, es, score, confirmedCount, remaining, teamName, []);
             })
-            .Where(u => u.UrgencyScore > 0)
+            // The day bounds take the whole last event day when strike starts on it; the start time splits it.
+            .Where(u => u.UrgencyScore > 0 && (period is null || u.Period == period))
             .OrderByDescending(u => u.UrgencyScore)
             .ToList();
 
@@ -1619,7 +1622,7 @@ internal sealed class ShiftManagementService(
         {
             RotaPeriod.Build => (es.BuildStartOffset, -1),
             RotaPeriod.Event => (0, es.EventEndOffset),
-            RotaPeriod.Strike => (es.EventEndOffset + 1, es.StrikeEndOffset),
+            RotaPeriod.Strike => (es.FirstStrikeDayOffset, es.StrikeEndOffset),
             _ => (es.BuildStartOffset, es.StrikeEndOffset)
         };
 
@@ -1656,8 +1659,10 @@ internal sealed class ShiftManagementService(
             for (var d = es.BuildStartOffset; d < 0; d++) offsets.Add(d);
         if (period is null or ShiftPeriod.Event)
             for (var d = 0; d <= es.EventEndOffset; d++) offsets.Add(d);
+        // With a strike start time the last event day is both: it is listed once, under whichever period asked first.
         if (period is null or ShiftPeriod.Strike)
-            for (var d = es.EventEndOffset + 1; d <= es.StrikeEndOffset; d++) offsets.Add(d);
+            for (var d = period is null ? es.EventEndOffset + 1 : es.FirstStrikeDayOffset; d <= es.StrikeEndOffset; d++)
+                offsets.Add(d);
 
         if (period == ShiftPeriod.Build && subPeriod is not null)
         {
