@@ -64,7 +64,18 @@
       "Elsewhere 2026": "Kiez Burn",
       "Elsewhere": "Kiez Burn",
       "Nobodies Collective.": "Kiez Burn e.V.",
-      "Nobodies Collective": "Kiez Burn e.V."
+      "Nobodies Collective": "Kiez Burn e.V.",
+      // The phase before gate opening is the Build, as in English. A hyphen ends a word, so "Aufbau" reaches
+      // "Camp-Aufbau" and "Aufbau-Schichten"; each joined compound is its own entry. "mitaufbaust" is a verb and stays.
+      "Aufbau": "Build",
+      "Aufbaus": "Builds",
+      "Aufbauphase": "Build-Phase",
+      "Aufbauwoche": "Build-Woche",
+      "Aufbauzeitraum": "Build-Zeitraum",
+      "Aufbaudatum": "Build-Datum",
+      "Aufbaudaten": "Build-Daten",
+      "Aufbaupräferenz": "Build-Präferenz",
+      "Aufbauschichten": "Build-Schichten"
     },
     "named": {
       "guide-entry": { "one": "Workshop", "other": "Workshops" }
