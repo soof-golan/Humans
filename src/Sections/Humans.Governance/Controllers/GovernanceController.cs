@@ -1,3 +1,4 @@
+using Humans.Base.Attributes;
 using Humans.Base.Authorization;
 using Humans.Base.Constants;
 using Humans.Base.Models.Tables;
@@ -79,7 +80,7 @@ internal sealed class GovernanceController(
             ? await boardSeats.GetPositionsAsync(ct)
             : new Dictionary<Guid, BoardPosition>();
 
-        return View(new GovernanceBodyViewModel
+        return View(nameof(Body), new GovernanceBodyViewModel
         {
             Body = data.Body,
             MemberIds = OrderByOffice(data.MemberIds, positions, infos),
@@ -89,6 +90,14 @@ internal sealed class GovernanceController(
             Manage = mayManageLinks ? await GetManageAsync(parsed, ct) : null,
         });
     }
+
+    /// <summary>
+    /// The Board's page, which outranks <see cref="Body"/>'s template at its URL, so it and its seat editing stay on
+    /// with Governance switched off while the Asociados and Colaboradores pages go.
+    /// </summary>
+    [HttpGet("Board")]
+    [StaysOnWhenSectionIsOff]
+    public Task<IActionResult> Board() => Body(nameof(GovernanceBody.Board));
 
     [HttpPost("{body:regex(^(Asociados|Colaboradores|Board)$)}/Group")]
     [ValidateAntiForgeryToken]
@@ -141,6 +150,7 @@ internal sealed class GovernanceController(
 
     [HttpPost("Board/Add")]
     [ValidateAntiForgeryToken]
+    [StaysOnWhenSectionIsOff]
     public async Task<IActionResult> AddBoardMember(Guid userId)
     {
         var ct = HttpContext.RequestAborted;
@@ -161,6 +171,7 @@ internal sealed class GovernanceController(
 
     [HttpPost("Board/End")]
     [ValidateAntiForgeryToken]
+    [StaysOnWhenSectionIsOff]
     public async Task<IActionResult> EndBoardMember(Guid userId)
     {
         var ct = HttpContext.RequestAborted;
@@ -180,6 +191,7 @@ internal sealed class GovernanceController(
     /// <summary>Gives a Board member an office, or with no office clears the one they hold.</summary>
     [HttpPost("Board/Position")]
     [ValidateAntiForgeryToken]
+    [StaysOnWhenSectionIsOff]
     public async Task<IActionResult> SetBoardPosition(Guid userId, BoardPosition? position)
     {
         var ct = HttpContext.RequestAborted;
