@@ -165,6 +165,7 @@ internal sealed class ProfileViewController(
     [HttpPost("{id:guid}/Medical/Reveal")]
     [Authorize(Policy = UsersPolicies.MedicalDataViewer)]
     [ValidateAntiForgeryToken]
+    [Humans.Base.Attributes.SectionPart(UsersParts.Medical)]
     public async Task<IActionResult> RevealMedical(Guid id, CancellationToken ct)
     {
         // Resolved, so a merged-away session audits the survivor and a gone account reads nothing.

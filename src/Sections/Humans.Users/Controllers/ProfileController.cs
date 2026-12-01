@@ -223,6 +223,7 @@ internal sealed class ProfileController(
     // GDPR Art. 9 data: owner-only here; anyone else goes through ProfileViewController.RevealMedical.
     [HttpGet("Me/Medical")]
     [AllowBeforeActiveMembership]
+    [Humans.Base.Attributes.SectionPart(UsersParts.Medical)]
     public async Task<IActionResult> Medical(CancellationToken ct)
     {
         var user = await GetCurrentUserInfoAsync(ct);
@@ -239,6 +240,7 @@ internal sealed class ProfileController(
     [HttpPost("Me/Medical")]
     [ValidateAntiForgeryToken]
     [AllowBeforeActiveMembership]
+    [Humans.Base.Attributes.SectionPart(UsersParts.Medical)]
     public async Task<IActionResult> Medical([Bind(nameof(MedicalViewModel.MedicalConditions))] MedicalViewModel model)
     {
         var user = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);

@@ -669,17 +669,19 @@ public sealed class ServiceTests
                 CanBeSwitchedOff = true, SwitchableParts = ["Cantina/Bar"],
             },
             new Humans.Base.Interfaces.SectionInfo("Settings", IsActive: true),
+            // A section that stays on as a whole can still have a part that switches off.
+            new Humans.Base.Interfaces.SectionInfo("Users", IsActive: true) { SwitchableParts = ["Users/Medical"] },
         ]);
 
         var result = await BuildSut().SaveEventSettingsAsync(
             MakeDto(Guid.NewGuid(), EventSettingsStatus.Inactive) with
             {
-                SwitchedOffSections = ["Cantina", "Cantina/Bar", "Settings", "Typo", "Cantina/Typo"],
+                SwitchedOffSections = ["Cantina", "Cantina/Bar", "Settings", "Users", "Users/Medical", "Typo", "Cantina/Typo"],
             },
             Actor, TestContext.Current.CancellationToken);
 
         result.Succeeded.Should().BeFalse();
-        result.ErrorMessage.Should().Be("These sections cannot be switched off: Settings, Typo, Cantina/Typo.");
+        result.ErrorMessage.Should().Be("These sections cannot be switched off: Settings, Users, Typo, Cantina/Typo.");
         await _repository.DidNotReceive().UpsertEventSettingsAsync(
             Arg.Any<EventSettings>(), Arg.Any<Instant>(), Arg.Any<CancellationToken>());
     }

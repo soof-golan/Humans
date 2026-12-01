@@ -137,6 +137,7 @@ public sealed class Section :
 
         services.AddScoped<ProfileService>();
         services.AddScoped<MedicalConditionsService>();
+        KiezBurnServices.Register(services);
         services.AddScoped<EmailConfirmationService>();
         services.AddScoped<MergeAccountCardBuilder>();
         services.AddScoped<IProfilePictureService>(sp => sp.GetRequiredService<ProfileService>());

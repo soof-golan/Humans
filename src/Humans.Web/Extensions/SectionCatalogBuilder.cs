@@ -78,7 +78,7 @@ internal static class SectionCatalogBuilder
         return new SectionInfo(shipped.Name, shipped.Section.IsActive)
         {
             CanBeSwitchedOff = canBeSwitchedOff,
-            SwitchableParts = canBeSwitchedOff ? SwitchableParts(own) : [],
+            SwitchableParts = shipped.Section.IsActive ? SwitchableParts(own) : [],
             FormerNames = shipped.Section.FormerNames,
             DependsOn = graph[shipped.Name],
             ConsumedWhileInactiveBy = unmetDependencies.GetValueOrDefault(shipped.Name) ?? [],
