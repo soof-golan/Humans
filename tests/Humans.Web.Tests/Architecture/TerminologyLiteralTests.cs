@@ -24,8 +24,8 @@ public class TerminologyLiteralTests
     // else it is the festival, which no deployment renames. Inside the section the guide entry is a named term, so
     // a literal there names it with {term:guide-entry}: the stock word fails even inside Html.Terms("…"), where no
     // word rule could tell it from the festival.
-    // "set-up" is the build phase; Kiez Burn calls it build.
-    private const string Families = "volunteer(?:s|ing)?|barrios?|asociados?|colaborador(?:es)?|camps?|set-ups?";
+    // "set-up" is the build phase; Kiez Burn calls it build. "voluntell" is a coordinator's assigning.
+    private const string Families = "volunteer(?:s|ing)?|barrios?|asociados?|colaborador(?:es)?|camps?|set-ups?|voluntell(?:s|ing)?|voluntold";
     private const string EventsGuide = "events?";
     private const string EventsSection = "Humans.Events";
 
