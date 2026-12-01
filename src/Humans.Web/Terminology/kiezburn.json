@@ -27,7 +27,12 @@
       "Nobodies Collective.": "Kiez Burn e.V.",
       "Nobodies Collective": "Kiez Burn e.V.",
       // The phase before gate opening. "setup" and "set up" (onboarding, configuration) stay.
-      "set-up": "build"
+      "set-up": "build",
+      // A coordinator putting someone on a shift.
+      "voluntell": "assign",
+      "voluntells": "assigns",
+      "voluntelling": "assigning",
+      "voluntold": "assigned"
     },
     // An entry in the Events guide is a workshop. "Event" itself stays: it is also the festival.
     "named": {
@@ -75,7 +80,9 @@
       "Aufbaudatum": "Build-Datum",
       "Aufbaudaten": "Build-Daten",
       "Aufbaupräferenz": "Build-Präferenz",
-      "Aufbauschichten": "Build-Schichten"
+      "Aufbauschichten": "Build-Schichten",
+      // The stock German keeps the English loanword for a coordinator putting someone on a shift.
+      "Voluntell": "Zuweisen"
     },
     "named": {
       "guide-entry": { "one": "Workshop", "other": "Workshops" }

@@ -207,7 +207,7 @@ term, and the sidebar row follows it. The key is read in English, as the admin c
 every culture.
 
 `TerminologyLiteralTests` scans every view and `Section.cs` for a replaceable word (volunteer,
-barrio, camp, asociado, colaborador, set-up; "event" inside the Events section) written as a bare
+barrio, camp, asociado, colaborador, set-up, voluntell; "event" inside the Events section) written as a bare
 literal, and fails on one that is neither wrapped nor behind a seam. Inside the Events section
 it also fails a wrapped literal that spells "event" for the guide entry: there the word is
 written `{term:guide-entry}`. Its allowlist names the few literals that keep the stock word on
