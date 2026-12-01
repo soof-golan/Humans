@@ -56,6 +56,12 @@ Serves the member's own medical text and the audited reveal to a medical-data vi
 resolves the subject through `IUserService` and writes a `MedicalConditionsRevealed` entry through
 `IAuditLogService`. No cache.
 
+### LegalNameService (Scoped, Kiez Burn fork)
+
+No repository or cache. Reads the legal name off `IUserService`'s `UserInfo`, decides who sees it outright
+(the member or the Board, through `ISystemRoleService`), and for anyone else hands it out per audited reveal,
+writing `LegalNameRevealed` through `IAuditLogService`.
+
 ### ContactFieldService (Scoped)
 
 Repository: `IUserRepository` (profile and contact-field methods).

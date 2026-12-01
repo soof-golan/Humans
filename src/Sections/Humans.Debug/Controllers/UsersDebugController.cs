@@ -40,9 +40,12 @@ internal sealed class UsersDebugController(
         var ticketHolders = (await tickets.GetAllParticipationsAsync(ct))
             .Where(p => p.HasTicket).Select(p => p.UserId).ToHashSet();
         var marketing = await preferences.GetPreferencesForCategoryAsync(MessageCategory.Marketing, ct);
+        // Kiez Burn fork: legal names are the Board's; an admin outside it sees the column empty.
+        var isBoard = RoleChecks.IsBoard(User);
         var allRows = snapshot
             .Select(u => UserDebugRow.From(u, reviews.GetValueOrDefault(u.Id), ticketHolders.Contains(u.Id),
                 marketing.GetValueOrDefault(u.Id)?.OptedOut))
+            .Select(r => isBoard ? r : r with { LegalName = string.Empty })
             .ToList();
 
         var sorted = ApplySort(allRows, sort, dir);

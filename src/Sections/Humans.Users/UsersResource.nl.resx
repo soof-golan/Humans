@@ -785,6 +785,10 @@
   <data name="Users_Medical_NoneOnFile" xml:space="preserve"><value>Geen medische gegevens bekend.</value></data>
   <data name="Users_Medical_RevealFailed" xml:space="preserve"><value>Kan de medische gegevens niet laden.</value></data>
   <data name="Users_Medical_RevealTitle" xml:space="preserve"><value>Medische gegevens tonen (elke inzage wordt vastgelegd in het auditlog)</value></data>
+  <data name="Users_LegalName_RevealTitle" xml:space="preserve"><value>Officiële naam tonen (elke inzage wordt vastgelegd in het auditlog)</value></data>
+  <data name="Users_LegalName_RevealFailed" xml:space="preserve"><value>Kan de officiële naam niet laden.</value></data>
+  <data name="Users_LegalName_RevealsTitle" xml:space="preserve"><value>Wie je officiële naam heeft bekeken</value></data>
+  <data name="Users_LegalName_RevealsEmpty" xml:space="preserve"><value>Niemand buiten het bestuur heeft je officiële naam bekeken.</value></data>
   <data name="Users_Profile_InvalidLocation" xml:space="preserve"><value>Selecteer een geldige locatie.</value></data>
   <data name="Users_ProfileEdit_ShiftPreferences" xml:space="preserve">
     <value>Voorkeuren bewerken</value>

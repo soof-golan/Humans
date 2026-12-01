@@ -785,6 +785,10 @@
   <data name="Users_Medical_NoneOnFile" xml:space="preserve"><value>Nessuna condizione medica registrata.</value></data>
   <data name="Users_Medical_RevealFailed" xml:space="preserve"><value>Impossibile caricare i dati medici.</value></data>
   <data name="Users_Medical_RevealTitle" xml:space="preserve"><value>Mostra i dati medici (ogni consultazione viene registrata nel registro di audit)</value></data>
+  <data name="Users_LegalName_RevealTitle" xml:space="preserve"><value>Mostra il nome legale (ogni consultazione viene registrata nel registro di audit)</value></data>
+  <data name="Users_LegalName_RevealFailed" xml:space="preserve"><value>Impossibile caricare il nome legale.</value></data>
+  <data name="Users_LegalName_RevealsTitle" xml:space="preserve"><value>Chi ha consultato il tuo nome legale</value></data>
+  <data name="Users_LegalName_RevealsEmpty" xml:space="preserve"><value>Nessuno al di fuori del Consiglio ha consultato il tuo nome legale.</value></data>
   <data name="Users_Profile_InvalidLocation" xml:space="preserve"><value>Seleziona una posizione valida.</value></data>
   <data name="Users_ProfileEdit_ShiftPreferences" xml:space="preserve">
     <value>Modifica preferenze</value>

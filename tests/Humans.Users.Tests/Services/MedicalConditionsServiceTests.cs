@@ -138,7 +138,8 @@ public class MedicalConditionsServiceTests
             Substitute.For<IStringLocalizer<SharedResource>>().AddFormatting(), Substitute.For<ITeamService>(),
             Substitute.For<ICampService>(), Substitute.For<IGovernanceService>(),
             Substitute.For<Humans.Auth.Contracts.ISystemRoleService>(),
-            Substitute.For<IAuthorizationService>(), _sut);
+            Substitute.For<IAuthorizationService>(), _sut,
+            new LegalNameService(new Infrastructure.FakeUserDirectory(), new Infrastructure.RecordingAuditLog()));
         controller.ControllerContext = new ControllerContext
         {
             HttpContext = new DefaultHttpContext

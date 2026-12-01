@@ -132,11 +132,14 @@ internal sealed class TeamAdminController(
         var infos = await _userService.GetUserInfosAsync(
             members.Select(m => m.UserId), ct);
 
+        // Kiez Burn fork: legal names are the Board's; outside it the column stays empty.
+        var isBoard = RoleChecks.IsBoard(User);
+
         // The table's headers re-sort client-side from here.
         var rows = members
             .Select(m => new TeamRosterRowViewModel(
                 m.UserId,
-                infos.GetValueOrDefault(m.UserId)?.FullName ?? string.Empty,
+                isBoard ? infos.GetValueOrDefault(m.UserId)?.FullName ?? string.Empty : string.Empty,
                 m.JoinedAt))
             .OrderBy(r => r.LegalName, StringComparer.OrdinalIgnoreCase)
             .ToList();
