@@ -24,8 +24,10 @@ public class ThingsToDoViewComponent(
             try
             {
                 var contributed = await contributor.EntriesAsync(services, UserClaimsPrincipal, HttpContext.RequestAborted);
-                // An entry leading into a switched-off part of a section that is still on.
-                entries.AddRange(contributed.Where(e => !SectionRoutes.IsSwitchedOff(HttpContext, e.Controller, e.Action)));
+                // Listed whole before any is kept, so a contributor that fails part-way adds none. Drops an entry
+                // leading into a switched-off part of a section that is still on.
+                entries.AddRange(contributed.ToList()
+                    .Where(e => !SectionRoutes.IsSwitchedOff(HttpContext, e.Controller, e.Action)));
             }
             catch (Exception ex) when (ex is not OperationCanceledException || !HttpContext.RequestAborted.IsCancellationRequested)
             {
