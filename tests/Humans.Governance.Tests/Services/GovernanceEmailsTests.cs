@@ -50,7 +50,7 @@ public sealed class GovernanceEmailsTests
         using (new CultureScope(culture))
             expectedDate = WebUtility.HtmlEncode(expiry.ToDate());
 
-        var msg = Create().TermRenewalReminder(Guid.NewGuid(), "a@x.com", "Alice", "Colaborador", expiry, culture);
+        var msg = Create().TermRenewalReminder(Guid.NewGuid(), "a@x.com", "Alice", MembershipTier.Colaborador, expiry, culture);
 
         msg.TemplateName.Should().Be("term_renewal_reminder");
         msg.Category.Should().Be(MessageCategory.Governance);

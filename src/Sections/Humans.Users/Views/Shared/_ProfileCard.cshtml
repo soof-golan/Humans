@@ -10,7 +10,7 @@
         <div class="mt-2">
             @if (Model.MembershipStatus == "Active")
             {
-                <span class="badge bg-success me-1">@Model.MembershipTier</span>
+                <span class="badge bg-success me-1">@(Enum.TryParse<Humans.Governance.Contracts.MembershipTier>(Model.MembershipTier, out var tier) ? SharedLocalizer.EnumDisplay(tier) : Model.MembershipTier)</span>
             }
             else if (Model.MembershipStatus == "Suspended")
             {

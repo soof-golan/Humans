@@ -538,13 +538,14 @@ internal sealed class ApplicationDecisionService(
     {
         try
         {
+            var tierName = emailMessages.TierName(application.MembershipTier, culture.Name);
             await notificationService.SendAsync(
                 source,
                 NotificationClass.Informational,
                 NotificationPriority.Normal,
-                string.Format(culture, NoticeResources.GetString(titleKey, culture)!, application.MembershipTier),
+                string.Format(culture, NoticeResources.GetString(titleKey, culture)!, tierName),
                 [recipientUserId],
-                body: string.Format(culture, NoticeResources.GetString(bodyKey, culture)!, application.MembershipTier),
+                body: string.Format(culture, NoticeResources.GetString(bodyKey, culture)!, tierName),
                 actionUrl: "/Governance/Applications",
                 actionLabel: NoticeResources.GetString("Governance_Notification_ViewApplication", culture),
                 cancellationToken: cancellationToken);

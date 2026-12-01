@@ -22,7 +22,7 @@
                     <dd class="col-sm-8">@Model.ProfileCreatedAt.ToDate()</dd>
 
                     <dt class="col-sm-4">@SharedLocalizer["AdminHuman_MembershipTier"]</dt>
-                    <dd class="col-sm-8">@Model.MembershipTier</dd>
+                    <dd class="col-sm-8">@SharedLocalizer.EnumDisplay(Model.MembershipTier)</dd>
                 </dl>
             </div>
         </div>

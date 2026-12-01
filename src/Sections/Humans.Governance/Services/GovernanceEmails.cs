@@ -1,6 +1,7 @@
 using Humans.Governance.Contracts;
 using System.Globalization;
 using System.Net;
+using Humans.Base;
 using Humans.Base.Configuration;
 using Humans.Base.Extensions;
 using Humans.Email.Contracts;
@@ -16,6 +17,7 @@ namespace Humans.Governance.Services;
 internal sealed class GovernanceEmails(
     IOptions<EmailSettings> settings,
     IStringLocalizer<GovernanceResource> localizer,
+    IStringLocalizer<SharedResource> sharedLocalizer,
     ILogger<GovernanceEmails> logger)
 {
     private readonly EmailSettings _settings = settings.Value;
@@ -24,22 +26,26 @@ internal sealed class GovernanceEmails(
         => Localized(culture, () => new EmailMessage(
             userEmail, userName, userId,
             L("Governance_Email_ApplicationApproved_Subject"),
-            localizer["Governance_Email_ApplicationApproved_Body", Encode(userName), tier, _settings.BaseUrl],
+            localizer["Governance_Email_ApplicationApproved_Body", Encode(userName), Encode(sharedLocalizer.EnumDisplay(tier)), _settings.BaseUrl],
             "application_approved", MessageCategory.Governance));
 
     public EmailMessage ApplicationRejected(Guid userId, string userEmail, string userName, MembershipTier tier, string reason, string? culture = null)
         => Localized(culture, () => new EmailMessage(
             userEmail, userName, userId,
             L("Governance_Email_ApplicationRejected_Subject"),
-            localizer["Governance_Email_ApplicationRejected_Body", Encode(userName), tier, ReasonLine(reason), _settings.AdminAddress],
+            localizer["Governance_Email_ApplicationRejected_Body", Encode(userName), Encode(sharedLocalizer.EnumDisplay(tier)), ReasonLine(reason), _settings.AdminAddress],
             "application_rejected", MessageCategory.Governance));
 
-    public EmailMessage TermRenewalReminder(Guid userId, string userEmail, string userName, string tierName, LocalDate expiresAt, string? culture = null)
-        => Localized(culture, () => new EmailMessage(
-            userEmail, userName, userId,
-            localizer["Governance_Email_TermRenewalReminder_Subject", tierName],
-            localizer["Governance_Email_TermRenewalReminder_Body", Encode(userName), Encode(tierName), Encode(expiresAt.ToDate()), _settings.BaseUrl],
-            "term_renewal_reminder", MessageCategory.Governance));
+    public EmailMessage TermRenewalReminder(Guid userId, string userEmail, string userName, MembershipTier tier, LocalDate expiresAt, string? culture = null)
+        => Localized(culture, () =>
+        {
+            var tierName = sharedLocalizer.EnumDisplay(tier);
+            return new EmailMessage(
+                userEmail, userName, userId,
+                localizer["Governance_Email_TermRenewalReminder_Subject", tierName],
+                localizer["Governance_Email_TermRenewalReminder_Body", Encode(userName), Encode(tierName), Encode(expiresAt.ToDate()), _settings.BaseUrl],
+                "term_renewal_reminder", MessageCategory.Governance);
+        });
 
     public EmailMessage AssemblyVoteOpened(Guid userId, string toEmail, string userName, string voteTitle, LocalDateTime closesAt, bool isOfficial, string voteUrl, string? culture = null)
         => Localized(culture, () => new EmailMessage(
@@ -63,6 +69,18 @@ internal sealed class GovernanceEmails(
             localizer["Governance_Email_AssemblyVoteCancelled_Subject", voteTitle],
             localizer["Governance_Email_AssemblyVoteCancelled_Body", Encode(userName), Encode(voteTitle), localizer["Governance_Email_ReasonLine", Encode(reason)]],
             "assembly_vote_cancelled", MessageCategory.System));
+
+    /// <summary>
+    /// The tier's name in <paramref name="culture"/> with the deployment's words, for notice text that is built
+    /// outside a localizer and so cannot carry the raw enum name.
+    /// </summary>
+    public string TierName(MembershipTier tier, string? culture)
+    {
+        using (new CultureScope(culture, logger))
+        {
+            return sharedLocalizer.EnumDisplay(tier);
+        }
+    }
 
     /// <summary>Optional rejection reason — omitted entirely rather than rendered empty.</summary>
     private string ReasonLine(string? reason) =>

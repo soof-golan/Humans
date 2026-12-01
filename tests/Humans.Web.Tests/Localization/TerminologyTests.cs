@@ -330,7 +330,12 @@ public class TerminologyTests
         In("en", () => terminology.Apply("Asociados")).Should().Be("Verein members");
         In("en", () => terminology.Apply("Welcome to Nobodies Collective.")).Should().Be("Welcome to Kiez Burn e.V.");
         In("en", () => terminology.Apply("Nobodies Collective members")).Should().Be("Kiez Burn e.V. members");
-        In("en", () => terminology.Apply("Colaboradors")).Should().Be("Colaboradors");
+        In("en", () => terminology.Apply("Colaboradors")).Should().Be("Active members");
+        In("en", () => terminology.Apply("A Colaborador applied")).Should().Be("An active member applied");
+        In("en", () => shared["Enum_MembershipTier_Colaborador"].Value).Should().Be("Active member");
+        In("en", () => shared["Enum_SystemTeamType_Colaboradors"].Value).Should().Be("Active members");
+        In("en", () => Plain(terminology, "GovernanceResource")["Governance_Application_InvalidTier"].Value)
+            .Should().Be("Please select active member or Verein member for your application.");
 
         In("de", () => shared["Nav_Shifts"].Value).Should().Be("Mitgestalten");
         In("de", () => shared["Nav_Events"].Value).Should().Be("Workshops");
@@ -339,6 +344,10 @@ public class TerminologyTests
         In("de", () => shared["Privacy_Legal_Consent"].Value).Should().Contain("freiwillig");
         In("de", () => terminology.Apply("Volunteers")).Should().Be("Co-Creators");
         In("de", () => terminology.Apply("Asociados")).Should().Be("Vereinsmitglieder");
+        In("de", () => terminology.Apply("Colaboradores")).Should().Be("Aktive Mitglieder");
+        In("de", () => shared["Enum_MembershipTier_Colaborador"].Value).Should().Be("Aktives Mitglied");
+        In("de", () => Plain(terminology, "GovernanceResource")["Governance_ApprovedMessageColaborador"].Value)
+            .Should().Be("Sie sind ein genehmigtes aktives Mitglied von Kiez Burn e.V.");
 
         // The other shipped languages keep the stock words.
         In("es", () => shared["Camp_Plural"].Value).Should().Be("Barrios");

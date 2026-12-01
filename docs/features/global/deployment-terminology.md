@@ -184,6 +184,13 @@ returns the stock text: its argument, with any named term as its stock word.
 - A member-facing string is not a literal: it belongs in the section's resx set.
 - Do not inject `ITerminology` into a service. A refusal or status message is renamed where it
   is displayed.
+- An enum value is never printed as its member name: `MembershipTier.Colaborador` is a literal
+  no localizer sees. Show it with `SharedLocalizer.EnumDisplay(value)` (key
+  `Enum_<Type>_<Member>`, a resx string, so the words reach it). In text built outside a
+  localizer (an email or notice argument), read it through the same localizer, in the
+  recipient's culture (`GovernanceEmails.TierName`). An admin page may write
+  `Html.Terms(value.ToString())`. `TerminologyLiteralTests` fails a view that prints a
+  property of an enum whose members name a replaceable word.
 
 Text that flows through one of these seams is renamed there, so its source stays a plain
 literal:
@@ -249,7 +256,8 @@ A save is refused, naming the row, when:
 ```jsonc
 {
   "en": {
-    "terms": { "volunteer": "co-creator", "volunteers": "co-creators", "an asociado": "a Verein member" },
+    "terms": { "volunteer": "co-creator", "volunteers": "co-creators", "an asociado": "a Verein member",
+               "colaborador": "active member", "a colaborador": "an active member" },
     "named": { "guide-entry": { "one": "workshop", "other": "workshops" } },
     "keys":  { "Nav_Shifts": "Co-create", "EventsResource:Events_Submission_SubmitTitle": "Submit a Workshop" }
   }

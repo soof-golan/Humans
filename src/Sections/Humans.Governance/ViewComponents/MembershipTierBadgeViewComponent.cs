@@ -1,4 +1,6 @@
 using Humans.Auth.Contracts;
+using Humans.Base;
+using Humans.Base.Extensions;
 using Humans.Governance.Contracts;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Localization;
@@ -9,7 +11,8 @@ namespace Humans.Governance.ViewComponents;
 public sealed class MembershipTierBadgeViewComponent(
     IGovernanceService governanceService,
     ISystemRoleService roleAssignments,
-    IStringLocalizer<GovernanceResource> localizer) : ViewComponent
+    IStringLocalizer<GovernanceResource> localizer,
+    IStringLocalizer<SharedResource> sharedLocalizer) : ViewComponent
 {
     public async Task<IViewComponentResult> InvokeAsync(Guid userId)
     {
@@ -18,6 +21,6 @@ public sealed class MembershipTierBadgeViewComponent(
             return View((object)localizer["Governance_Status_Board"].Value);
 
         var tier = await governanceService.GetMembershipTierAsync(userId, ct);
-        return tier == MembershipTier.Volunteer ? Content(string.Empty) : View((object)tier.ToString());
+        return tier == MembershipTier.Volunteer ? Content(string.Empty) : View((object)sharedLocalizer.EnumDisplay(tier));
     }
 }

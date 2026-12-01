@@ -1,6 +1,8 @@
 using Humans.Testing;
 using AwesomeAssertions;
 using Humans.Auth.Contracts;
+using Humans.Base;
+using Humans.Base.Extensions;
 using Humans.Governance.Contracts;
 using Microsoft.Extensions.Localization;
 using Humans.Governance.ViewComponents;
@@ -21,7 +23,7 @@ public sealed class MembershipTierBadgeViewComponentTests
         roles.IsUserBoardMemberAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(isBoard);
         var localizer = Substitute.For<IStringLocalizer<GovernanceResource>>().AddFormatting();
         localizer[Arg.Any<string>()].Returns(ci => new LocalizedString(ci.Arg<string>(), "Board"));
-        return new(governance, roles, localizer)
+        return new(governance, roles, localizer, StockLocalization.For<SharedResource>())
         {
             ViewComponentContext = new ViewComponentContext
             {
@@ -57,7 +59,7 @@ public sealed class MembershipTierBadgeViewComponentTests
         var result = await Create(governance).InvokeAsync(userId);
 
         if (renders)
-            result.Should().BeOfType<ViewViewComponentResult>().Which.ViewData!.Model.Should().Be(tier.ToString());
+            result.Should().BeOfType<ViewViewComponentResult>().Which.ViewData!.Model.Should().Be(StockLocalization.For<SharedResource>().EnumDisplay(tier));
         else
             result.Should().BeOfType<ContentViewComponentResult>().Which.Content.Should().BeEmpty();
     }

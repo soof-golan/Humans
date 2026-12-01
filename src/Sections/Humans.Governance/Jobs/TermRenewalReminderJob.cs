@@ -95,7 +95,7 @@ internal sealed class TermRenewalReminderJob(
                         applicant.Id,
                         email,
                         applicant.BurnerName,
-                        application.MembershipTier.ToString(),
+                        application.MembershipTier,
                         application.TermExpiresAt!.Value,
                         language) with
                     { DeliveryId = application.Id },
@@ -118,7 +118,7 @@ internal sealed class TermRenewalReminderJob(
                             GovernanceNotificationSources.TermRenewalReminder,
                             NotificationClass.Actionable,
                             NotificationPriority.Normal,
-                            string.Format(culture, NoticeResources.GetString("Governance_Notification_TermRenewalReminder", culture)!, application.MembershipTier, expiryDate),
+                            string.Format(culture, NoticeResources.GetString("Governance_Notification_TermRenewalReminder", culture)!, emailMessages.TierName(application.MembershipTier, language), expiryDate),
                             [applicant.Id],
                             body: NoticeResources.GetString("Governance_Notification_TermRenewalReminderBody", culture),
                             actionUrl: "/Governance/Applications",

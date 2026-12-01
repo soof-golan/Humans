@@ -1,5 +1,6 @@
 using Humans.Testing;
 using System.Globalization;
+using Humans.Base;
 using Humans.Base.Configuration;
 using Humans.Governance.Services;
 using Microsoft.Extensions.Localization;
@@ -39,6 +40,7 @@ internal static class TestGovernanceEmails
         return new GovernanceEmails(
             Options.Create(new EmailSettings { BaseUrl = BaseUrl }),
             localizer,
+            StockLocalization.For<SharedResource>(),
             NullLogger<GovernanceEmails>.Instance);
     }
 }

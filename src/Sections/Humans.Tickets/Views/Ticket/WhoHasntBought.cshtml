@@ -51,7 +51,7 @@
         Func<WhoHasntBoughtRowDto, IHtmlContent> teamsCell =
             @<text><small>@item.Teams</small></text>;
         Func<WhoHasntBoughtRowDto, IHtmlContent> tierCell =
-            @<text><span class="badge bg-secondary">@item.Tier</span></text>;
+            @<text><span class="badge bg-secondary">@SharedLocalizer.EnumDisplay(item.Tier)</span></text>;
         Func<WhoHasntBoughtRowDto, IHtmlContent> ticketCell = @<text>
             @if (item.HasTicket)
             {
