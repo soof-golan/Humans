@@ -57,7 +57,7 @@
                             <div class="text-end">
                                 @if (item.MembershipTier != MembershipTier.Volunteer)
                                 {
-                                    <span class="badge bg-info me-1">@item.MembershipTier</span>
+                                    <span class="badge bg-info me-1">@SharedLocalizer.EnumDisplay(item.MembershipTier)</span>
                                 }
                                 @if (item.RequiredConsentCount > 0)
                                 {
@@ -114,7 +114,7 @@
                             <div class="text-end">
                                 @if (item.MembershipTier != MembershipTier.Volunteer)
                                 {
-                                    <span class="badge bg-info me-1">@item.MembershipTier</span>
+                                    <span class="badge bg-info me-1">@SharedLocalizer.EnumDisplay(item.MembershipTier)</span>
                                 }
                                 <span class="badge bg-danger">@Localizer["Consent_Queue_FlaggedBadge"]</span>
                                 @if (item.RequiredConsentCount > 0)

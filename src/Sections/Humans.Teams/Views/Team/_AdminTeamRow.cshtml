@@ -13,7 +13,7 @@
     <td>
         @if (Model.IsSystemTeam)
         {
-            <span class="badge bg-secondary">@Model.SystemTeamType</span>
+            <span class="badge bg-secondary">@(Model.SystemTeamType is { } teamType ? SharedLocalizer.EnumDisplay(teamType) : string.Empty)</span>
         }
         else if (Model.RequiresApproval)
         {

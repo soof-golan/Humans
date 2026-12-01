@@ -96,7 +96,7 @@
                     <select asp-for="IndicativeAudience" class="form-select form-select-sm">
                         @foreach (var v in Enum.GetValues<IndicativeAudience>())
                         {
-                            <option value="@v">@v</option>
+                            <option value="@v">@Html.Terms(v.ToString())</option>
                         }
                     </select>
                     <div class="form-text">Their ballots are shown separately and never count toward the official result.</div>

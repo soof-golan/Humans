@@ -1,5 +1,7 @@
+using System.Reflection;
 using System.Text.RegularExpressions;
 using AwesomeAssertions;
+using Humans.Web.Extensions;
 using Humans.Web.Tests.Architecture.Ratchet;
 using Xunit;
 
@@ -27,6 +29,9 @@ public class TerminologyLiteralTests
     // "set-up" is the build phase; Kiez Burn calls it build. "voluntell" is a coordinator's assigning.
     private const string Families = "volunteer(?:s|ing)?|barrios?|asociados?|colaborador(?:es)?|camps?|set-ups?|voluntell(?:s|ing)?|voluntold";
     private const string EventsGuide = "events?";
+
+    // The members of an enum that name the membership words (MembershipTier.Colaborador, SystemTeamType.Asociados).
+    private static readonly Regex EnumMemberWord = Rx(@"^(?:volunteers?|asociados?|colaborador(?:es|s)?)$", RegexOptions.IgnoreCase);
     private const string EventsSection = "Humans.Events";
 
     private static readonly Regex TermsLiteral = Rx(@"\bTerms\(\s*""(?<text>(?:[^""\\\n]|\\.)*)""");
@@ -125,6 +130,60 @@ public class TerminologyLiteralTests
 
         var stale = Allowed.Where((_, i) => !allowedSeen.Contains(i)).Select(a => $"{a.File}: \"{a.Text}\"").ToList();
         stale.Should().BeEmpty("an allowlist entry that no longer matches anything must be removed");
+    }
+
+    /// <summary>
+    /// An enum value prints as its member name, and a member name is a literal no localizer or terminology ever sees:
+    /// <c>@Model.MembershipTier</c> shows "Colaborador" under a deployment that calls it something else. A value of
+    /// such an enum is shown through <c>EnumDisplay</c> (a resx key, so the words reach it) or, on an admin page,
+    /// <c>Html.Terms(value.ToString())</c>.
+    /// </summary>
+    [HumansFact]
+    public void Views_ShowAMembershipEnumThroughEnumDisplay()
+    {
+        var root = RatchetTestRunner.LocateRepoRoot();
+        // A section's Contracts leaf project holds the enums other sections show (MembershipTier).
+        var assemblies = new Dictionary<string, Assembly>(StringComparer.Ordinal);
+        void Visit(Assembly assembly)
+        {
+            if (!assemblies.TryAdd(assembly.GetName().Name!, assembly))
+                return;
+            foreach (var reference in assembly.GetReferencedAssemblies()
+                         .Where(name => name.Name?.StartsWith("Humans.", StringComparison.Ordinal) == true))
+                Visit(Assembly.Load(reference));
+        }
+
+        foreach (var assembly in SectionDiscoveryExtensions.SectionAssemblies().Concat([typeof(Humans.Base.SharedResource).Assembly]))
+            Visit(assembly);
+        var types = assemblies.Values.SelectMany(assembly => assembly.GetTypes()).ToList();
+        var enums = types
+            .Where(type => type.IsEnum && Enum.GetNames(type).Any(name => EnumMemberWord.IsMatch(name)))
+            .ToList();
+        enums.Select(type => type.Name).Should().Contain("MembershipTier", "an empty sweep is a broken sweep");
+
+        var properties = types
+            .SelectMany(type => type.GetProperties(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance))
+            .Where(property => enums.Contains(Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType))
+            .Select(property => property.Name)
+            .Where(name => !string.Equals(name, "Body", StringComparison.Ordinal)) // also the text of an email and a notification
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+        properties.Should().Contain("MembershipTier");
+
+        var failures = new List<string>();
+        foreach (var path in SourceFiles(root, "*.cshtml"))
+        {
+            var relative = Relative(root, path);
+            if (SkippedViews.Any(s => relative.Contains(s.PathPart, StringComparison.Ordinal)))
+                continue;
+
+            failures.AddRange(RawEnumPrints(File.ReadAllText(path), properties, enums.Select(type => type.Name))
+                .Select(hit => $"{relative}:{hit.Line}: {hit.Text}"));
+        }
+
+        failures.Should().BeEmpty(
+            "an enum whose member names a replaceable word must be shown through EnumDisplay (or Html.Terms on an "
+            + "admin page), never as its member name:" + Environment.NewLine + string.Join(Environment.NewLine, failures));
     }
 
     [HumansFact]
@@ -240,7 +299,60 @@ public class TerminologyLiteralTests
         Scan(razor, Words(eventsGuide: true)).Should().BeEmpty();
     }
 
+    [HumansTheory]
+    [InlineData("<span>@Model.MembershipTier</span>")]
+    [InlineData("<span>@item.Tier.Value</span>")]
+    [InlineData("<span>@(Model.IsBoardMember ? \"Board\" : Model.CurrentTier.ToString())</span>")]
+    [InlineData("@foreach (var v in Enum.GetValues<IndicativeAudience>())\n{\n    <option value=\"@v\">@v</option>\n}")]
+    public void RawEnumPrints_SeesAMemberNamePrinted(string razor) =>
+        RawEnumPrints(razor, ["MembershipTier", "CurrentTier", "Tier"], ["MembershipTier", "IndicativeAudience"])
+            .Should().NotBeEmpty();
+
+    [HumansTheory]
+    [InlineData("<span>@SharedLocalizer.EnumDisplay(Model.MembershipTier)</span>")]
+    [InlineData("@if (Model.MembershipTier == MembershipTier.Volunteer) { <b>x</b> }")]
+    [InlineData("<span asp-validation-for=\"MembershipTier\"></span>")]
+    [InlineData("@if (Model.ApplicationTier.HasValue) { <b>x</b> }")]
+    [InlineData("<a asp-route-tier=\"@Model.MembershipTier\">x</a>")]
+    [InlineData("<b>@Html.Terms(item.MembershipTier.ToString())</b>")]
+    [InlineData("@foreach (var v in Enum.GetValues<IndicativeAudience>())\n{\n    <option value=\"@v\">@Html.Terms(v.ToString())</option>\n}")]
+    [InlineData("@foreach (var v in Enum.GetValues<SurveyStatus>())\n{\n    <option value=\"@v\">@v</option>\n}")]
+    public void RawEnumPrints_IgnoresADisplayedOrComparedValue(string razor) =>
+        RawEnumPrints(razor, ["MembershipTier", "CurrentTier", "ApplicationTier"], ["MembershipTier", "IndicativeAudience"])
+            .Should().BeEmpty();
+
     private sealed record Hit(int Line, string Text);
+
+    /// <summary>
+    /// Where <paramref name="razor"/> prints a value of an enum whose members name a replaceable word as its member
+    /// name: a property of such an enum written as output or through <c>ToString()</c>, or the loop variable of
+    /// <c>Enum.GetValues&lt;T&gt;()</c> written as the text of an option.
+    /// </summary>
+    private static List<Hit> RawEnumPrints(string razor, IReadOnlyCollection<string> properties, IEnumerable<string> enumTypes)
+    {
+        var text = Comments.Replace(razor.ReplaceLineEndings("\n"), Blank);
+        var names = string.Join('|', properties.Select(Regex.Escape));
+        var types = string.Join('|', enumTypes.Select(Regex.Escape));
+        var hits = new List<Hit>();
+        void Add(int index, string what) => hits.Add(new Hit(text.AsSpan(0, index).Count('\n') + 1, what));
+
+        // An attribute value (a route value, a data attribute) is data, not text a reader sees.
+        foreach (Match print in Rx(@"(?<![""'=\w])@(?:\w+\??\.)*(?:" + names + @")(?:\.Value)?(?![\w(\[.])").Matches(text))
+            Add(print.Index, print.Value);
+
+        foreach (Match toString in Rx(@"(?<!Terms\()(?<![\w.])(?:\w+\??\.)*(?:" + names + @")(?:\.Value)?\.ToString\(\)").Matches(text))
+            Add(toString.Index, toString.Value);
+
+        var loop = Rx(@"foreach\s*\(\s*var\s+(?<v>\w+)\s+in\s+Enum\.GetValues<(?:" + types + @")>\(\)\s*\)\s*\{(?<body>.*?)\}", RegexOptions.Singleline);
+        foreach (Match each in loop.Matches(text))
+        {
+            var variable = each.Groups["v"].Value;
+            if (Rx(@">\s*@" + variable + @"\s*<").IsMatch(each.Groups["body"].Value))
+                Add(each.Index, $"foreach ({variable}) prints the enum value as its member name");
+        }
+
+        return hits;
+    }
 
     /// <summary>The <c>Terms("…")</c> literals in <paramref name="razor"/> that spell the guide entry's stock word.</summary>
     private static List<Hit> StockWordForTheGuideEntry(string razor)

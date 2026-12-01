@@ -39,7 +39,7 @@
         else if (!string.IsNullOrEmpty(Model.MembershipTier)
             && !string.Equals(Model.MembershipTier, "Volunteer", StringComparison.OrdinalIgnoreCase))
         {
-            <span class="badge bg-success" style="font-size: 0.7rem;">@Model.MembershipTier</span>
+            <span class="badge bg-success" style="font-size: 0.7rem;">@(Enum.TryParse<Humans.Governance.Contracts.MembershipTier>(Model.MembershipTier, out var tier) ? SharedLocalizer.EnumDisplay(tier) : Model.MembershipTier)</span>
         }
         @if (!string.IsNullOrEmpty(Model.City) || !string.IsNullOrEmpty(Model.CountryCode))
         {

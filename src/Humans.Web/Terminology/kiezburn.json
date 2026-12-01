@@ -21,6 +21,14 @@
       "asociado": "Verein member",
       "asociados": "Verein members",
       "an asociado": "a Verein member",
+      // The Colaborador tier is the active member. "Colaboradors" is the stock name of its system team.
+      "colaborador": "active member",
+      "colaboradores": "active members",
+      "colaboradors": "active members",
+      "a colaborador": "an active member",
+      "approved colaborador applications": "approved applications",
+      // The stock text says "collaborator" for the same tier.
+      "collaborator is probably the better fit": "being an active member is probably the better fit",
       "Elsewhere 2026": "Kiez Burn",
       "Elsewhere": "Kiez Burn",
       // The association's name. A sentence ending on it keeps one full stop.
@@ -47,7 +55,12 @@
       "About_Staff_Intro": "Every collective needs its keepers. These are the humans who give their time and energy to keep Nobodies running — from governance to tech support, from trust and safety to ticket alchemy.",
 
       // "an event" is "a workshop".
-      "Events_Submission_SubmitTitle": "Submit a Workshop"
+      "Events_Submission_SubmitTitle": "Submit a Workshop",
+
+      // The word rule would capitalise "active member" in the middle of these sentences.
+      "Governance_ApprovedMessageColaborador": "You are an approved active member of Kiez Burn e.V.",
+      "Governance_Application_InvalidTier": "Please select active member or Verein member for your application.",
+      "Governance_Application_MotivationRequired": "A motivation statement is required for active member and Verein member applications."
     }
   },
 
@@ -66,6 +79,12 @@
       "Asociados": "Vereinsmitglieder",
       "von Asociados": "von Vereinsmitgliedern",
       "Asociado-Abstimmung": "Mitgliederabstimmung",
+      // The Colaborador tier is the active member. A match keeps its capital: "Aktives Mitglied" leads a label, and a
+      // sentence that carries the word mid-sentence is a key below.
+      "Colaborador": "aktives Mitglied",
+      "Colaboradores": "aktive Mitglieder",
+      "Colaboradors": "aktive Mitglieder",
+      "approved colaborador applications": "approved applications",
       "Elsewhere 2026": "Kiez Burn",
       "Elsewhere": "Kiez Burn",
       "Nobodies Collective.": "Kiez Burn e.V.",
@@ -123,12 +142,15 @@
       "CityPlanning_Help_SavingImageAlt": "Screenshot: der Versionsverlauf eines Kiezes",
 
       // "das Vereinsmitglied" is neuter, and the Asociado compounds read badly word for word.
-      "Governance_Application_MotivationRequired": "Eine Motivationserklärung ist für Colaborador-Anträge und Anträge auf Vereinsmitgliedschaft erforderlich.",
+      "Governance_Application_MotivationRequired": "Eine Motivationserklärung ist für Anträge als aktives Mitglied und Anträge auf Vereinsmitgliedschaft erforderlich.",
+      "Governance_Application_InvalidTier": "Bitte wählen Sie aktives Mitglied oder Vereinsmitglied für Ihren Antrag.",
       "Governance_Application_AsociadoQuestionsHeader": "Zusätzliche Fragen zur Vereinsmitgliedschaft",
       "Governance_Application_SignificantContributionRequired": "Bitte beschreibe deinen bedeutendsten Beitrag für einen Antrag auf Vereinsmitgliedschaft.",
       "Governance_Application_RoleUnderstanding": "Was verstehst du in deinen eigenen Worten unter der Rolle eines Vereinsmitglieds und warum möchtest du diese Verantwortung?",
       "Governance_Application_RoleUnderstandingRequired": "Bitte beschreibe dein Verständnis der Rolle als Vereinsmitglied.",
-      "Governance_ColaboradorCanApply": "Colaboradores können sich auch um die Vereinsmitgliedschaft bewerben, wenn sie an der Governance teilnehmen möchten.",
+      "Governance_ColaboradorCanApply": "Aktive Mitglieder können sich auch um die Vereinsmitgliedschaft bewerben, wenn sie an der Governance teilnehmen möchten.",
+      "Governance_ApprovedMessageColaborador": "Sie sind ein genehmigtes aktives Mitglied von Kiez Burn e.V.",
+      "ProfileEdit_TierAsociadoDesc": "Du hast einen Bereich des Events oder der Gemeinschaft maßgeblich geleitet oder dazu beigetragen, du verstehst, dass es bei dieser Rolle darum geht, Governance-Entscheidungen im Namen der gesamten Gemeinschaft zu treffen, und du bist bereit, diese Verantwortung ernst zu nehmen. Wenn du unsicher bist, ist die Rolle als aktives Mitglied wahrscheinlich die bessere Wahl für den Moment.",
       "Governance_ApprovedMessageAsociado": "Willkommen! Sie sind jetzt Vereinsmitglied von Kiez Burn e.V.",
       "Governance_AdminApplications_Title": "Anträge auf Vereinsmitgliedschaft",
       "Surveys_AsociadoVote_Body": "Dies ist eine verbindliche Abstimmung des Vereins. Humans prüft vor deiner Teilnahme und erneut beim Absenden, ob du derzeit ein aktives, bestätigtes Vereinsmitglied bist. Deine Teilnahme wird erfasst, um eine zweite Stimmabgabe zu verhindern, aber dein abgegebener Stimmzettel wird nicht mit deiner Identität verknüpft. Die Ergebnisse bleiben bis zum Ende der Abstimmung unter Verschluss. Gib nur deinen eigenen, wohlüberlegten Stimmzettel ab; ein abgegebener Stimmzettel kann nicht ersetzt werden.",

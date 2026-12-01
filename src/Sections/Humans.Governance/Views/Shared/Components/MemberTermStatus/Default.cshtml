@@ -12,7 +12,7 @@
                     </div>
                     <div class="flex-grow-1">
                         <strong>@SharedLocalizer["Dashboard_TermExpired"]</strong>
-                        <br /><small class="text-muted">@SharedLocalizer["Dashboard_MembershipTier"]: @Model.MembershipTier</small>
+                        <br /><small class="text-muted">@SharedLocalizer["Dashboard_MembershipTier"]: @SharedLocalizer.EnumDisplay(Model.MembershipTier)</small>
                     </div>
                     @if (Model.HasPendingApplication)
                     {
@@ -34,7 +34,7 @@
                     </div>
                     <div class="flex-grow-1">
                         @Html.Raw(SharedLocalizer["Dashboard_TermExpiresSoon", Model.TermExpiresAt?.ToDate() ?? string.Empty])
-                        <br /><small class="text-muted">@SharedLocalizer["Dashboard_MembershipTier"]: @Model.MembershipTier</small>
+                        <br /><small class="text-muted">@SharedLocalizer["Dashboard_MembershipTier"]: @SharedLocalizer.EnumDisplay(Model.MembershipTier)</small>
                     </div>
                     @if (Model.HasPendingApplication)
                     {
@@ -56,7 +56,7 @@
                     </div>
                     <div>
                         <strong>@SharedLocalizer["Dashboard_TierApplicationPending"]</strong>
-                        <br /><small class="text-muted">@SharedLocalizer["Dashboard_MembershipTier"]: @Model.MembershipTier</small>
+                        <br /><small class="text-muted">@SharedLocalizer["Dashboard_MembershipTier"]: @SharedLocalizer.EnumDisplay(Model.MembershipTier)</small>
                     </div>
                 </div>
             </div>
@@ -70,7 +70,7 @@
                     </div>
                     <div>
                         <strong>@SharedLocalizer["Dashboard_TierActive"]</strong>
-                        <span class="badge bg-primary ms-2">@Model.MembershipTier</span>
+                        <span class="badge bg-primary ms-2">@SharedLocalizer.EnumDisplay(Model.MembershipTier)</span>
                         @if (Model.TermExpiresAt.HasValue)
                         {
                             <br /><small class="text-muted">@Html.Raw(SharedLocalizer["Dashboard_TermExpires", Model.TermExpiresAt.Value.ToDate()])</small>

@@ -23,7 +23,7 @@
                     <dt class="col-sm-4">@SharedLocalizer["AdminHuman_MembershipTier"]</dt>
                     <dd class="col-sm-8">
                         <span class="badge @(Model.MembershipTier == MembershipTier.Asociado ? "bg-primary" : "bg-info")">
-                            @Model.MembershipTier
+                            @SharedLocalizer.EnumDisplay(Model.MembershipTier)
                         </span>
                     </dd>
 
