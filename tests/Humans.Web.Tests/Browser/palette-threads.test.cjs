@@ -22,6 +22,8 @@ class FakeElement {
         this.classList = { contains: name => (this.attrs.get('class') ?? '').split(' ').includes(name) };
     }
 
+    get className() { return this.attrs.get('class') ?? ''; }
+    set className(value) { this.attrs.set('class', String(value)); }
     get clientWidth() { return this.box.width; }
     get clientHeight() { return this.box.height; }
     get offsetHeight() { return this.box.height; }
@@ -58,8 +60,8 @@ class FakeElement {
     }
 
     getBoundingClientRect() {
-        const { width, height } = this.box;
-        return { left: 0, top: 0, right: width, bottom: height, width, height };
+        const { width, height, left = 0, top = 0 } = this.box;
+        return { left, top, right: left + width, bottom: top + height, width, height };
     }
 
     getClientRects() { return this.box.rects ?? (this.box.width ? [this.getBoundingClientRect()] : []); }
@@ -90,7 +92,13 @@ class FakeElement {
     querySelector(selector) { return this.querySelectorAll(selector)[0] ?? null; }
 }
 
-class FakeSvgElement extends FakeElement {}
+// A thread's svg sits at its host's top left corner.
+class FakeSvgElement extends FakeElement {
+    getBoundingClientRect() {
+        const at = this.parentElement?.getBoundingClientRect() ?? { left: 0, top: 0 };
+        return { left: at.left, top: at.top, right: at.left + 1, bottom: at.top + 1, width: 1, height: 1 };
+    }
+}
 
 // Tag, classes and attribute tests in one compound selector. Anything with a combinator matches nothing.
 function matchesOne(el, selector) {
@@ -120,20 +128,29 @@ function pageOn(env, ...elements) {
     const windowListeners = [];
     const documentListeners = [];
     const observers = {};
+    const created = [];
     let clock = 0;
     const sandbox = {
         document: {
             body,
-            documentElement: new FakeElement('html'),
+            documentElement: new FakeElement('html', {}, { width: (env.width ?? 800) - (env.scrollbar ?? 0) }),
             querySelectorAll: selector => body.querySelectorAll(selector),
             querySelector: selector => body.querySelector(selector),
             createElementNS: (_, tag) => new FakeSvgElement(tag),
-            createElement: tag => new FakeElement(tag),
+            createElement: tag => {
+                created.push(tag);
+                return new FakeElement(tag);
+            },
+            createTreeWalker: () => ({ nextNode: () => null }),
+            createRange: () => ({ selectNodeContents() {}, getClientRects: () => [] }),
             elementsFromPoint: () => [],
             addEventListener: (type, handler, capture) => documentListeners.push({ type, handler, capture: Boolean(capture) }),
         },
         getComputedStyle: () => ({ getPropertyValue: name => (name === '--thread-draw' ? '1' : ''), flexDirection: 'row' }),
-        matchMedia: query => ({ matches: Boolean(env.phone) && query.includes('max-width'), addEventListener() {} }),
+        matchMedia: query => ({
+            matches: query.includes('pointer: fine') ? Boolean(env.fine) : Boolean(env.phone) && query.includes('max-width'),
+            addEventListener() {},
+        }),
         requestAnimationFrame: callback => frames.push(callback),
         performance: { now: () => clock },
         setTimeout: () => 0,
@@ -143,8 +160,8 @@ function pageOn(env, ...elements) {
             setItem: (key, value) => storage.set(key, String(value)),
             removeItem: key => storage.delete(key),
         },
-        innerWidth: 800,
-        innerHeight: 600,
+        innerWidth: env.width ?? 800,
+        innerHeight: env.height ?? 600,
         scrollX: 0,
         scrollY: 0,
         location: { pathname: '/' },
@@ -153,20 +170,27 @@ function pageOn(env, ...elements) {
             constructor(callback) { observers.mutation = callback; }
             observe() {}
         },
+        // The first observer is the one that waits on parts with no size; later ones watch the page.
         ResizeObserver: class {
             constructor(callback) {
-                observers.resize = callback;
-                observers.watched = new Set();
+                this.first = !observers.resize;
+                if (this.first) {
+                    observers.resize = callback;
+                    observers.watched = new Set();
+                }
             }
 
-            observe(el) { observers.watched.add(el); }
-            unobserve(el) { observers.watched.delete(el); }
+            observe(el) { if (this.first) observers.watched.add(el); }
+            unobserve(el) { if (this.first) observers.watched.delete(el); }
         },
+        NodeFilter: { SHOW_TEXT: 4 },
         Element: FakeElement,
         SVGElement: FakeSvgElement,
     };
     vm.runInNewContext(source, sandbox);
     return {
+        body,
+        created,
         storage,
         observers,
         frames,
@@ -208,6 +232,7 @@ function pageOn(env, ...elements) {
 const bow = (key, state) => new FakeElement('button', { 'data-thread': 'bow', 'data-thread-key': key, 'data-thread-state': state });
 const drawnBow = el => el.children.find(child => child.matches('svg.thread'));
 const line = el => drawnBow(el).children.filter(path => !path.matches('.case')).map(path => path.getAttribute('d')).join('');
+const backdrop = ui => ui.body.children.find(child => child.className === 'thread-backdrop');
 const heights = d => (d.match(/-?\d+(\.\d+)?/g) ?? []).map(Number).filter((_, i) => i % 2 === 1);
 
 test('a submitted withdrawal unties its bow in place and the next page starts it untied', () => {
@@ -265,6 +290,70 @@ test('only the pressed control loosens while its script runs the request with co
 
     assert.equal(ui.storage.get('thread:bow/fav:a:0'), '1');
     assert.ok(ui.settle(), 'the bow ties again and comes to rest');
+});
+
+// A page whose column leaves a margin of 120 pixels on each side of a 1440 pixel window.
+const column = (left = 120, width = 1200) => {
+    const box = new FakeElement('div', { class: 'container main-content' }, { width, height: 800, left });
+    box.append(new FakeElement('main', {}, { width, height: 800, left }));
+    return box;
+};
+const backdropPoints = ui => backdrop(ui).children[0].children
+    .flatMap(path => (path.getAttribute('d').match(/-?\d+(\.\d+)?/g) ?? []).map(Number))
+    .reduce((pairs, v, i, all) => (i % 2 ? pairs : [...pairs, [v, all[i + 1]]]), []);
+
+test('without WebGL the margin wires tie their loops in as cased strands twisting over and under', () => {
+    const ui = pageOn({ width: 1440, height: 900 }, column());
+    assert.ok(ui.settle());
+    const paths = backdrop(ui).children[0].children.map(path => path.getAttribute('class'));
+    const strands = paths.filter(cls => cls !== 'case');
+    assert.deepEqual([...new Set(strands)].sort(), ['strand-0', 'strand-1', 'strand-2']);
+    assert.equal(paths.filter(cls => cls === 'case').length, strands.length);
+    const fronts = [];
+    for (let i = 2; i < strands.length; i += 3) fronts.push(strands[i]);
+    assert.equal(new Set(fronts).size, 3);
+});
+
+test('a wire runs down each margin and never into the column', () => {
+    const ui = pageOn({ width: 1440, height: 900 }, column());
+    assert.ok(ui.settle());
+    const points = backdropPoints(ui);
+    assert.ok(points.some(([x]) => x < 120));
+    assert.ok(points.some(([x]) => x > 1320));
+    assert.deepEqual(points.filter(([x]) => x > 120 && x < 1320), []);
+});
+
+test('the right margin wire stays clear of a scrollbar', () => {
+    const ui = pageOn({ width: 1440, height: 900, scrollbar: 16 }, column(120, 1184));
+    assert.ok(ui.settle());
+    const points = backdropPoints(ui);
+    assert.ok(points.some(([x]) => x > 1304));
+    assert.deepEqual(points.filter(([x]) => x > 1424), []);
+});
+
+test('the margin wires stay put when the page scrolls', () => {
+    const ui = pageOn({ width: 1440, height: 900 }, column());
+    const drawing = () => backdrop(ui).children[0].children.map(path => path.getAttribute('d'));
+    assert.ok(ui.settle());
+    const before = drawing();
+    ui.scrollTo(400);
+    assert.ok(ui.settle());
+    assert.deepEqual(drawing(), before);
+});
+
+test('a column with no margin beside it gets no wires', () => {
+    assert.equal(backdrop(pageOn({ width: 1440, height: 900 }, column(0, 1440))), undefined);
+});
+
+test('only margin wires under a mouse or trackpad look for WebGL, once a page', () => {
+    const probes = ui => ui.created.filter(tag => tag === 'canvas').length;
+    assert.equal(probes(pageOn({ width: 1440, height: 900, fine: true }, column())), 1);
+    assert.equal(probes(pageOn({ width: 1440, height: 900 }, column())), 0);
+    assert.equal(probes(pageOn({ width: 800, fine: true }, column(0, 800))), 0);
+});
+
+test('a narrow screen draws no wire behind the page', () => {
+    assert.equal(backdrop(pageOn({ width: 800 }, column(0, 800))), undefined);
 });
 
 test('a progress bar that has no size waits and is drawn once it has one', () => {
