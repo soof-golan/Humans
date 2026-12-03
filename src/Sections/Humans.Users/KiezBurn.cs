@@ -1,6 +1,10 @@
 using Humans.AuditLog.Contracts;
+using Humans.Base.Configuration;
 using Humans.Base.Interfaces;
 using Humans.Users.Data.Repositories;
+using Humans.Users.Jobs;
+using Humans.Users.Services;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Humans.Users;
@@ -19,7 +23,7 @@ internal static class UsersParts
 }
 
 /// <summary>
-/// Kiez Burn fork: the services behind purging medical conditions. Kept out of <see cref="Section"/> so upstream edits
+/// Kiez Burn fork: the services behind the medical purge, legal names and the Discord prefill. Kept out of <see cref="Section"/> so upstream edits
 /// to it merge cleanly; its <c>Register</c> calls this once.
 /// </summary>
 internal static class KiezBurnServices
@@ -29,6 +33,11 @@ internal static class KiezBurnServices
         services.AddScoped<MedicalConditionsPurge>();
         services.AddScoped<Services.LegalNameService>();
         services.AddSingleton<IAuditActionContributor, KiezBurnAuditActions>();
+
+        services.AddOptions<DiscordLookupOptions>().BindConfiguration(DiscordLookupOptions.SectionName);
+        services.AddHttpClient<DiscordLookupClient>(client => client.Timeout = TimeSpan.FromSeconds(15));
+        services.AddScoped<DiscordPrefillService>();
+        services.AddScoped<DiscordPrefillJob>();
     }
 }
 
@@ -40,6 +49,10 @@ internal sealed class KiezBurnAuditActions : AuditActionContributor
     // Entity "User" + the subject's id is what the member's own profile lists.
     public static readonly AuditActionDefinition LegalNameRevealed =
         new("LegalNameRevealed", AuditKept.Forever, Verb: "looked at the legal name of");
+
+    // Also the marker that keeps the prefill to once per member, so it must be kept forever.
+    public static readonly AuditActionDefinition DiscordPrefilled =
+        new("DiscordPrefilled", AuditKept.Forever, Verb: "added the Discord handle of");
 }
 
 /// <summary>Clears every member's medical conditions, auditing each one. Never hands out the text.</summary>
@@ -70,11 +83,24 @@ internal sealed class MedicalConditionsPurge(IUserRepository repo, IAuditLogServ
 }
 
 /// <summary>
-/// Kiez Burn fork: Users' own data migrations. Discovery finds every <see cref="ISectionContribution"/> in the
-/// assembly, so these need no line in <see cref="Section"/>.
+/// Kiez Burn fork: Users' own data migrations, jobs and settings. Discovery finds every
+/// <see cref="ISectionContribution"/> in the assembly, so these need no line in <see cref="Section"/>.
 /// </summary>
-internal sealed class KiezBurnContributions : ISectionDataMigrations
+internal sealed class KiezBurnContributions : ISectionDataMigrations, ISectionJobs, ISectionConfiguration
 {
+    IEnumerable<RecurringJobDescriptor> ISectionJobs.Jobs(IServiceProvider services)
+    {
+        var configured = DiscordLookupOptions.IsConfigured(services.GetRequiredService<IConfiguration>());
+        yield return new RecurringJobDescriptor(
+            "users-discord-prefill", typeof(DiscordPrefillJob), configured ? "5 * * * *" : "");
+    }
+
+    void ISectionConfiguration.DeclareSettings(IConfiguration configuration, ConfigurationRegistry registry)
+    {
+        configuration.GetOptionalSetting(registry, DiscordLookupOptions.UrlKey, "Users");
+        configuration.GetOptionalSetting(registry, DiscordLookupOptions.TokenKey, "Users", isSensitive: true);
+    }
+
     internal const string PurgeMedicalConditionsKey = "users.purge-medical-conditions";
 
     IEnumerable<DataMigration> ISectionDataMigrations.Migrations() =>

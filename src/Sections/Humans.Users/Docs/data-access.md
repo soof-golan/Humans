@@ -62,6 +62,17 @@ No repository or cache. Reads the legal name off `IUserService`'s `UserInfo`, de
 (the member or the Board, through `ISystemRoleService`), and for anyone else hands it out per audited reveal,
 writing `LegalNameRevealed` through `IAuditLogService`.
 
+### DiscordPrefillService (Scoped, Kiez Burn fork)
+
+Repository: `IUserRepository` (contact-field methods).
+
+| Table | R/W |
+|-------|-----|
+| ContactFields | W |
+
+Members via `IUserService`; the once-only marker (`DiscordPrefilled`) is read through `IAuditViewerService` and
+written through `IAuditLogService`. Asks the configured lookup over HTTP (`DiscordLookupClient`).
+
 ### ContactFieldService (Scoped)
 
 Repository: `IUserRepository` (profile and contact-field methods).

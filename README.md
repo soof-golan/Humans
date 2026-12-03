@@ -108,6 +108,7 @@ Defaults live in `src/Humans.Web/appsettings.json`; override them with user secr
 | `Email__Username` / `Email__Password` | SMTP credentials for outbound mail (host and sender are in `appsettings.json`) |
 | `GoogleMaps__ApiKey` | Maps and Places for profile locations and maps |
 | `Users__LegalNameRequired` | `false` lets members join on a burner name alone (default `true`) |
+| `DiscordLookup__Url` / `__Token` | Endpoint and bearer token that answer the Discord username linked to an email; members who list no Discord handle get it (off unless both are set) |
 | `GoogleWorkspace__ServiceAccountKeyJson` or `__ServiceAccountKeyPath` | Service account for Workspace provisioning and Drive/Groups sync |
 | `GitHub__AccessToken` | Raises the GitHub API rate limit for legal document sync |
 | `Anthropic__ApiKey` | In-app AI help agent |

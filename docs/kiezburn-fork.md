@@ -21,6 +21,7 @@ A fork migration is generated after merging upstream, never before, so it sorts 
 |---|---|
 | Sign-in through pretix | `PretixSignInExtensions.AddPretixSignIn`, chained after upstream's `AddSignInProviders` in `Program.cs`; the login page lists it like any provider |
 | No name form on first sign-in | `Users__LegalNameRequired = "false"` in `fly.toml`. The burner name is the first word of the pretix account name (`PretixSignInExtensions.PublicName`): it is public and the account often holds a legal name |
+| Discord handles from the portal | `DiscordPrefillJob` and `DiscordLookupClient` (new files), registered and scheduled from `Humans.Users/KiezBurn.cs`; `DiscordLookup__Url` in `fly.toml` and the `DiscordLookup__Token` secret, the portal's `DISCORD_LOOKUP_TOKEN` |
 | No email sign-in links with pretix | `SignInLinksOffFilter`, registered by `AddPretixSignIn`; `IsSignInLinkEnabled` leaves the form out of `Login.cshtml` |
 | Login goes straight to pretix when it is the only provider | `PretixOnlySignInFilter`, registered by `AddPretixSignIn` |
 | Logout also signs out of pretix | `PretixSignOutFilter`, registered by `AddPretixSignIn` |
@@ -46,5 +47,5 @@ Terminology words are refused on save if they hold `<` or `>`, so a view that pa
 ## Worth sending upstream
 
 Each of these is generic, and once upstream it stops being a fork edit: pretix as a sign-in provider and the
-sign-in-link switch, optional legal names (`Users:LegalNameRequired`), section switches (with `[SwitchedOffWith]` and `hide-with-section`), terminology and palettes, and the `IStringLocalizer` exemption in
+sign-in-link switch, optional legal names (`Users:LegalNameRequired`), the Discord prefill (`DiscordLookup`), section switches (with `[SwitchedOffWith]` and `hide-with-section`), terminology and palettes, and the `IStringLocalizer` exemption in
 `LocalizedFormatAnalyzer`.
