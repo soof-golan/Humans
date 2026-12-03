@@ -60,7 +60,8 @@ Nobodies Collective runs multi-day events (e.g., Nowhere) where volunteers are n
 **Acceptance Criteria:**
 - Browse shifts filtered by department and date range (From/To date pickers; either may be omitted for open-ended range)
 - Filter by period or by day through one Day dropdown: All days, a whole phase (Set-up / Event / Strike, with its dates), or one day grouped under its phase
-- On a phone the department, sort, tag and coverage-pie controls sit behind a Filter toggle, open while a department or tag filter is applied; on wider screens they always show
+- The day and department dropdowns always show; tags and coverage pies (and on a phone the sort and Clear Filters) sit behind a Filter toggle, open while a tag filter is applied, which it counts
+- A closed rota shows the first two lines of its description; opening it shows the rest
 - Date picker and period tabs interact cleanly: selecting a date clears the active period tab (dates take precedence); selecting a period tab clears manual dates; date picker min/max constrains to the active period's range when a period is selected
 - Consecutive all-day shifts within the same rota are compressed into date ranges (e.g., "Jun 16–21, 6 days") with aggregated fill status; click to expand individual days
 - Only rotas with `IsVisibleToVolunteers = true` appear (privileged users see all); single and range self-signup also refuse hidden rotas for non-privileged users, even with a retained rota or shift ID. Existing signups can still be bailed.
