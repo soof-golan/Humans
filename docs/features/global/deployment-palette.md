@@ -106,11 +106,40 @@ as it is: a palette changes nothing in `tokens.css` or `site.css`.
 A palette script draws what a stylesheet cannot. `js/palettes/kiezburn.js` draws the
 threads of the Common Thread look: the line under the navigation and under tabs with a
 loop under the current word, the line after a page's `h1`, the rule on top of each block,
-progress counted in loops, one long pale thread behind the page, a bow beside every
+progress counted in loops, two copper wires down the margins of the page, a bow beside every
 control that commits the member to something, a tangle on each open task, a knot drawing
 for each Kiez without a photo, and a ring around the control that was used when a
 commitment succeeds. It also spins the logo counterclockwise while the pointer rests on
 it, and lets it swing back upright like a weighted disc when the pointer leaves.
+
+Every thread is copper: `--thread` is copper, and the threads are SVG lines. The margin wires
+behind the page are drawn in three dimensions with three.js where the page is used with a
+mouse or trackpad (`pointer: fine`) and WebGL is there: four strands twisted round the drawn
+line as metal tubes, a glint from a light that follows the pointer and a soft shadow. three.js
+0.170.0 loads from jsDelivr once per page, only when margin wires are drawn, so a phone and a
+touch screen never load it. Its own canvas, inside the wires' SVG, holds a band of the page
+around the window and is drawn again when a scroll nears the band's edge. Until it has loaded,
+or where it cannot load, the margin wires are drawn as twisted copper SVG lines. Moving from
+page to page crossfades (`@view-transition`), except under `prefers-reduced-motion`. Behind the page,
+two wires run from under the pinned top bar down the margins beside the page's column (the
+`.container` round `main`) to the foot of the page. Each wanders across its margin, with big
+loops at its bends, smaller loops and tangles in between, and the right one draws one heart
+in the first window's height of the page. They are laid
+on the page and scroll with it. Each only ever runs downwards, so neither crosses itself or
+the other except within a loop. A margin under 36 pixels gets no wire, and below 900 pixels
+of width there are none.
+
+The kiezburn member pages sit on a deep indigo. The look block restates the surface and ink
+tokens with light ink on dark surfaces, restates every token that derives from them, and
+sets `color-scheme: dark`. The admin shell, the gate kiosk and the tour page keep the light
+values on `:root`.
+
+On the indigo every word meets 4.5:1 contrast, secondary words included, and the solid
+accent and danger fills carry indigo words at the same ratio. Body text sets at 1rem and
+small capital labels at 0.78rem. Keyboard focus shows as a 2px light lilac ring. With
+`prefers-contrast: more`, secondary words take the body ink, the body ink turns white and
+rules stand out further. The margin wires measure the page without its scrollbar, so a
+classic scrollbar never covers the right one.
 
 - It works on the existing markup, found by selector (`.navbar`, `main h1`, `.card`,
   `.stat`, `.nav-tabs`, `.nav-pills`, `.progress`), and on the `data-thread` hooks below.
@@ -125,7 +154,10 @@ it, and lets it swing back upright like a weighted disc when the pointer leaves.
   value) takes its threaded shape before its loops are drawn, so the thin bar never shows
   first.
 - Nothing moves at rest. A thread moves when a page opens, under the pointer, or after a
-  click on a control, and not at all under `prefers-reduced-motion`.
+  click on a control. The margin wires keep their course on every page and throw each page's
+  own loops: on the first page of a visit the loops tie in, on the next ones they slide from
+  their places on the last page while a wave runs down each wire.
+  Under `prefers-reduced-motion` nothing moves and the glint stays put.
 - Every navigation is a full page load, so the script keeps what must carry over in
   `sessionStorage` (keys starting with `thread:`): the place of a sliding loop, how far
   each bow is tied, each task's state and the control a form just submitted.

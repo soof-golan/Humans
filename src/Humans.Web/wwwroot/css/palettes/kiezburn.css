@@ -44,6 +44,10 @@
   --h-thread:          #d4649f;
   --h-thread-ink:      #b8457f;
   --h-stitch:          #c9a3c2;
+  /* The copper of the wire behind the page, in three tones for its three strands. */
+  --h-copper:          #b8703a;
+  --h-copper-dark:     #8a4a22;
+  --h-copper-light:    #d9955f;
 
   /* ——— r, g, b twins of the hex tokens above ——— */
   --h-aged-ink-rgb:    46, 26, 61;
@@ -102,6 +106,18 @@ img[src*="/img/logo.svg"] {
   filter: hue-rotate(245deg) saturate(1.15) brightness(1.08);
 }
 
+/* Moving from page to page crossfades, so the threads and wires never blink while the next page
+   draws its copper. */
+@view-transition {
+  navigation: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @view-transition {
+    navigation: none;
+  }
+}
+
 /* ==========================================================================
    2. The look
    One nested block, so every rule below applies to the member shell only. :where() keeps the
@@ -110,7 +126,7 @@ img[src*="/img/logo.svg"] {
    !important appears only against an !important in site.css or in a Bootstrap utility class:
    the navbar's colours, type and link padding, fills and white text on card headers, footers and
    badges, the weight and alignment of a dashboard tile, the height of a threaded progress bar,
-   the joints of a button or input group, the fill of a Kiez placeholder that holds a knot
+   the joints of a button or input group, the indigo initial on an avatar disc, the fill of a Kiez placeholder that holds a knot
    drawing, the line-through on a done task whose thread runs through its title, and the
    alignment of the calendar's weekday names and the fill of a day outside the month.
    ========================================================================== */
@@ -121,6 +137,119 @@ img[src*="/img/logo.svg"] {
 
   /* kiezburn.js draws only where this is set. */
   --thread-draw: 1;
+
+  /* ——— Night: the member pages sit on BurnHalla's deep indigo. Surfaces turn dark and ink turns
+         light, so every pairing of an ink fill with paper-coloured words keeps its contrast. The
+         tokens on :root keep the light values for the admin shell, the gate kiosk and the tour
+         page. A token that another token derives from on :root resolves there, so every derived
+         token is restated here to resolve against these values. ——— */
+  color-scheme: dark;
+  --h-parchment:       #29234f;
+  --h-parchment-light: #1e1a3a;
+  --h-parchment-dark:  #352d63;
+  --h-aged-ink:        #f4eefc;
+  --h-aged-ink-light:  #dcd1ee;
+  --h-warm-white:      #262049;
+  --h-vellum:          #2d2755;
+  --h-border:          #4d4480;
+  --h-border-light:    #3a3368;
+  --h-gold:            #b98be3;
+  --h-gold-light:      #d7b9f0;
+  --h-gold-dark:       #ad7ae0;
+  --h-sepia:           #d4c9e8;
+  --h-sepia-light:     #b5a7d4;
+  --h-umber:           #e0d7f0;
+  --h-thread:          #ea7fbb;
+  --h-thread-ink:      #f3a3cf;
+  --h-stitch:          #6f5ea0;
+  --h-aged-ink-rgb:    244, 238, 252;
+  --h-gold-dark-rgb:   173, 122, 224;
+  --h-sepia-rgb:       212, 201, 232;
+  --h-vellum-rgb:      45, 39, 85;
+  --h-thread-ink-rgb:  243, 163, 207;
+  --h-sage:            #7fb08a;
+  --h-sage-dark:       #5f9a6c;
+  --h-sage-dark-rgb:   95, 154, 108;
+  /* Light enough to read as words on the indigo, and to carry indigo words as a fill. */
+  --h-rust:            #f0738f;
+  --h-rust-dark:       #d9577a;
+  --h-rust-rgb:        240, 115, 143;
+  --h-alert-warning-bg:   #3b2240;
+  --h-alert-warning-text: #f8cde3;
+  --h-alert-danger-bg:    #3f1b2e;
+  --h-alert-danger-text:  #f7b8cb;
+  --h-alert-info-bg:      #1f2c4a;
+  --h-alert-info-text:    #bcd3f2;
+  --h-alert-success-bg:   #1d3329;
+  --h-alert-success-text: #bfe0c7;
+  --h-muted-bg:           #29234f;
+  --h-muted-bg-dim:       #241f45;
+  --h-muted-rule:         #4d4480;
+  --h-muted-border-light: #3a3368;
+  --h-muted-border:       #4d4480;
+  --h-muted-border-hover: #6f5ea0;
+  --h-muted-text:         #cdc2e2;
+  --h-selected-bg:        #372e6a;
+  --h-chip-text:          #dcd1ee;
+  --h-green-tint:         #1d3329;
+
+  --h-text:           var(--h-aged-ink);
+  --h-text-secondary: var(--h-sepia);
+  --h-bg:             var(--h-parchment-light);
+  --h-bg-card:        var(--h-warm-white);
+  --h-bg-hover:       var(--h-vellum);
+  --h-accent:         var(--h-gold);
+  --h-accent-hover:   var(--h-gold-dark);
+  --h-ink:            var(--h-aged-ink);
+
+  --bs-body-color:     var(--h-text);
+  --bs-body-color-rgb: var(--h-aged-ink-rgb);
+  --bs-body-bg:        var(--h-bg);
+  --bs-body-bg-rgb:    30, 26, 58;
+  --bs-emphasis-color:     var(--h-aged-ink);
+  --bs-emphasis-color-rgb: var(--h-aged-ink-rgb);
+  --bs-heading-color:  inherit;
+  --bs-border-color:   var(--h-border);
+  --bs-border-color-translucent: color-mix(in srgb, var(--h-aged-ink) 18%, transparent);
+  --bs-secondary-color:     var(--h-umber);
+  --bs-secondary-color-rgb: 224, 215, 240;
+  --bs-tertiary-color:      var(--h-sepia-light);
+  --bs-secondary-bg:   var(--h-vellum);
+  --bs-tertiary-bg:    var(--h-vellum);
+  --bs-tertiary-bg-rgb: var(--h-vellum-rgb);
+  --bs-code-color:     var(--h-thread-ink);
+  --bs-focus-ring-color: color-mix(in srgb, var(--h-gold) 35%, transparent);
+  --bs-primary:       var(--h-gold-dark);
+  --bs-primary-rgb:   var(--h-gold-dark-rgb);
+  --bs-secondary:     var(--h-sepia);
+  --bs-secondary-rgb: var(--h-sepia-rgb);
+  --bs-success:       var(--h-sage-dark);
+  --bs-success-rgb:   var(--h-sage-dark-rgb);
+  --bs-light:         var(--h-vellum);
+  --bs-light-rgb:     var(--h-vellum-rgb);
+  --bs-dark:          var(--h-aged-ink);
+  --bs-dark-rgb:      var(--h-aged-ink-rgb);
+  --bs-primary-bg-subtle:       var(--h-alert-info-bg);
+  --bs-primary-text-emphasis:   var(--h-alert-info-text);
+  --bs-success-bg-subtle:       var(--h-alert-success-bg);
+  --bs-success-text-emphasis:   var(--h-alert-success-text);
+  --bs-success-border-subtle:   var(--h-sage);
+  --bs-warning-bg-subtle:       var(--h-alert-warning-bg);
+  --bs-warning-text-emphasis:   var(--h-alert-warning-text);
+  --bs-danger-bg-subtle:        var(--h-alert-danger-bg);
+  --bs-danger-text-emphasis:    var(--h-alert-danger-text);
+  --bs-info-bg-subtle:          var(--h-alert-info-bg);
+  --bs-info-text-emphasis:      var(--h-alert-info-text);
+  --bs-secondary-bg-subtle:     var(--h-vellum);
+  --bs-secondary-text-emphasis: var(--h-aged-ink-light);
+  --bs-secondary-border-subtle: var(--h-border);
+  --bs-light-bg-subtle:         var(--h-parchment-light);
+  --bs-light-text-emphasis:     var(--h-sepia);
+  --bs-light-border-subtle:     var(--h-border-light);
+  --bs-dark-bg-subtle:          var(--h-aged-ink-light);
+  --bs-dark-text-emphasis:      var(--h-parchment);
+  --bs-dark-border-subtle:      var(--h-aged-ink);
+  --bs-form-select-bg-img: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23dcd1ee' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
 
   --h-font-display: 'Fraunces', Georgia, serif;
   --h-font-body:    'Instrument Sans', system-ui, sans-serif;
@@ -146,14 +275,28 @@ img[src*="/img/logo.svg"] {
 
   /* ——— Threads ———
      kiezburn.js appends an svg.thread to each part it draws on. A thread is a run of paths:
-     the line, and under it a paper-coloured casing that makes a crossing read as over and under. */
-  --thread:       var(--h-thread);
-  --thread-light: color-mix(in srgb, var(--h-thread) 60%, var(--h-bg));
-  --thread-pale:  color-mix(in srgb, var(--h-thread) 22%, var(--h-bg));
+     the line, and under it a paper-coloured casing that makes a crossing read as over and under.
+     The threads are copper wire, so the plain line is copper too. */
+  --thread:       var(--h-copper);
+  --thread-light: color-mix(in srgb, var(--h-copper) 60%, var(--h-bg));
   --thread-case:  var(--h-bg);
   --thread-width: 1.6px;
   /* The thread where it crosses an ink fill, such as a bow on a solid button. */
-  --thread-on-ink: color-mix(in srgb, var(--h-thread) 55%, var(--h-warm-white));
+  --thread-on-ink: var(--h-copper-dark);
+
+  /* Asked for more contrast, every secondary word reads as body ink and every rule and field line
+     stands out from the indigo. */
+  @media (prefers-contrast: more) {
+    --h-aged-ink:  #ffffff;
+    --h-sepia:     #f4eefc;
+    --h-umber:     #f4eefc;
+    --h-sepia-light: #e0d7f0;
+    --h-muted-text:  #f4eefc;
+    --h-border:      #9d90d0;
+    --h-aged-ink-rgb:  255, 255, 255;
+    --h-sepia-rgb:     244, 238, 252;
+    --bs-secondary-color-rgb: 244, 238, 252;
+  }
 
   svg.thread {
     position: absolute;
@@ -163,6 +306,24 @@ img[src*="/img/logo.svg"] {
     height: 1px;
     overflow: visible;
     pointer-events: none;
+  }
+
+  /* On the indigo, a grey pill carries ink and a close button draws its cross in light ink. */
+  .badge.rounded-pill.bg-secondary {
+    color: var(--h-parchment-light) !important;
+  }
+
+  .btn-close {
+    filter: invert(1) grayscale(1) brightness(1.6);
+  }
+
+  /* Drawn in depth, the margin wires hold one picture of a band of the page. */
+  svg.thread foreignObject {
+    overflow: visible;
+  }
+
+  svg.thread canvas {
+    display: block;
   }
 
   svg.thread path {
@@ -200,14 +361,28 @@ img[src*="/img/logo.svg"] {
 
   /* The long pale thread behind the page. */
   .thread-backdrop {
-    position: fixed;
-    inset: 0;
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
     z-index: -1;
     overflow: hidden;
     pointer-events: none;
-    --thread: var(--thread-pale);
     --thread-width: 1.5px;
   }
+
+  /* In the margins, the copper stays a little quieter than the threads on the parts. */
+  .thread-backdrop svg.thread {
+    opacity: 0.78;
+  }
+
+  .thread-backdrop path.case {
+    stroke-width: calc(var(--thread-width) + 1.4px);
+  }
+
+  .thread-backdrop path.strand-0 { stroke: color-mix(in srgb, var(--h-copper) 80%, var(--h-bg)); }
+  .thread-backdrop path.strand-1 { stroke: color-mix(in srgb, var(--h-copper-dark) 72%, var(--h-bg)); }
+  .thread-backdrop path.strand-2 { stroke: color-mix(in srgb, var(--h-copper-light) 85%, var(--h-bg)); }
 
   /* A bow sits inside its control, before the words. Its casing takes the ground the control
      paints, so the crossing of the bow reads as over and under on a fill too. */
@@ -310,6 +485,11 @@ img[src*="/img/logo.svg"] {
 
   /* ——— Type ——— */
 
+  /* Light words on a dark ground read smaller than they are, so body text sets at the full rem. */
+  &:is(body) {
+    font-size: 1rem;
+  }
+
   h1, .h1, h2, .h2, h3, .h3, h4, .h4, h5, .h5,
   .display-4, .card-title {
     font-family: var(--h-font-display);
@@ -331,7 +511,7 @@ img[src*="/img/logo.svg"] {
 
   /* A small heading in capitals is a label. */
   :is(h6, .h6).text-uppercase {
-    font-size: 0.7rem;
+    font-size: 0.78rem;
     letter-spacing: 0.13em;
   }
 
@@ -772,9 +952,15 @@ img[src*="/img/logo.svg"] {
     transform: none;
   }
 
-  .btn:focus-visible {
-    outline: 1.5px solid var(--h-thread);
+  /* The keyboard's place shows as a clear lilac ring, bright against the indigo. */
+  :is(a, button, summary, [tabindex], .btn, .nav-link, .dropdown-item, .list-group-item-action, .form-check-input):focus-visible {
+    outline: 2px solid var(--h-gold-light);
     outline-offset: 3px;
+  }
+
+  .form-control:focus-visible,
+  .form-select:focus-visible {
+    box-shadow: 0 2px 0 var(--h-gold-light);
   }
 
   .btn-check:checked + .btn,
@@ -882,7 +1068,7 @@ img[src*="/img/logo.svg"] {
     align-items: center;
     gap: 5px;
     vertical-align: middle;
-    font-size: 0.7rem;
+    font-size: 0.78rem;
     font-weight: 600;
     letter-spacing: 0.1em;
     text-transform: uppercase;
@@ -924,6 +1110,16 @@ img[src*="/img/logo.svg"] {
   .rounded-circle,
   .bg-secondary.rounded-circle {
     border: 0;
+  }
+
+  /* The red of a test site's banner is light on the indigo, so its words are indigo too. */
+  .env-banner {
+    color: var(--h-parchment-light);
+  }
+
+  /* An initial on a pale lilac disc is indigo: white would all but vanish into it. */
+  .bg-secondary.rounded-circle.text-white {
+    color: var(--h-parchment-light) !important;
   }
 
   /* Progress is counted in loops where kiezburn.js threads the bar. Elsewhere it is a thin fill.
@@ -1011,7 +1207,7 @@ img[src*="/img/logo.svg"] {
   }
 
   .table th {
-    font-size: 0.7rem;
+    font-size: 0.78rem;
     font-weight: 600;
     letter-spacing: 0.13em;
   }
@@ -1108,7 +1304,7 @@ img[src*="/img/logo.svg"] {
     tr[data-blocks] > :is([data-block="eyebrow"], .block-eyebrow) {
       order: -1;
       flex: 0 0 100%;
-      font-size: 0.7rem;
+      font-size: 0.78rem;
       font-weight: 600;
       letter-spacing: 0.13em;
       text-transform: uppercase;
@@ -1754,7 +1950,7 @@ img[src*="/img/logo.svg"] {
      buttons chips (both above), and a panel's label reads like the other small labels. */
 
   .city-map-panel-label {
-    font-size: 0.7rem;
+    font-size: 0.78rem;
     letter-spacing: 0.13em;
   }
 
