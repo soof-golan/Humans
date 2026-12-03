@@ -6,7 +6,9 @@
 #   Authentication__Pretix__ClientId       SSO client created in pretix (Customer accounts > SSO clients)
 #   Authentication__Pretix__ClientSecret
 #   Email__Username / Email__Password      SMTP relay, once there is one
-#   DiscordLookup__Token                   The portal's DISCORD_LOOKUP_TOKEN
+#   DiscordPrefill__BotToken               A bot in the Kiez Burn Discord server; needs no permissions there
+#   DiscordPrefill__AccountsDatabase       Npgsql form, the portal's database: a login with nothing but
+#                                          GRANT SELECT (email, discord_id) ON users
 app = "kiez-humans"
 primary_region = "fra"
 
@@ -24,8 +26,8 @@ primary_region = "fra"
   Authentication__Pretix__DisplayName = "Kiez Burn Tickets"
   # Members join on the burner name their ticket shop account supplies; pretix keeps the legal names.
   Users__LegalNameRequired = "false"
-  # Members who list no Discord handle get the one linked to their email in the portal; off until the token is set.
-  DiscordLookup__Url = "https://portal.kiezburn.org/api/discord-username"
+  # Members who list no Discord handle get the one linked to their email in the portal; off until both secrets are set.
+  DiscordPrefill__GuildId = "930739383525572629"
   # Purple and rosa instead of the default parchment and gold (wwwroot/css/palettes/kiezburn.css).
   Branding__Palette = "kiezburn"
   # Co-creators, Kieze, Workshops and Verein members instead of the stock words (Terminology/kiezburn.json).
