@@ -22,7 +22,8 @@ namespace Humans.Users.Tests.Services;
 
 public sealed class DiscordPrefillServiceTests : IDisposable
 {
-    private const string Token = "lookup-token";
+    private const string Token = "bot-token";
+    private const string GuildId = "930000000000000000";
 
     private readonly UsersDbContext _db;
     private readonly FakeClock _clock = new(Instant.FromUtc(2026, 12, 4, 12, 0));
@@ -40,9 +41,10 @@ public sealed class DiscordPrefillServiceTests : IDisposable
             _users,
             new UserRepository(new TestDbContextFactory(options), _clock),
             _refresher,
-            new DiscordLookupClient(new HttpClient(_portal), Options.Create(new DiscordLookupOptions
+            _portal,
+            new DiscordClient(new HttpClient(_portal), Options.Create(new DiscordPrefillOptions
             {
-                Url = "https://portal.test/api/discord-username", Token = Token
+                BotToken = Token, GuildId = GuildId
             })),
             _audit, _audit, NullLogger<DiscordPrefillService>.Instance, _clock);
     }
@@ -55,7 +57,7 @@ public sealed class DiscordPrefillServiceTests : IDisposable
     public async Task Prefill_LinkedMember_AddsHandleForTheirTeams()
     {
         var id = AddMember("a@example.com");
-        _portal.Handles["a@example.com"] = "spark";
+        _portal.Link("a@example.com", Portal.Handle("spark"));
 
         var filled = await _service.PrefillAsync(Ct);
 
@@ -75,7 +77,7 @@ public sealed class DiscordPrefillServiceTests : IDisposable
     public async Task Prefill_HandleRemoved_NeitherAsksNorAdds()
     {
         AddMember("a@example.com");
-        _portal.Handles["a@example.com"] = "spark";
+        _portal.Link("a@example.com", Portal.Handle("spark"));
         await _service.PrefillAsync(Ct);
         _portal.Asked.Clear();
 
@@ -91,7 +93,7 @@ public sealed class DiscordPrefillServiceTests : IDisposable
     {
         var mergedId = Guid.NewGuid();
         AddMember("a@example.com", shape: info => info with { MergedUserIds = [mergedId] });
-        _portal.Handles["a@example.com"] = "spark";
+        _portal.Link("a@example.com", Portal.Handle("spark"));
         _audit.Entries.Add((KiezBurnAuditActions.DiscordPrefilled.Name, mergedId, ""));
 
         (await _service.PrefillAsync(Ct)).Should().Be(0);
@@ -118,7 +120,7 @@ public sealed class DiscordPrefillServiceTests : IDisposable
         {
             Id = Guid.NewGuid(), FieldType = ContactFieldType.Signal, Value = "x", DisplayOrder = 3
         });
-        _portal.Handles["a@example.com"] = "spark";
+        _portal.Link("a@example.com", Portal.Handle("spark"));
 
         await _service.PrefillAsync(Ct);
 
@@ -130,16 +132,48 @@ public sealed class DiscordPrefillServiceTests : IDisposable
     {
         AddMember("broken@example.com");
         AddMember("a@example.com");
-        _portal.Failing.Add("broken@example.com");
-        _portal.Handles["a@example.com"] = "spark";
+        _portal.Link("broken@example.com", Portal.Broken);
+        _portal.Link("a@example.com", Portal.Handle("spark"));
 
         (await _service.PrefillAsync(Ct)).Should().Be(1);
+    }
+
+    [HumansFact]
+    public async Task Prefill_RateLimited_Retries()
+    {
+        AddMember("a@example.com");
+        _portal.Link("a@example.com", Portal.RateLimited, Portal.Handle("spark"));
+
+        (await _service.PrefillAsync(Ct)).Should().Be(1);
+    }
+
+    [HumansFact]
+    public async Task Prefill_AccountLeftServer_AddsNothing()
+    {
+        AddMember("a@example.com");
+        _portal.Link("a@example.com", Portal.NotFound(code: 10007));
+
+        (await _service.PrefillAsync(Ct)).Should().Be(0);
+
+        _audit.Entries.Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task Prefill_UnknownServer_Throws()
+    {
+        AddMember("a@example.com");
+        _portal.Link("a@example.com", Portal.NotFound(code: 10004));
+
+        var act = () => _service.PrefillAsync(Ct);
+
+        await act.Should().ThrowAsync<HttpRequestException>();
     }
 
     [HumansFact]
     public async Task Prefill_TokenRefused_Throws()
     {
         AddMember("a@example.com");
+        _portal.Link("a@example.com", Portal.Handle("spark"));
         _portal.AcceptedToken = "rotated";
 
         var act = () => _service.PrefillAsync(Ct);
@@ -148,14 +182,17 @@ public sealed class DiscordPrefillServiceTests : IDisposable
     }
 
     [HumansTheory]
-    [InlineData("https://portal.test", "t", true)]
-    [InlineData("https://portal.test", "", false)]
-    [InlineData("", "t", false)]
-    public void Jobs_LookupConfigured_SchedulesPrefill(string url, string token, bool scheduled)
+    [InlineData("t", "g", "Host=db", true)]
+    [InlineData("", "g", "Host=db", false)]
+    [InlineData("t", "", "Host=db", false)]
+    [InlineData("t", "g", "", false)]
+    public void Jobs_LookupConfigured_SchedulesPrefill(string token, string guild, string database, bool scheduled)
     {
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>(StringComparer.Ordinal)
         {
-            ["DiscordLookup:Url"] = url, ["DiscordLookup:Token"] = token
+            ["DiscordPrefill:BotToken"] = token,
+            ["DiscordPrefill:GuildId"] = guild,
+            ["DiscordPrefill:AccountsDatabase"] = database
         }).Build();
         using var services = new ServiceCollection().AddSingleton<IConfiguration>(configuration).BuildServiceProvider();
 
@@ -181,25 +218,46 @@ public sealed class DiscordPrefillServiceTests : IDisposable
         return user.Id;
     }
 
-    /// <summary>The portal's side of the contract: bearer token, email in the JSON body, 404 when unlinked.</summary>
-    private sealed class Portal : HttpMessageHandler
+    /// <summary>The portal's email links, and Discord's answer for each linked account in turn.</summary>
+    private sealed class Portal : HttpMessageHandler, IDiscordAccounts
     {
-        public Dictionary<string, string> Handles { get; } = new(StringComparer.Ordinal);
-        public HashSet<string> Failing { get; } = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, (string Email, Queue<Func<HttpResponseMessage>> Answers)> _byId = new(StringComparer.Ordinal);
+
         public List<string> Asked { get; } = [];
         public string AcceptedToken { get; set; } = Token;
 
-        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        public void Link(string email, params Func<HttpResponseMessage>[] answers) =>
+            _byId[$"{100000000000000000 + _byId.Count}"] = (email, new(answers));
+
+        public static Func<HttpResponseMessage> Handle(string username) => () =>
+            new HttpResponseMessage(HttpStatusCode.OK) { Content = JsonContent.Create(new { user = new { username } }) };
+
+        public static Func<HttpResponseMessage> NotFound(int code) => () =>
+            new HttpResponseMessage(HttpStatusCode.NotFound) { Content = JsonContent.Create(new { message = "Unknown", code }) };
+
+        public static HttpResponseMessage RateLimited()
         {
-            if (request.Method != HttpMethod.Post || !string.Equals(request.Headers.Authorization?.ToString(), $"Bearer {AcceptedToken}", StringComparison.Ordinal))
-                return new HttpResponseMessage(HttpStatusCode.Unauthorized);
-            var email = (await request.Content!.ReadFromJsonAsync<Dictionary<string, string>>(cancellationToken))!["email"];
-            Asked.Add(email);
-            if (Failing.Contains(email))
-                return new HttpResponseMessage(HttpStatusCode.BadGateway);
-            return Handles.TryGetValue(email, out var handle)
-                ? new HttpResponseMessage(HttpStatusCode.OK) { Content = JsonContent.Create(new { username = handle }) }
-                : new HttpResponseMessage(HttpStatusCode.NotFound);
+            var response = new HttpResponseMessage(HttpStatusCode.TooManyRequests);
+            response.Headers.RetryAfter = new(TimeSpan.Zero);
+            return response;
+        }
+
+        public static HttpResponseMessage Broken() => new(HttpStatusCode.BadGateway);
+
+        public Task<IReadOnlyDictionary<string, string>> FindIdsAsync(IReadOnlyCollection<string> emails, CancellationToken ct = default)
+        {
+            Asked.AddRange(emails);
+            return Task.FromResult<IReadOnlyDictionary<string, string>>(_byId
+                .Where(p => emails.Contains(p.Value.Email, StringComparer.Ordinal))
+                .ToDictionary(p => p.Value.Email, p => p.Key, StringComparer.Ordinal));
+        }
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            if (!string.Equals(request.Headers.Authorization?.ToString(), $"Bot {AcceptedToken}", StringComparison.Ordinal))
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.Unauthorized));
+            request.RequestUri!.AbsoluteUri.Should().StartWith($"https://discord.com/api/v10/guilds/{GuildId}/members/");
+            return Task.FromResult(_byId[request.RequestUri.Segments[^1]].Answers.Dequeue()());
         }
     }
 

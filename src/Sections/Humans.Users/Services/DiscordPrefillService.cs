@@ -9,14 +9,15 @@ using NodaTime;
 namespace Humans.Users.Services;
 
 /// <summary>
-/// Adds the Discord handle the lookup knows to members who list none. Once per member, ever: the audit entry is the
+/// Adds the handle of a member's linked Discord account when they list none. Once per member, ever: the audit entry is the
 /// marker, so someone who removes the handle does not get it back.
 /// </summary>
 internal sealed class DiscordPrefillService(
     IUserService users,
     IUserRepository repository,
     IUserInfoSliceRefresher refresher,
-    DiscordLookupClient lookup,
+    IDiscordAccounts accounts,
+    DiscordClient discord,
     IAuditViewerService audit,
     IAuditLogService auditLog,
     ILogger<DiscordPrefillService> logger,
@@ -24,17 +25,25 @@ internal sealed class DiscordPrefillService(
 {
     public async Task<int> PrefillAsync(CancellationToken ct = default)
     {
-        var filled = 0;
+        // The marker before any lookup: a member already handled is not looked up again.
+        var candidates = new List<UserInfo>();
         foreach (var user in (await users.GetAllUserInfosAsync(ct)).Where(IsCandidate))
         {
-            // Before the lookup: a member already handled is never sent out again.
-            if (await WasPrefilledAsync(user, ct))
-                continue;
+            if (!await WasPrefilledAsync(user, ct))
+                candidates.Add(user);
+        }
+        if (candidates.Count == 0)
+            return 0;
 
+        var ids = await accounts.FindIdsAsync([.. candidates.SelectMany(u => u.AllVerifiedEmails)], ct);
+
+        var filled = 0;
+        foreach (var user in candidates)
+        {
             string? handle;
             try
             {
-                handle = await FindHandleAsync(user, ct);
+                handle = await FindHandleAsync(user, ids, ct);
             }
             catch (HttpRequestException ex) when ((int?)ex.StatusCode >= 500)
             {
@@ -68,11 +77,12 @@ internal sealed class DiscordPrefillService(
         return false;
     }
 
-    private async Task<string?> FindHandleAsync(UserInfo user, CancellationToken ct)
+    private async Task<string?> FindHandleAsync(
+        UserInfo user, IReadOnlyDictionary<string, string> ids, CancellationToken ct)
     {
         foreach (var email in user.AllVerifiedEmails)
         {
-            if (await lookup.FindUsernameAsync(email, ct) is { } handle)
+            if (ids.TryGetValue(email, out var id) && await discord.FindUsernameAsync(id, ct) is { Length: > 0 } handle)
                 return handle;
         }
         return null;

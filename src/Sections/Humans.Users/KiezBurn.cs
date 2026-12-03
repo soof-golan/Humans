@@ -34,8 +34,9 @@ internal static class KiezBurnServices
         services.AddScoped<Services.LegalNameService>();
         services.AddSingleton<IAuditActionContributor, KiezBurnAuditActions>();
 
-        services.AddOptions<DiscordLookupOptions>().BindConfiguration(DiscordLookupOptions.SectionName);
-        services.AddHttpClient<DiscordLookupClient>(client => client.Timeout = TimeSpan.FromSeconds(15));
+        services.AddOptions<DiscordPrefillOptions>().BindConfiguration(DiscordPrefillOptions.SectionName);
+        services.AddHttpClient<DiscordClient>(client => client.Timeout = TimeSpan.FromSeconds(15));
+        services.AddScoped<IDiscordAccounts, PortalDiscordAccounts>();
         services.AddScoped<DiscordPrefillService>();
         services.AddScoped<DiscordPrefillJob>();
     }
@@ -90,15 +91,16 @@ internal sealed class KiezBurnContributions : ISectionDataMigrations, ISectionJo
 {
     IEnumerable<RecurringJobDescriptor> ISectionJobs.Jobs(IServiceProvider services)
     {
-        var configured = DiscordLookupOptions.IsConfigured(services.GetRequiredService<IConfiguration>());
+        var configured = DiscordPrefillOptions.IsConfigured(services.GetRequiredService<IConfiguration>());
         yield return new RecurringJobDescriptor(
             "users-discord-prefill", typeof(DiscordPrefillJob), configured ? "5 * * * *" : "");
     }
 
     void ISectionConfiguration.DeclareSettings(IConfiguration configuration, ConfigurationRegistry registry)
     {
-        configuration.GetOptionalSetting(registry, DiscordLookupOptions.UrlKey, "Users");
-        configuration.GetOptionalSetting(registry, DiscordLookupOptions.TokenKey, "Users", isSensitive: true);
+        configuration.GetOptionalSetting(registry, DiscordPrefillOptions.GuildIdKey, "Users");
+        configuration.GetOptionalSetting(registry, DiscordPrefillOptions.BotTokenKey, "Users", isSensitive: true);
+        configuration.GetOptionalSetting(registry, DiscordPrefillOptions.AccountsDatabaseKey, "Users", isSensitive: true);
     }
 
     internal const string PurgeMedicalConditionsKey = "users.purge-medical-conditions";

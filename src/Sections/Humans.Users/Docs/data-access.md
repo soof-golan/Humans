@@ -71,7 +71,8 @@ Repository: `IUserRepository` (contact-field methods).
 | ContactFields | W |
 
 Members via `IUserService`; the once-only marker (`DiscordPrefilled`) is read through `IAuditViewerService` and
-written through `IAuditLogService`. Asks the configured lookup over HTTP (`DiscordLookupClient`).
+written through `IAuditLogService`. Discord ids come from the portal's own database (`PortalDiscordAccounts`, read-only,
+no table of Humans), usernames from the Discord API (`DiscordClient`).
 
 ### ContactFieldService (Scoped)
 

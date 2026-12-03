@@ -431,7 +431,7 @@ Contact-field saves apply the same editable-field mapping to new and existing ro
 Profile-card contact and email visibility badges reuse the email grid's localized privacy labels in all supported cultures; visibility filtering is unchanged.
 The private-email label on self-profile cards uses the same localized email label as public addresses.
 
-Kiez Burn fork: where `DiscordLookup:Url` and `DiscordLookup:Token` are set, `DiscordPrefillJob` hourly sends the verified emails of each active member without a Discord field (never fake accounts, or ones pending deletion) to that endpoint and adds the handle it answers, visible to `MyTeams`. Each member gets it at most once, marked by the `DiscordPrefilled` audit entry, which is checked before anything is sent: removing the handle keeps it removed. The entry never holds the handle.
+Kiez Burn fork: where the `DiscordPrefill` settings are all set, `DiscordPrefillJob` hourly looks up each active member without a Discord field (never fake accounts, or ones pending deletion) by verified email in the portal's database, asks Discord for the linked account's username and adds it, visible to `MyTeams`. Each member gets it at most once, marked by the `DiscordPrefilled` audit entry, which is checked before any lookup: removing the handle keeps it removed. The entry never holds the handle.
 
 | Property | Type | Notes |
 |----------|------|-------|
