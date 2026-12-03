@@ -1,5 +1,7 @@
 using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using Humans.Users.Services;
 using NodaTime;
 using NodaTime.Testing;
 using Humans.Users.Tests.Infrastructure;
@@ -14,15 +16,16 @@ public sealed class UserRepositoryProfileTests : IDisposable
     private readonly UsersDbContext _dbContext;
     private readonly FakeClock _clock;
     private readonly UserRepository _repo;
+    private readonly DbContextOptions<UsersDbContext> _options;
 
     public UserRepositoryProfileTests()
     {
-        var options = new DbContextOptionsBuilder<UsersDbContext>()
+        _options = new DbContextOptionsBuilder<UsersDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options;
-        _dbContext = new UsersDbContext(options);
+        _dbContext = new UsersDbContext(_options);
         _clock = new FakeClock(Instant.FromUtc(2026, 3, 1, 12, 0));
-        _repo = new UserRepository(new TestDbContextFactory(options), _clock);
+        _repo = new UserRepository(new TestDbContextFactory(_options), _clock);
     }
 
     public void Dispose()
@@ -40,6 +43,24 @@ public sealed class UserRepositoryProfileTests : IDisposable
         var reloaded = await ReloadUserAsync(user.Id);
         (reloaded.BurnerName, reloaded.FirstName, reloaded.LastName).Should().Be(("Burner", "First", "Last"));
         reloaded.State.Should().Be(UserState.Active);
+    }
+
+    [HumansFact]
+    public async Task AddAsync_OptionalLegalNameBlank_ActivatesSignedInUser()
+    {
+        var ct = Xunit.TestContext.Current.CancellationToken;
+        var user = await SeedUserAsync();
+        user.BurnerName = "Burner";
+        user.FirstName = null;
+        user.LastName = null;
+        user.LastSignInAt = _clock.GetCurrentInstant();
+        await _dbContext.SaveChangesAsync(ct);
+        var repo = new UserRepository(
+            new TestDbContextFactory(_options), _clock, Options.Create(new UsersOptions { LegalNameRequired = false }));
+
+        await repo.AddAsync(NewProfile(user.Id), ct);
+
+        (await ReloadUserAsync(user.Id)).State.Should().Be(UserState.Active);
     }
 
     [HumansFact]

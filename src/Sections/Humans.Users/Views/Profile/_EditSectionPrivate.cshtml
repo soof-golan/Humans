@@ -11,12 +11,12 @@
         <div class="row mb-3">
             <div class="col-md-6">
                 <label asp-for="FirstName" class="form-label">@Localizer["Users_Profile_LegalFirstNames"]</label>
-                <input asp-for="FirstName" class="form-control" />
+                <input asp-for="FirstName" class="form-control" data-val="@(Model.LegalNameRequired ? "true" : "false")" />
                 <span asp-validation-for="FirstName" class="text-danger"></span>
             </div>
             <div class="col-md-6">
                 <label asp-for="LastName" class="form-label">@Localizer["Users_Profile_LegalLastNames"]</label>
-                <input asp-for="LastName" class="form-control" />
+                <input asp-for="LastName" class="form-control" data-val="@(Model.LegalNameRequired ? "true" : "false")" />
                 <span asp-validation-for="LastName" class="text-danger"></span>
             </div>
         </div>

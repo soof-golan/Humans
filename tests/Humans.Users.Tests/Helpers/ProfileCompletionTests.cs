@@ -72,6 +72,14 @@ public class ProfileCompletionTests
         ProfileCompletion.ComputePercent(Info(profile), hasShiftTagPreferences: true).Should().Be(100);
     }
 
+    [HumansFact]
+    public void ComputePercent_OptionalLegalNameBlank_KeepsNamePoints()
+    {
+        var burnerOnly = UserInfo.Create(new User { BurnerName = "x" }, [], [], Named()) with { LegalNameRequired = false };
+
+        ProfileCompletion.ComputePercent(burnerOnly, hasShiftTagPreferences: false).Should().Be(Percent(Named()));
+    }
+
     private static ProfileInfo Named() =>
         UserFixtures.Profile();
 

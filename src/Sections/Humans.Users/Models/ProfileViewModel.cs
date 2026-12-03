@@ -30,6 +30,9 @@ internal sealed class ProfileViewModel
     [Display(Name = "Legal Last Name(s)")]
     public string LastName { get; set; } = string.Empty;
 
+    [BindNever]
+    public bool LegalNameRequired { get; set; } = true;
+
     public bool CanViewLegalName { get; set; }
 
     /// <summary>Controls edit buttons, quick actions and other owner-only UI.</summary>

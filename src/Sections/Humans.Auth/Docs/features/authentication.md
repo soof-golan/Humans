@@ -158,7 +158,7 @@ All roles are stored as temporal `RoleAssignment` records. Role claims are added
 
 ### UserState Access Claim
 
-In addition to governance roles, `SystemRoleClaimsTransformation` stamps the user's stored `UserState` as a claim. `UserState == Active` — the user has entered their legal name — is the single source of truth for app access. It does **not** derive from Volunteers-team membership.
+In addition to governance roles, `SystemRoleClaimsTransformation` stamps the user's stored `UserState` as a claim. `UserState == Active` — the user has entered their legal name (a burner name suffices where `Users:LegalNameRequired` is `false`) — is the single source of truth for app access. It does **not** derive from Volunteers-team membership.
 
 - **Granted when**: `UserState == Active` (legal name entered)
 - **Checked by**: `MembershipRequiredFilter` (global action filter, routes non-Active users by state) and the `AppAccess` policy used for `_Layout.cshtml` nav visibility

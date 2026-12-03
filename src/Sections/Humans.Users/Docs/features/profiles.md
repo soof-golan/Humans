@@ -193,8 +193,8 @@ The Burner CV is optional: a profile saves with no entries and no "No prior burn
 
 | Field | Validation |
 |-------|------------|
-| FirstName | Required, max 100 chars (form) |
-| LastName | Required, max 100 chars (form) |
+| FirstName | Required unless `Users:LegalNameRequired` is `false`, max 100 chars (form) |
+| LastName | Required unless `Users:LegalNameRequired` is `false`, max 100 chars (form) |
 | BurnerName | Required, max 100 chars (form) |
 | Bio | Optional, max 1000 chars (form) |
 | CountryCode | Optional, ISO 3166-1 alpha-2 |

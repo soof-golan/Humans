@@ -130,11 +130,12 @@ public sealed partial class TicketCheckoutServiceTests
         { OtherEmails = others ?? [] };
 
     /// <summary>A person in Humans who has verified <paramref name="email"/>.</summary>
-    private Guid Human(string email, string first, string last, Action<User>? shape = null)
+    private Guid Human(string email, string first, string last, Action<User>? shape = null, bool legalNameRequired = true)
     {
         var user = new User { Id = Guid.NewGuid(), BurnerName = first, FirstName = first, LastName = last, Email = email };
         shape?.Invoke(user);
-        _users.GetUserInfoAsync(user.Id, Arg.Any<CancellationToken>()).Returns(UserInfo.Create(user, [], [], UserFixtures.Profile()));
+        _users.GetUserInfoAsync(user.Id, Arg.Any<CancellationToken>()).Returns(
+            UserInfo.Create(user, [], [], UserFixtures.Profile()) with { LegalNameRequired = legalNameRequired });
         _userEmails.FindByAddressAsync(Arg.Is<string>(e => string.Equals(e, email, StringComparison.OrdinalIgnoreCase)), true, true,
             Arg.Any<CancellationToken>()).Returns([Row(user.Id, verified: true)]);
         return user.Id;
@@ -385,6 +386,21 @@ public sealed partial class TicketCheckoutServiceTests
         _userEmails.FindByAddressAsync("ana@example.com", true, true, Arg.Any<CancellationToken>()).Returns([Row(_buyerId, verified: true)]);
         (await RefusalAsync("ana@example.com")).Should().Be("Tickets_Buy_OtherIsYou");
         _repo.Orders.Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task StartCheckout_OptionalLegalNameBlank_IsRefused()
+    {
+        var burnerOnly = Human("burner@example.com", "Burner", "", u =>
+        {
+            u.FirstName = "";
+            u.State = UserState.Active;
+            u.LastSignInAt = Now;
+        }, legalNameRequired: false);
+
+        (await _service.StartCheckoutAsync(Buy(), burnerOnly, Ct)).Refusal.Should().Be("Tickets_Buy_NeedLegalName");
+        (await _service.StartCheckoutAsync(Buy(others: ["burner@example.com"]), _buyerId, Ct))
+            .Refusal.Should().Be("Tickets_Buy_OtherNeedsName");
     }
 
     [HumansFact]

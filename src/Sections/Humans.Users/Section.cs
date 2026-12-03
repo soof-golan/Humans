@@ -87,6 +87,7 @@ public sealed class Section :
         services.AddSingleton<UserInfoSaveChangesInterceptor>();
         services.AddSingleton<IInterceptor>(sp => sp.GetRequiredService<UserInfoSaveChangesInterceptor>());
 
+        services.Configure<UsersOptions>(configuration.GetSection(UsersOptions.SectionName));
         services.AddSingleton<IUserRepository, UserRepository>();
 
         services.AddSingleton<IAccountMergeRepository, AccountMergeRepository>();
@@ -238,6 +239,7 @@ public sealed class Section :
     void ISectionConfiguration.DeclareSettings(IConfiguration configuration, ConfigurationRegistry registry)
     {
         configuration.GetRequiredSetting(registry, "GoogleMaps:ApiKey", "Google Maps", isSensitive: true);
+        configuration.GetOptionalSetting(registry, "Users:LegalNameRequired", "Users");
     }
 
     private const string SectionName = "Users";

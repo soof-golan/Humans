@@ -1,7 +1,9 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using NodaTime;
 using Humans.Users.Contracts;
+using Humans.Users.Services;
 
 namespace Humans.Users.Data.Repositories;
 
@@ -9,11 +11,14 @@ internal sealed partial class UserRepository : IUserRepository
 {
     private readonly IDbContextFactory<UsersDbContext> _factory;
     private readonly IClock _clock;
+    private readonly bool _legalNameRequired;
 
-    public UserRepository(IDbContextFactory<UsersDbContext> factory, IClock clock)
+    public UserRepository(
+        IDbContextFactory<UsersDbContext> factory, IClock clock, IOptions<UsersOptions>? options = null)
     {
         _factory = factory;
         _clock = clock;
+        _legalNameRequired = options?.Value.LegalNameRequired ?? true;
     }
 
     public UserRepository(IDbContextFactory<UsersDbContext> factory)
@@ -129,7 +134,8 @@ internal sealed partial class UserRepository : IUserRepository
         user.State = UserStateEvaluator.Classify(
             user, profile,
             isSuspended: suspended && !adminSuspension,
-            isAdminSuspended: suspended && adminSuspension);
+            isAdminSuspended: suspended && adminSuspension,
+            legalNameRequired: _legalNameRequired);
         await ctx.SaveChangesAsync(ct);
         return true;
     }
@@ -148,19 +154,20 @@ internal sealed partial class UserRepository : IUserRepository
             user, profile,
             isSuspended: user.State == UserState.Suspended,
             isAdminSuspended: user.State == UserState.AdminSuspended,
-            isRejected: true);
+            isRejected: true,
+            legalNameRequired: _legalNameRequired);
         await ctx.SaveChangesAsync(ct);
         return true;
     }
 
     // Caller owns SaveChangesAsync so this composes with other field mutations in one round-trip.
-    private static async Task ResyncStateInContextAsync(
+    private async Task ResyncStateInContextAsync(
         UsersDbContext ctx, User user, CancellationToken ct)
     {
         var profile = await ctx.Profiles
             .AsNoTracking()
             .FirstOrDefaultAsync(p => p.UserId == user.Id, ct);
-        user.State = UserStateEvaluator.Classify(user, profile);
+        user.State = UserStateEvaluator.Classify(user, profile, _legalNameRequired);
     }
 
     public async Task<bool> AnonymizeForMergeAsync(

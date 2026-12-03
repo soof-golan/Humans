@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Resources;
 using System.Runtime.CompilerServices;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using NodaTime;
 using Humans.Onboarding.Contracts;
 using Humans.Base.Caching;
@@ -24,9 +25,12 @@ namespace Humans.Users.Data;
 /// </remarks>
 internal sealed class CachingUserService(
     IServiceScopeFactory scopeFactory,
-    ILogger<CachingUserService> logger) : TrackedCache<Guid, UserInfo>("User.UserInfo", warmOnStartup: true, logger),
+    ILogger<CachingUserService> logger,
+    IOptions<UsersOptions>? options = null) : TrackedCache<Guid, UserInfo>("User.UserInfo", warmOnStartup: true, logger),
     IUserManagement, IUserInfoSliceRefresher, IEntityNameContributor
 {
+    private readonly bool _legalNameRequired = options?.Value.LegalNameRequired ?? true;
+
     private static readonly ResourceManager SearchResources = new(typeof(UsersResource));
 
     /// <summary>DI key of the undecorated inner service, so the decorator can resolve it without resolving itself.</summary>
@@ -96,11 +100,16 @@ internal sealed class CachingUserService(
     }
 
     /// <summary>
-    /// Stamps <see cref="UserInfo.MergedUserIds"/> from the merge index. Allocates only
+    /// Stamps <see cref="UserInfo.MergedUserIds"/> from the merge index and
+    /// <see cref="UserInfo.LegalNameRequired"/> from configuration. By default allocates only
     /// for a row that absorbed something, which is rare.
     /// </summary>
-    private UserInfo Stamp(UserInfo row) =>
-        MergeIndex.TryGetValue(row.Id, out var ids) ? row with { MergedUserIds = ids } : row;
+    private UserInfo Stamp(UserInfo row)
+    {
+        if (row.LegalNameRequired != _legalNameRequired)
+            row = row with { LegalNameRequired = _legalNameRequired };
+        return MergeIndex.TryGetValue(row.Id, out var ids) ? row with { MergedUserIds = ids } : row;
+    }
 
     /// <summary>
     /// Follows a merge tombstone forward to its terminus — the first row on the chain

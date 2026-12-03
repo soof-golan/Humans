@@ -9,9 +9,12 @@
                      subtitle="@(Localizer["Onboarding_NamesSubtitle"].Value)" />
 
         <div class="alert alert-info small" role="note">
-            <p class="mb-2">
-                <strong>@Localizer["Onboarding_LegalNameLabel"]</strong> — @Localizer["Onboarding_LegalNameExplainerPre"] <strong>@Localizer["Onboarding_LegalNameExplainerEmphasis"]</strong> @Localizer["Onboarding_LegalNameExplainerPost"]
-            </p>
+            @if (Model.LegalNameRequired)
+            {
+                <p class="mb-2">
+                    <strong>@Localizer["Onboarding_LegalNameLabel"]</strong> — @Localizer["Onboarding_LegalNameExplainerPre"] <strong>@Localizer["Onboarding_LegalNameExplainerEmphasis"]</strong> @Localizer["Onboarding_LegalNameExplainerPost"]
+                </p>
+            }
             <p class="mb-0">
                 @* The [Display] attribute on NamesViewModel resolves this key against SharedResource, so it stays there. *@
                 <strong>@SharedLocalizer["Onboarding_BurnerNameLabel"]</strong> — @Localizer["Onboarding_BurnerNameExplainer"]
@@ -19,17 +22,20 @@
         </div>
 
         <form asp-action="Names" method="post">
-            <div class="mb-3">
-                <label asp-for="FirstName" class="form-label"></label>
-                <input asp-for="FirstName" class="form-control" autocomplete="given-name" />
-                <span asp-validation-for="FirstName" class="text-danger"></span>
-            </div>
+            @if (Model.LegalNameRequired)
+            {
+                <div class="mb-3">
+                    <label asp-for="FirstName" class="form-label"></label>
+                    <input asp-for="FirstName" class="form-control" autocomplete="given-name" />
+                    <span asp-validation-for="FirstName" class="text-danger"></span>
+                </div>
 
-            <div class="mb-3">
-                <label asp-for="LastName" class="form-label"></label>
-                <input asp-for="LastName" class="form-control" autocomplete="family-name" />
-                <span asp-validation-for="LastName" class="text-danger"></span>
-            </div>
+                <div class="mb-3">
+                    <label asp-for="LastName" class="form-label"></label>
+                    <input asp-for="LastName" class="form-control" autocomplete="family-name" />
+                    <span asp-validation-for="LastName" class="text-danger"></span>
+                </div>
+            }
 
             <div class="mb-4">
                 <label asp-for="BurnerName" class="form-label"></label>

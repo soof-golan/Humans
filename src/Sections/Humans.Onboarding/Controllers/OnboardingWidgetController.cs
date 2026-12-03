@@ -56,6 +56,7 @@ internal sealed class OnboardingWidgetController(
             BurnerName = saved?.BurnerName ?? string.Empty,
             FirstName = saved?.FirstName ?? string.Empty,
             LastName = saved?.LastName ?? string.Empty,
+            LegalNameRequired = info?.LegalNameRequired ?? true,
         });
     }
 
@@ -63,12 +64,22 @@ internal sealed class OnboardingWidgetController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Names(NamesViewModel vm, CancellationToken ct)
     {
-        if (!ModelState.IsValid)
-            return View(vm);
-
         var userId = CurrentUserId();
         var info = await _userService.GetUserInfoAsync(userId, ct);
         userId = info?.Id ?? userId;
+
+        if (info is { LegalNameRequired: false })
+        {
+            // The form has no legal name fields then, and the save must not blank a stored one.
+            vm.LegalNameRequired = false;
+            vm.FirstName = info.FirstName;
+            vm.LastName = info.LastName;
+            ModelState.Remove(nameof(vm.FirstName));
+            ModelState.Remove(nameof(vm.LastName));
+        }
+
+        if (!ModelState.IsValid)
+            return View(vm);
 
         // Skip the save for an already-named user (stale page or back-button re-POST). Must not be gated
         // on any consent/step check: with no required documents that reads "complete" and loops forever.
