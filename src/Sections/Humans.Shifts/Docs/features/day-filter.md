@@ -35,7 +35,7 @@ Volunteers browsing `/Shifts` had no way to jump straight to a specific calendar
 **So that** I don't waste time opening rotas that are already full
 
 **Acceptance Criteria:**
-- With a day selected, the flat ranked list (normally urgency-sorted) is instead ordered by total remaining slots descending
+- With a day selected, the flat ranked list (normally urgency-sorted) is instead ranked on total remaining slots, teams still taking turns
 - Fully-booked rotas (zero remaining slots) sink to the bottom of the list rather than being hidden
 - The urgency/department sort toggle is hidden while a day filter is active — the day filter owns the ordering
 
@@ -45,11 +45,11 @@ No new tables or fields. Derived entirely from the existing `IShiftManagement.Ge
 
 ### Day option list
 
-`ShiftBrowsePageBuilder.BuildDayOptionsAsync` runs one extra unfiltered `GetBrowseShiftsAsync` call (same visibility flags as the main query, no department/date/day filter) and groups the results by calendar date, so the dropdown's option list stays stable regardless of which other filters are currently applied.
+`ShiftBrowsePageBuilder.BuildAsync` runs one extra unfiltered `GetBrowseShiftsAsync` call (same visibility flags as the main query, no department/date/day filter) and `BuildDayOptions` groups the results by calendar date, so the dropdown's option list stays stable regardless of which other filters are currently applied.
 
 ### Ranking
 
-`ShiftBrowsePageBuilder.RankRotas` orders the flat rota list by `Shifts.Sum(s => s.RemainingSlots)` descending when a day filter is active, replacing the normal `MaxUrgencyScore` ordering (`memory/architecture/display-sort-in-controllers` — display ordering lives in the view-model assembly layer, not the service).
+`ShiftBrowsePageBuilder.RankRotas` ranks the flat rota list on `Shifts.Sum(s => s.RemainingSlots)` when a day filter is active, in place of the normal `MaxUrgencyScore`; teams take turns either way (`memory/architecture/display-sort-in-controllers` — display ordering lives in the view-model assembly layer, not the service).
 
 ## Routes
 

@@ -98,20 +98,30 @@ internal sealed class ShiftBrowsePageBuilder(
             ? periodFilteredShifts.Where(u => u.Rota.Tags.Any(t => activeTagFilter.Contains(t.Id))).ToList()
             : periodFilteredShifts;
 
-        var departments = await BuildDepartmentGroupsAsync(filteredShifts, ct);
+        var teamsById = await teamService.GetTeamsAsync(ct);
+        var departments = BuildDepartmentGroups(filteredShifts, teamsById);
         // The day filter forces the flat, openings-ranked view; department grouping can't express "most openings first".
         var isUrgencySort = filterDay.HasValue || !string.Equals(request.Sort, "department", StringComparison.OrdinalIgnoreCase);
 
         var allDepartments = await GetDepartmentOptionsAsync(request.DepartmentId, departments, es.Id, ct);
         var allTags = await shiftManagement.GetTagsAsync(ct: ct);
-        var dayOptions = await BuildDayOptionsAsync(es, browseFlags, ct);
+        // Unfiltered, so the day options and the order of the pies hold still as the viewer narrows other filters.
+        var allShifts = await shiftManagement.GetBrowseShiftsAsync(
+            new ShiftBrowseQuery(es.Id, null, null, null, browseFlags), ct);
+        var dayOptions = BuildDayOptions(allShifts, es);
         var (userSignupShiftIds, userSignupStatuses) = ResolveActiveStatuses(request.UserSignups.Select(s => (s.ShiftId, s.Status)));
 
         // Pies use the shift list's date window so the percentages match the filter. Each promoted sub-team renders
         // right after its parent (memory/architecture/display-sort-in-controllers).
+        var needByTeam = allShifts
+            .Where(u => (filterFromDate is null || u.Date >= filterFromDate) && (filterToDate is null || u.Date <= filterToDate))
+            .GroupBy(u => u.Rota.TeamId)
+            .ToDictionary(g => g.Key, g => g.Max(u => u.UrgencyScore));
         var coveragePies = OrderPiesGroupedByParent(
             await shiftManagement.GetDepartmentCoveragePiesAsync(
-                es.Id, filterFromDate, filterToDate, ct: ct));
+                es.Id, filterFromDate, filterToDate, ct: ct),
+            pie => ShiftStaffingAggregation.ResolveDepartmentTeamIds(pie.TeamId, teamsById)
+                .Max(id => needByTeam.GetValueOrDefault(id)));
 
         return new ShiftBrowseViewModel
         {
@@ -171,20 +181,25 @@ internal sealed class ShiftBrowsePageBuilder(
     }
 
     /// <summary>
-    /// By openings, full rotas sink to the bottom with no hide-when-full toggle. Otherwise by urgency score.
+    /// Teams take turns: every team's neediest rota, then every team's second, and so on, most needed first within a
+    /// turn, so a team without critical shifts is never buried under one with many. Full rotas come last.
     /// </summary>
-    private static List<RotaShiftGroup> RankRotas(IEnumerable<RotaShiftGroup> rotas, bool byOpenings) =>
-        byOpenings
-            ? rotas.OrderByDescending(r => r.Shifts.Sum(s => s.RemainingSlots)).ToList()
-            : rotas.OrderByDescending(r => r.MaxUrgencyScore).ToList();
-
-    /// <summary>Unfiltered, so the option list doesn't shrink as the viewer narrows other filters.</summary>
-    private async Task<List<DayFilterOption>> BuildDayOptionsAsync(BurnSettingsInfo es, ShiftBrowseQueryFlags browseFlags, CancellationToken ct)
+    internal static List<RotaShiftGroup> RankRotas(IEnumerable<RotaShiftGroup> rotas, bool byOpenings = false)
     {
-        var allShifts = await shiftManagement.GetBrowseShiftsAsync(
-            new ShiftBrowseQuery(es.Id, null, null, null, browseFlags), ct);
+        double Need(RotaShiftGroup rota) => byOpenings ? rota.Shifts.Sum(s => s.RemainingSlots) : rota.MaxUrgencyScore;
 
-        return allShifts
+        return rotas
+            .GroupBy(r => r.Rota.TeamId)
+            .SelectMany(team => team.OrderByDescending(Need).Select((rota, turn) => (Rota: rota, Turn: turn)))
+            .OrderBy(r => r.Rota.Shifts.All(s => s.RemainingSlots == 0))
+            .ThenBy(r => r.Turn)
+            .ThenByDescending(r => Need(r.Rota))
+            .Select(r => r.Rota)
+            .ToList();
+    }
+
+    private static List<DayFilterOption> BuildDayOptions(IReadOnlyList<UrgentShiftInfo> allShifts, BurnSettingsInfo es) =>
+        allShifts
             .GroupBy(u => u.Date)
             .OrderBy(g => g.Key)
             .Select(g =>
@@ -193,14 +208,11 @@ internal sealed class ShiftBrowsePageBuilder(
                 return new DayFilterOption(g.Key, first.Period, BuildSubPeriodClassifier.Classify(first.Shift.DayOffset, es));
             })
             .ToList();
-    }
 
-    private async Task<List<DepartmentShiftGroup>> BuildDepartmentGroupsAsync(
-        IReadOnlyList<UrgentShiftInfo> shifts, CancellationToken ct)
-    {
-        var teamsById = await teamService.GetTeamsAsync(ct);
-
-        return shifts
+    /// <summary>Neediest department first, and neediest rota first within each.</summary>
+    private static List<DepartmentShiftGroup> BuildDepartmentGroups(
+        IReadOnlyList<UrgentShiftInfo> shifts, IReadOnlyDictionary<Guid, TeamInfo> teamsById) =>
+        shifts
             .OrderByDescending(u => u.UrgencyScore)
             .GroupBy(u => u.Rota.TeamId)
             .Select(deptGroup =>
@@ -213,16 +225,15 @@ internal sealed class ShiftBrowsePageBuilder(
                     TeamId = deptGroup.Key,
                     TeamName = deptName,
                     TeamDescription = team?.Description,
-                    Rotas = deptGroup
+                    Rotas = RankRotas(deptGroup
                         .GroupBy(u => u.Shift.RotaId)
                         .Select(rg => ShiftBrowseMapper.BuildRotaGroup(rg, deptName, deptSlug))
-                        .OrderBy(r => r.Rota.Name, StringComparer.Ordinal)
-                        .ToList()
+                        .OrderBy(r => r.Rota.Name, StringComparer.Ordinal))
                 };
             })
-            .OrderBy(d => d.TeamName, StringComparer.Ordinal)
+            .OrderByDescending(d => d.Rotas.Max(r => r.MaxUrgencyScore))
+            .ThenBy(d => d.TeamName, StringComparer.Ordinal)
             .ToList();
-    }
 
     private async Task<List<DepartmentOption>> GetDepartmentOptionsAsync(
         Guid? departmentId,
@@ -231,6 +242,7 @@ internal sealed class ShiftBrowsePageBuilder(
     {
         if (!departmentId.HasValue)
             return currentDepartments
+                .OrderBy(d => d.TeamName, StringComparer.Ordinal)
                 .Select(d => new DepartmentOption { TeamId = d.TeamId, Name = d.TeamName })
                 .ToList();
 
@@ -276,13 +288,18 @@ internal sealed class ShiftBrowsePageBuilder(
     }
 
     /// <summary>
-    /// Each promoted sub-team sits right after its parent, keyed on the parent's name; siblings sort alphabetically.
+    /// Neediest first, with each promoted sub-team right after its parent: a family ranks by its neediest pie. Names
+    /// break ties.
     /// </summary>
     internal static IReadOnlyList<DepartmentCoveragePie> OrderPiesGroupedByParent(
-        IReadOnlyList<DepartmentCoveragePie> pies) =>
+        IReadOnlyList<DepartmentCoveragePie> pies, Func<DepartmentCoveragePie, double> need) =>
         pies
-            .OrderBy(p => p.ParentTeamName ?? p.TeamName, StringComparer.Ordinal)
-            .ThenBy(p => p.IsSubTeam ? 1 : 0)
-            .ThenBy(p => p.TeamName, StringComparer.Ordinal)
+            .GroupBy(p => p.ParentTeamId ?? p.TeamId)
+            .OrderByDescending(family => family.Max(need))
+            .ThenBy(family => family.First().ParentTeamName ?? family.First().TeamName, StringComparer.Ordinal)
+            .SelectMany(family => family
+                .OrderBy(p => p.IsSubTeam ? 1 : 0)
+                .ThenByDescending(need)
+                .ThenBy(p => p.TeamName, StringComparer.Ordinal))
             .ToList();
 }

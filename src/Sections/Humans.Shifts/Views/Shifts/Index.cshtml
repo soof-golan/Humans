@@ -72,8 +72,9 @@
         .ToList();
     var singlePhase = !hasDayFilter && activePeriods.Count == 1 ? activePeriods[0] : null;
 
-    // On a phone the secondary filters sit behind a toggle; it starts open while one of them is applied.
-    var moreFiltersOpen = Model.FilterDepartmentId.HasValue || Model.FilterTagIds.Count > 0;
+    // Tags and coverage (and, on a phone, the sort) sit behind a toggle so the shifts come first. It stays open while
+    // tags are applied, since picking several takes a page load each.
+    var moreFiltersOpen = Model.FilterTagIds.Count > 0;
 
     var knownTagIds = Model.AllTags.Select(t => t.Id).ToHashSet();
     var tagsToSave = Model.FilterTagIds.Where(knownTagIds.Contains).ToList();
@@ -112,7 +113,7 @@
         overflow-y: auto;
     }
 </style>
-<div class="container py-4">
+<div>
     @* shifts.js reads this for the InstantToggle AJAX. *@
     @Html.AntiForgeryToken()
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
@@ -131,8 +132,6 @@
             </li>
         </ul>
         <div class="d-flex flex-wrap gap-2">
-            @* The modal stays in the DOM for the "Learn more" button. *@
-            <span class="shifts-hidden-info-btn"><vc:access-matrix section="Shifts" /></span>
             @if (Model.ManageableDepartments.Count == 1)
             {
                 <a asp-controller="ShiftAdmin" asp-action="Index" asp-route-slug="@Model.ManageableDepartments[0].Slug" class="btn btn-outline-primary btn-sm"><i class="fa-solid fa-plus me-1"></i>@Localizer["Shifts_CreateShift"] <i class="fa-solid fa-lock auth-lock-icon"></i></a>
@@ -163,24 +162,9 @@
 
     <partial name="_PageBanners" model="Model.UserId" />
 
-    <div class="shifts-hero-banner mb-3 mb-md-4">
-        <div class="d-flex align-items-center gap-3">
-            <div class="shifts-hero-icon d-none d-md-block">
-                <i class="fa-solid fa-handshake-angle fa-2x"></i>
-            </div>
-            <div>
-                <strong>@Localizer["Shifts_HeroTitle"]</strong>
-                <p class="mb-0 small text-muted d-none d-md-block">@Localizer["Shifts_HeroSubtitle"]</p>
-            </div>
-            <button type="button" class="btn btn-sm btn-outline-secondary ms-auto" data-bs-toggle="modal" data-bs-target="#sectionHelp-Shifts">
-                <i class="fa-solid fa-circle-info me-1"></i>@Localizer["Shifts_LearnMore"]
-            </button>
-        </div>
-    </div>
-
-    <form method="get" id="shifts-filter-form" class="row g-2 mb-3 align-items-end">
+    <form method="get" id="shifts-filter-form" class="row g-2 mb-2 align-items-center">
         <div class="col col-md-auto">
-            <label class="form-label mb-1" for="shifts-day-filter">@Localizer["Shifts_DayFilter_Label"]</label>
+            <label class="visually-hidden" for="shifts-day-filter">@Localizer["Shifts_DayFilter_Label"]</label>
             @* Phases with no shift days (no build days when gates open on the first day) get no group. *@
             <select id="shifts-day-filter" class="form-select form-select-sm" data-shifts-day-filter>
                 <option value="@DayControlUrl(null, null)">@Localizer["Shifts_DayFilter_AllDays"]</option>
@@ -199,25 +183,26 @@
                 }
             </select>
         </div>
-        <div class="col-auto d-md-none">
+        <div class="col col-md-auto">
+            <label class="visually-hidden" for="shifts-department-filter">@Localizer["Shifts_Department"]</label>
+            <select id="shifts-department-filter" name="departmentId" class="form-select form-select-sm js-auto-submit">
+                <option value="">@Localizer["Shifts_AllDepartments"]</option>
+                @foreach (var dept in Model.AllDepartments)
+                {
+                    <option value="@dept.TeamId" selected="@(Model.FilterDepartmentId == dept.TeamId ? "selected" : null)">@dept.Name</option>
+                }
+            </select>
+        </div>
+        <div class="col-auto order-md-1">
             <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="collapse"
                     data-bs-target=".shifts-more-filters" aria-controls="shifts-filter-fields shifts-filter-extras"
                     aria-expanded="@(moreFiltersOpen ? "true" : "false")">
-                <i class="fa-solid fa-sliders me-1" aria-hidden="true"></i>@SharedLocalizer["Common_Filter"]
+                <i class="fa-solid fa-sliders me-1" aria-hidden="true"></i>@SharedLocalizer["Common_Filter"]@(Model.FilterTagIds.Count > 0 ? $" ({Model.FilterTagIds.Count})" : "")
             </button>
         </div>
+        <div class="col-auto order-md-2 ms-md-auto"><vc:access-matrix section="Shifts" /></div>
         <div id="shifts-filter-fields" class="col-12 col-md-auto collapse d-md-block shifts-more-filters @(moreFiltersOpen ? "show" : "")">
-            <div class="d-flex flex-wrap gap-2 align-items-end">
-                <div>
-                    <label class="form-label mb-1" for="shifts-department-filter">@Localizer["Shifts_Department"]</label>
-                    <select id="shifts-department-filter" name="departmentId" class="form-select form-select-sm js-auto-submit">
-                        <option value="">@Localizer["Shifts_AllDepartments"]</option>
-                        @foreach (var dept in Model.AllDepartments)
-                        {
-                            <option value="@dept.TeamId" selected="@(Model.FilterDepartmentId == dept.TeamId ? "selected" : null)">@dept.Name</option>
-                        }
-                    </select>
-                </div>
+            <div class="d-flex flex-wrap gap-2 align-items-center">
                 @if (!hasDayFilter)
                 {
                     <div class="btn-group" role="group" aria-label="@Localizer["Shifts_SortOrder"]">
@@ -252,27 +237,7 @@
         }
     </form>
 
-    @if (Model.FilterDepartmentId is { } depId)
-    {
-        var deptName = Model.AllDepartments.FirstOrDefault(d => d.TeamId == depId)?.Name ?? "";
-        var clearRoute = new Dictionary<string, string?>();
-        if (!string.IsNullOrEmpty(Model.FilterPeriod)) clearRoute["period"] = Model.FilterPeriod;
-        if (!string.IsNullOrEmpty(Model.FilterFromDate)) clearRoute["fromDate"] = Model.FilterFromDate;
-        if (!string.IsNullOrEmpty(Model.FilterToDate)) clearRoute["toDate"] = Model.FilterToDate;
-        if (!string.IsNullOrEmpty(Model.Sort)) clearRoute["sort"] = Model.Sort;
-        if (hasDayFilter) clearRoute["day"] = Model.FilterDay;
-        for (var i = 0; i < Model.FilterTagIds.Count; i++) clearRoute[$"tags[{i}]"] = Model.FilterTagIds[i].ToString();
-        for (var i = 0; i < activePeriods.Count; i++) clearRoute[$"periods[{i}]"] = activePeriods[i];
-
-        <a asp-action="Index" asp-all-route-data="clearRoute"
-           class="dept-filter-chip"
-           aria-label="@Localizer["Shifts_FilterChip_Clear"]">
-            <span class="dept-filter-chip-label">@Localizer["Shifts_FilterChip_Prefix"] @deptName</span>
-            <span class="dept-filter-chip-x" aria-hidden="true">&times;</span>
-        </a>
-    }
-
-    <div id="shifts-filter-extras" class="collapse d-md-block shifts-more-filters @(moreFiltersOpen ? "show" : "")">
+    <div id="shifts-filter-extras" class="collapse shifts-more-filters @(moreFiltersOpen ? "show" : "")">
         @if (Model.AllTags.Count > 0)
         {
             @* One tag control: the chips filter, a star marks a saved preference, and the current selection can be

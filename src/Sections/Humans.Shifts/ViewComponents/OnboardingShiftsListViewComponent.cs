@@ -32,15 +32,13 @@ internal sealed class OnboardingShiftsListViewComponent(
         var (signupShiftIds, statuses) = ShiftSignupHelper.ResolveActiveStatuses(
             (await shiftView.GetUserAsync(viewerUserId, ct)).Signups);
 
-        var rotaGroups = rows
+        var rotaGroups = ShiftBrowsePageBuilder.RankRotas(rows
             .Where(u => wanted.Contains(u.Shift.Id))
             .OrderByDescending(u => u.UrgencyScore)
             .GroupBy(u => u.Shift.RotaId)
             .Select(rg => ShiftBrowseMapper.BuildRotaGroup(
                 rg,
-                departmentName: rg.First().DepartmentName))
-            .OrderByDescending(r => r.MaxUrgencyScore)
-            .ToList();
+                departmentName: rg.First().DepartmentName)));
 
         return View(new ShiftBrowseViewModel
         {
