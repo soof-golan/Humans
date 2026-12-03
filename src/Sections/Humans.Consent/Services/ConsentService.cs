@@ -39,7 +39,7 @@ internal sealed class ConsentService(
         if (!explicitConsent)
             return new ConsentSubmitResult(false, ErrorKey: "ExplicitConsentRequired");
 
-        // Defense in depth: never write a record for a profile without a verified legal name.
+        // Defense in depth: never write a record for a profile without its required names.
         var info = await userService.GetUserInfoAsync(userId, ct);
         if (info is null || !info.HasRequiredNameFields)
             return new ConsentSubmitResult(false, ErrorKey: "StubProfile");
@@ -245,7 +245,9 @@ internal sealed class ConsentService(
             ChangesSummary: version.ChangesSummary,
             HasAlreadyConsented: consentRecord is not null,
             ConsentedAt: consentRecord?.ConsentedAt,
-            UserFullName: info?.Profile is null ? null : info.FullName);
+            UserFullName: info?.Profile is null ? null
+                : info.FullName.Length > 0 || info.LegalNameRequired ? info.FullName
+                : info.BurnerName);
     }
 
     public async Task<int> GetConsentRecordCountAsync(Guid userId, CancellationToken ct = default)

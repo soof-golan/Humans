@@ -1174,7 +1174,7 @@ internal sealed partial class TicketCheckoutService(
             unavailable = "Tickets_Buy_NotOnSale";
         else if (PlatformFor(ticketing.PlatformKey) is not { IsConfigured: true })
             unavailable = "Tickets_Buy_NotOnSale";
-        else if (buyer is null || !buyer.HasRequiredNameFields || string.IsNullOrWhiteSpace(buyer.Email))
+        else if (buyer is null || !buyer.HasRequiredNameFields || !buyer.HasLegalName || string.IsNullOrWhiteSpace(buyer.Email))
             unavailable = "Tickets_Buy_NeedLegalName";
 
         var freshSoldOut = (await LoadStockAsync(ticketing, now, ct)).Held + 1 > ticketing.Capacity;
@@ -1298,7 +1298,7 @@ internal sealed partial class TicketCheckoutService(
             return (null, "NotFound");
         if (person.Id == askerId)
             return (null, "IsYou");
-        if (!person.HasRequiredNameFields || string.IsNullOrWhiteSpace(person.Email))
+        if (!person.HasRequiredNameFields || !person.HasLegalName || string.IsNullOrWhiteSpace(person.Email))
             return (null, "NeedsName");
         if (await HoldsTicketAsync(settingsId, person.Id, now, ct))
             return (null, "Holds");

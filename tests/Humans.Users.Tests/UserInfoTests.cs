@@ -34,6 +34,19 @@ public class UserInfoTests
         info.NeedsProfileSetup.Should().Be(needsSetup);
     }
 
+    [HumansFact]
+    public void HasRequiredNameFields_UnconfirmedStub_IsFalse()
+    {
+        var user = MinimalUser();
+        user.BurnerName = "seeded";
+        user.LastSignInAt = user.CreatedAt;
+        user.State = UserState.Bare;
+
+        var info = UserInfoFactory.Create(user, [], [], NamedProfile(user.Id), [], [], []) with { LegalNameRequired = false };
+
+        info.HasRequiredNameFields.Should().BeFalse();
+    }
+
     // User.BurnerName is the sole source: no Profile.BurnerName or legacy-DisplayName fallback.
 
     [HumansFact]

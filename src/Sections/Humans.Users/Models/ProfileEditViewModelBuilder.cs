@@ -24,6 +24,7 @@ internal static class ProfileEditViewModelBuilder
             BurnerName = info.BurnerName,
             FirstName = info.FirstName,
             LastName = info.LastName,
+            LegalNameRequired = info.LegalNameRequired,
             City = profile?.City,
             CountryCode = profile?.CountryCode,
             Latitude = profile?.Latitude,

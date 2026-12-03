@@ -211,14 +211,23 @@ public sealed record UserInfo(
     public bool HasProfile => Profile is not null;
 
     /// <summary>
-    /// Non-blank BurnerName, FirstName and LastName. Gates Stub→Active, the review queue, consents, transfers and
-    /// signup. Ignores State, so legacy null-State rows behave like Active ones.
+    /// The deployment's <c>Users:LegalNameRequired</c>. Stamped by the caching decorator, so a record built by
+    /// <see cref="Create"/> always has the default.
+    /// </summary>
+    public bool LegalNameRequired { get; init; } = true;
+
+    public bool HasLegalName => !string.IsNullOrWhiteSpace(FirstName) && !string.IsNullOrWhiteSpace(LastName);
+
+    /// <summary>
+    /// Non-blank BurnerName and legal name. Gates Stub→Active, the review queue, consents, transfers and signup.
+    /// Where the legal name is optional, it may be blank for someone who has signed in and is not a stub: an imported
+    /// contact, or a stub whose seeded burner name its owner never confirmed, still goes through the name step.
+    /// Twin of <c>UserStateEvaluator.HasRequiredNames</c>.
     /// </summary>
     public bool HasRequiredNameFields =>
         Profile is not null
         && !string.IsNullOrWhiteSpace(BurnerName)
-        && !string.IsNullOrWhiteSpace(FirstName)
-        && !string.IsNullOrWhiteSpace(LastName);
+        && (HasLegalName || (!LegalNameRequired && LastSignInAt is not null && !IsStub));
 
     /// <summary>
     /// Snapshots and orders here, so the cached payload is immutable. Takes projections because the Profile-side

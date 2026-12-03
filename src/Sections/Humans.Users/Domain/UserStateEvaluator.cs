@@ -12,12 +12,13 @@ internal static class UserStateEvaluator
     /// Classify after a non-suspension mutation. Suspension is stored on <see cref="User.State"/>,
     /// so it is carried forward from the value already on the row.
     /// </summary>
-    public static UserState Classify(User user, Profile? profile) =>
+    public static UserState Classify(User user, Profile? profile, bool legalNameRequired = true) =>
         Classify(
             user,
             profile,
             isSuspended: user.State == UserState.Suspended,
-            isAdminSuspended: user.State == UserState.AdminSuspended);
+            isAdminSuspended: user.State == UserState.AdminSuspended,
+            legalNameRequired: legalNameRequired);
 
     /// <summary>
     /// Classify at the suspend/unsuspend or reject transition, which supplies the new signal.
@@ -25,15 +26,12 @@ internal static class UserStateEvaluator
     /// writes it; Consent keeps the record).
     /// </summary>
     public static UserState Classify(
-        User user, Profile? profile, bool isSuspended, bool isAdminSuspended, bool isRejected = false)
+        User user, Profile? profile, bool isSuspended, bool isAdminSuspended, bool isRejected = false,
+        bool legalNameRequired = true)
     {
-        var hasName = profile is not null
-            && !string.IsNullOrWhiteSpace(user.BurnerName)
-            && !string.IsNullOrWhiteSpace(user.FirstName)
-            && !string.IsNullOrWhiteSpace(user.LastName);
         var isGdprDeleted = IsGdprTombstoned(user);
         return UserStateClassifier.Classify(
-            hasRequiredNameFields: hasName,
+            hasRequiredNameFields: profile is not null && HasRequiredNames(user, legalNameRequired),
             isSuspended: isSuspended,
             isAdminSuspended: isAdminSuspended,
             isRejected: isRejected || user.State == UserState.Rejected,
@@ -41,6 +39,15 @@ internal static class UserStateEvaluator
             isMerged: user.MergedAt is not null && !isGdprDeleted,
             isGdprDeleted: isGdprDeleted);
     }
+
+    /// <summary>
+    /// Where the legal name is optional, an imported contact who never signed in still needs one, so it stays Bare.
+    /// Twin of <see cref="UserInfo.HasRequiredNameFields"/>.
+    /// </summary>
+    private static bool HasRequiredNames(User user, bool legalNameRequired) =>
+        !string.IsNullOrWhiteSpace(user.BurnerName)
+        && ((!string.IsNullOrWhiteSpace(user.FirstName) && !string.IsNullOrWhiteSpace(user.LastName))
+            || (!legalNameRequired && user.LastSignInAt is not null));
 
     /// <summary>
     /// A row erased via GDPR Article 17, keyed on the minted tombstone email rather than a name a

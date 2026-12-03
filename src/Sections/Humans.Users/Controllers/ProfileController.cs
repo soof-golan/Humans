@@ -106,6 +106,13 @@ internal sealed class ProfileController(
         model.HasCustomProfilePicture = user.Profile?.HasCustomPicture == true;
         model.ContactFields = ProfileEditViewModelBuilder.BuildLegacyContactFields(user.Profile);
         model.IsInitialSetup = user.NeedsProfileSetup;
+        model.LegalNameRequired = user.LegalNameRequired;
+
+        if (!user.LegalNameRequired)
+        {
+            if (string.IsNullOrWhiteSpace(model.FirstName)) ModelState.Remove(nameof(model.FirstName));
+            if (string.IsNullOrWhiteSpace(model.LastName)) ModelState.Remove(nameof(model.LastName));
+        }
 
         if (!ModelState.IsValid)
         {
@@ -142,8 +149,9 @@ internal sealed class ProfileController(
 
         return new ProfileSaveRequest(
             BurnerName: model.BurnerName,
-            FirstName: model.FirstName,
-            LastName: model.LastName,
+            // MVC binds an empty field to null.
+            FirstName: model.FirstName ?? string.Empty,
+            LastName: model.LastName ?? string.Empty,
             City: model.City,
             CountryCode: model.CountryCode,
             Latitude: model.Latitude,

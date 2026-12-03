@@ -107,6 +107,7 @@ Defaults live in `src/Humans.Web/appsettings.json`; override them with user secr
 | `Authentication__Google__ClientId` / `__ClientSecret` | Google OAuth client. Without both, "Sign in with Google" is off and members sign in by email magic link. Other providers: "Adding a sign-in provider" in `src/Sections/Humans.Auth/Docs/Auth.md` |
 | `Email__Username` / `Email__Password` | SMTP credentials for outbound mail (host and sender are in `appsettings.json`) |
 | `GoogleMaps__ApiKey` | Maps and Places for profile locations and maps |
+| `Users__LegalNameRequired` | `false` lets members join on a burner name alone (default `true`) |
 | `GoogleWorkspace__ServiceAccountKeyJson` or `__ServiceAccountKeyPath` | Service account for Workspace provisioning and Drive/Groups sync |
 | `GitHub__AccessToken` | Raises the GitHub API rate limit for legal document sync |
 | `Anthropic__ApiKey` | In-app AI help agent |

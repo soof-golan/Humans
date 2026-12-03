@@ -207,7 +207,7 @@ Successful single and range signups carry localized capacity or skipped-day warn
 
 ### Direct-POST safety
 
-The Names POST is reachable directly. `IProfileEditorService.SaveProfileAsync` does a full-field overwrite, and the widget's Names viewmodel has only three populated fields, so the controller builds the save request by carrying forward every other field from the existing profile — a stray POST can't wipe an already-populated profile (bio, location, emergency contact, …). For an already-named user (stale page / back-button re-POST) the save is skipped and the user is dispatched back through `Index`. That guard checks the user's own profile (`HasRequiredNameFields`), not the cross-section widget step — gating the name save on consent/step state bounced bare accounts with no required legal docs into an endless Names redirect loop (peterdrier/Humans PR #908).
+The Names POST is reachable directly. `IProfileEditorService.SaveProfileAsync` does a full-field overwrite, and the widget's Names form has only three fields (one where `Users:LegalNameRequired` is `false`), so the controller builds the save request by carrying forward every other field from the existing profile — a stray POST can't wipe an already-populated profile (bio, location, emergency contact, …). For an already-named user (stale page / back-button re-POST) the save is skipped and the user is dispatched back through `Index`. That guard checks the user's own profile (`HasRequiredNameFields`), not the cross-section widget step — gating the name save on consent/step state bounced bare accounts with no required legal docs into an endless Names redirect loop (peterdrier/Humans PR #908).
 
 ### Authorization
 

@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using NodaTime;
 using Xunit;
 using Humans.Users.Contracts;
+using Humans.Users.Services;
 
 namespace Humans.Users.Tests.Services.Users;
 
@@ -62,6 +63,30 @@ public class UserStateClassifierTests
         user.LastName = "";
 
         UserStateEvaluator.Classify(user, profile).Should().Be(UserState.Bare);
+    }
+
+    [HumansTheory]
+    // legalNameRequired, signedIn, burnerName, expected
+    [InlineData(true, true, "Burner", UserState.Bare)]
+    [InlineData(false, true, "Burner", UserState.Active)]
+    [InlineData(false, false, "Burner", UserState.Bare)] // imported contact
+    [InlineData(false, true, " ", UserState.Bare)]
+    public void Classify_LegalNameBlank_AgreesWithUserInfo(
+        bool legalNameRequired, bool signedIn, string burnerName, UserState expected)
+    {
+        var user = NewUser(displayName: "Real Name");
+        user.BurnerName = burnerName;
+        user.FirstName = null;
+        user.LastName = null;
+        user.LastSignInAt = signedIn ? user.CreatedAt : null;
+        var profile = NewNamedProfile(user.Id);
+
+        user.State = UserStateEvaluator.Classify(user, profile, legalNameRequired);
+
+        user.State.Should().Be(expected);
+        // The gates read UserInfo: a disagreement here redirects between the name form and the app forever.
+        (UserInfoFactory.Create(user, [], [], profile, [], [], []) with { LegalNameRequired = legalNameRequired })
+            .HasRequiredNameFields.Should().Be(expected == UserState.Active);
     }
 
     [HumansTheory]

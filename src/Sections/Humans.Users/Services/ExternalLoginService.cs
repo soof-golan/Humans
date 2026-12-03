@@ -1,6 +1,7 @@
 using Humans.Users.Services;
 using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Options;
 using NodaTime;
 
 namespace Humans.Users.Services;
@@ -13,7 +14,8 @@ internal sealed class ExternalLoginService(
     IUserManagement userService,
     IUserEmailService userEmailService,
     IClock clock,
-    ILogger<ExternalLoginService> logger) : IExternalLoginService
+    ILogger<ExternalLoginService> logger,
+    IOptions<UsersOptions>? options = null) : IExternalLoginService
 {
     public async Task<ExternalLoginCompletionResult> CompleteExternalLoginAsync(
         ExternalLoginAttempt attempt,
@@ -296,7 +298,9 @@ internal sealed class ExternalLoginService(
         var user = new User
         {
             Id = Guid.NewGuid(),
-            BurnerName = attempt.DisplayName ?? attempt.Email,
+            // With the legal name optional no name step confirms it, so the email must not become a public name.
+            BurnerName = attempt.DisplayName
+                ?? (options?.Value.LegalNameRequired == false ? string.Empty : attempt.Email),
             CreatedAt = now,
             LastSignInAt = now
         };

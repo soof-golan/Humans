@@ -10,12 +10,15 @@ public static class ProfileCompletion
     {
         if (user?.Profile is not { } profile) return 0;
 
+        // An optional legal name doesn't count; the burner name takes its points.
+        var legalNameWeight = user.LegalNameRequired ? 1 : 0;
+
         var checks = new (bool Filled, int Weight)[]
         {
             // 3 points get a member past zero on first arrival at Home.
-            (!string.IsNullOrWhiteSpace(user.BurnerName), 1),
-            (!string.IsNullOrWhiteSpace(user.FirstName), 1),
-            (!string.IsNullOrWhiteSpace(user.LastName), 1),
+            (!string.IsNullOrWhiteSpace(user.BurnerName), 3 - 2 * legalNameWeight),
+            (!string.IsNullOrWhiteSpace(user.FirstName), legalNameWeight),
+            (!string.IsNullOrWhiteSpace(user.LastName), legalNameWeight),
 
             // The single biggest visible enrichment, so the heaviest weight.
             (profile.HasCustomPicture, 5),

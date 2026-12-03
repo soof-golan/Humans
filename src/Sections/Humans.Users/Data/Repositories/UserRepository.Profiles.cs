@@ -118,7 +118,7 @@ internal sealed partial class UserRepository
         await ctx.SaveChangesAsync(ct);
     }
 
-    private static async Task UpdateUserFromProfileAsync(
+    private async Task UpdateUserFromProfileAsync(
         UsersDbContext ctx, Profile profile, UserNames? names, CancellationToken ct)
     {
         var user = await ctx.Users.FindAsync([profile.UserId], ct);
@@ -127,7 +127,7 @@ internal sealed partial class UserRepository
 
         if (names is not null)
             SetNames(user, names);
-        user.State = UserStateEvaluator.Classify(user, profile);
+        user.State = UserStateEvaluator.Classify(user, profile, _legalNameRequired);
     }
 
     private static void SetNames(User user, UserNames names)
@@ -225,7 +225,8 @@ internal sealed partial class UserRepository
                 continue;
 
             var next = UserStateEvaluator.Classify(
-                user, profile, isSuspended: true, isAdminSuspended: false);
+                user, profile, isSuspended: true, isAdminSuspended: false,
+                legalNameRequired: _legalNameRequired);
             // A higher-precedence state outranks Suspended and comes back unchanged. Report only
             // rows that moved: the caller notifies and audits off this set.
             if (next == user.State)
