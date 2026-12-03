@@ -51,7 +51,8 @@ Volunteers browsing `/Shifts` see a long flat list of shifts grouped by departme
 **Acceptance Criteria:**
 - A team with `IsPromotedToDirectory = true` and `ParentTeamId != null` renders its own pie
 - The promoted sub-team's pie appears immediately after its parent's pie in the row (not alphabetically by its own name)
-- Multiple promoted sub-teams under the same parent sort alphabetically among themselves after the parent
+- Pies come neediest first (top urgency score among the team's shifts in the date window); a parent and its sub-teams rank by the neediest of them
+- Multiple promoted sub-teams under the same parent sort neediest first after the parent; names break ties
 - A non-promoted sub-team does **not** render a pie; its shift hours roll up into the parent's pie
 
 ## Data Model
