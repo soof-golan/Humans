@@ -62,6 +62,18 @@ No repository or cache. Reads the legal name off `IUserService`'s `UserInfo`, de
 (the member or the Board, through `ISystemRoleService`), and for anyone else hands it out per audited reveal,
 writing `LegalNameRevealed` through `IAuditLogService`.
 
+### DiscordPrefillService (Scoped, Kiez Burn fork)
+
+Repository: `IUserRepository` (contact-field methods).
+
+| Table | R/W |
+|-------|-----|
+| ContactFields | W |
+
+Members via `IUserService`; the once-only marker (`DiscordPrefilled`) is read through `IAuditViewerService` and
+written through `IAuditLogService`. `PortalDiscordHandles` reads Discord ids from the portal's own database
+(read-only, no table of Humans) and usernames from the Discord API.
+
 ### ContactFieldService (Scoped)
 
 Repository: `IUserRepository` (profile and contact-field methods).

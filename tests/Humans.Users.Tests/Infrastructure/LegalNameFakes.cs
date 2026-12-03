@@ -20,13 +20,15 @@ internal sealed class FakeUserDirectory : IUserService
         return id;
     }
 
+    public void Add(UserInfo user) => _byId[user.Id] = user;
+
     public void Alias(Guid mergedId, Guid survivorId) => _byId[mergedId] = _byId[survivorId];
 
     public ValueTask<UserInfo?> GetUserInfoAsync(Guid userId, CancellationToken ct = default) =>
         ValueTask.FromResult(_byId.GetValueOrDefault(userId));
 
     public Task<IReadOnlyCollection<UserInfo>> GetAllUserInfosAsync(CancellationToken ct = default) =>
-        throw new NotSupportedException();
+        Task.FromResult<IReadOnlyCollection<UserInfo>>(_byId.Values);
 
     public ValueTask<IReadOnlyDictionary<Guid, UserInfo>> GetUserInfosAsync(IEnumerable<Guid> userIds, CancellationToken ct = default) =>
         throw new NotSupportedException();
