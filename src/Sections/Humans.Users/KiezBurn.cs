@@ -23,8 +23,8 @@ internal static class UsersParts
 }
 
 /// <summary>
-/// Kiez Burn fork: the services behind the medical purge, legal names and the Discord prefill. Kept out of <see cref="Section"/> so upstream edits
-/// to it merge cleanly; its <c>Register</c> calls this once.
+/// Kiez Burn fork: the services behind the medical purge, legal names and the Discord prefill. Kept out of
+/// <see cref="Section"/> so upstream edits to it merge cleanly; its <c>Register</c> calls this once.
 /// </summary>
 internal static class KiezBurnServices
 {
@@ -34,9 +34,7 @@ internal static class KiezBurnServices
         services.AddScoped<Services.LegalNameService>();
         services.AddSingleton<IAuditActionContributor, KiezBurnAuditActions>();
 
-        services.AddOptions<DiscordPrefillOptions>().BindConfiguration(DiscordPrefillOptions.SectionName);
-        services.AddHttpClient<DiscordClient>(client => client.Timeout = TimeSpan.FromSeconds(15));
-        services.AddScoped<IDiscordAccounts, PortalDiscordAccounts>();
+        services.AddHttpClient<IDiscordHandles, PortalDiscordHandles>();
         services.AddScoped<DiscordPrefillService>();
         services.AddScoped<DiscordPrefillJob>();
     }
@@ -91,16 +89,16 @@ internal sealed class KiezBurnContributions : ISectionDataMigrations, ISectionJo
 {
     IEnumerable<RecurringJobDescriptor> ISectionJobs.Jobs(IServiceProvider services)
     {
-        var configured = DiscordPrefillOptions.IsConfigured(services.GetRequiredService<IConfiguration>());
+        var off = string.IsNullOrEmpty(services.GetRequiredService<IConfiguration>()[PortalDiscordHandles.BotTokenKey]);
         yield return new RecurringJobDescriptor(
-            "users-discord-prefill", typeof(DiscordPrefillJob), configured ? "5 * * * *" : "");
+            "users-discord-prefill", typeof(DiscordPrefillJob), off ? "" : "5 * * * *");
     }
 
     void ISectionConfiguration.DeclareSettings(IConfiguration configuration, ConfigurationRegistry registry)
     {
-        configuration.GetOptionalSetting(registry, DiscordPrefillOptions.GuildIdKey, "Users");
-        configuration.GetOptionalSetting(registry, DiscordPrefillOptions.BotTokenKey, "Users", isSensitive: true);
-        configuration.GetOptionalSetting(registry, DiscordPrefillOptions.AccountsDatabaseKey, "Users", isSensitive: true);
+        configuration.GetOptionalSetting(registry, PortalDiscordHandles.GuildIdKey, "Users");
+        configuration.GetOptionalSetting(registry, PortalDiscordHandles.BotTokenKey, "Users", isSensitive: true);
+        configuration.GetOptionalSetting(registry, PortalDiscordHandles.AccountsDatabaseKey, "Users", isSensitive: true);
     }
 
     internal const string PurgeMedicalConditionsKey = "users.purge-medical-conditions";

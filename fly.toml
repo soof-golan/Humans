@@ -26,7 +26,7 @@ primary_region = "fra"
   Authentication__Pretix__DisplayName = "Kiez Burn Tickets"
   # Members join on the burner name their ticket shop account supplies; pretix keeps the legal names.
   Users__LegalNameRequired = "false"
-  # Members who list no Discord handle get the one linked to their email in the portal; off until both secrets are set.
+  # Members who list no Discord handle get the one linked to their email in the portal; off without the bot token.
   DiscordPrefill__GuildId = "930739383525572629"
   # Purple and rosa instead of the default parchment and gold (wwwroot/css/palettes/kiezburn.css).
   Branding__Palette = "kiezburn"
