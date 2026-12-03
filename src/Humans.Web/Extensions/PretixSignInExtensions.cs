@@ -27,6 +27,16 @@ public static class PretixSignInExtensions
         string.IsNullOrEmpty(configuration[AuthorityKey]);
 
     /// <summary>
+    /// The first word of the pretix account's name. It becomes a new member's public burner name, and the account
+    /// often holds a legal name, so a surname never gets through. Null when blank or an email address.
+    /// </summary>
+    internal static string? PublicName(string? accountName) =>
+        accountName?.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries) is [var first, ..]
+        && !first.Contains('@', StringComparison.Ordinal)
+            ? first
+            : null;
+
+    /// <summary>
     /// Kiez Burn fork: chained after upstream's <see cref="SignInProviderExtensions.AddSignInProviders"/>, which
     /// lists every registered scheme on the login page, so pretix needs no view change of its own.
     /// </summary>
@@ -72,7 +82,8 @@ public static class PretixSignInExtensions
             // AccountController reads these claim types whatever the provider.
             options.ClaimActions.MapUniqueJsonKey(ClaimTypes.NameIdentifier, "sub");
             options.ClaimActions.MapUniqueJsonKey(ClaimTypes.Email, "email");
-            options.ClaimActions.MapUniqueJsonKey(ClaimTypes.Name, "name");
+            options.ClaimActions.MapCustomJson(ClaimTypes.Name, user =>
+                user.TryGetProperty("name", out var name) ? PublicName(name.GetString()) : null);
             options.ClaimActions.MapUniqueJsonKey("email_verified", "email_verified", "boolean");
             options.Events = new OpenIdConnectEvents
             {

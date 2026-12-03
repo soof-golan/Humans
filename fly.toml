@@ -21,6 +21,8 @@ primary_region = "fra"
   Email__FromName = "Kiez Burn e.V."
   Authentication__Pretix__Authority = "https://tickets.kiezburn.org"
   Authentication__Pretix__DisplayName = "Kiez Burn Tickets"
+  # Members join on the burner name their ticket shop account supplies; pretix keeps the legal names.
+  Users__LegalNameRequired = "false"
   # Purple and rosa instead of the default parchment and gold (wwwroot/css/palettes/kiezburn.css).
   Branding__Palette = "kiezburn"
   # Co-creators, Kieze, Workshops and Verein members instead of the stock words (Terminology/kiezburn.json).
