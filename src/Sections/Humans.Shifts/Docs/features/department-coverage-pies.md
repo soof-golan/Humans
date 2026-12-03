@@ -14,7 +14,7 @@
 
 ## Business Context
 
-Volunteers browsing `/Shifts` see a long flat list of shifts grouped by department. Coordinators wanted an at-a-glance way to see which departments are under-staffed and a one-click filter to focus on a specific department. The coverage-pie row above the page shows percentage-filled per department and acts as a clickable filter — analogous to the existing department dropdown but visual and persistent.
+Volunteers browsing `/Shifts` see a long flat list of shifts grouped by department. Coordinators wanted an at-a-glance way to see which departments are under-staffed and a one-click filter to focus on a specific department. The coverage-pie row above the page shows percentage-filled per department and acts as a clickable filter — analogous to the existing department dropdown but visual.
 
 ## User Stories
 
@@ -28,7 +28,7 @@ Volunteers browsing `/Shifts` see a long flat list of shifts grouped by departme
 - Disc fill = `FilledHours / RequestedHours` clamped to `[0, 100]%`
 - Hover tooltip shows `Name — N h / M h (P%)`
 - ARIA label reads `Name: P% covered, N of M hours` for screen readers
-- On a phone the row (with its tip) sits behind the page's Filter toggle, below the tag filter; wider screens always show it
+- The row (with its tip) sits behind the page's Filter toggle, below the tag filter
 - A tip pill above the row reads `Tip — click a chart to filter to that department; click it again to clear.`
 - The tip can be dismissed even when browser storage is blocked. Dismissal is remembered across visits when local storage is available; otherwise it lasts for the current page.
 
@@ -51,7 +51,8 @@ Volunteers browsing `/Shifts` see a long flat list of shifts grouped by departme
 **Acceptance Criteria:**
 - A team with `IsPromotedToDirectory = true` and `ParentTeamId != null` renders its own pie
 - The promoted sub-team's pie appears immediately after its parent's pie in the row (not alphabetically by its own name)
-- Multiple promoted sub-teams under the same parent sort alphabetically among themselves after the parent
+- Pies come neediest first (top urgency score among the team's shifts in the date window); a parent and its sub-teams rank by the neediest of them
+- Multiple promoted sub-teams under the same parent sort neediest first after the parent; names break ties
 - A non-promoted sub-team does **not** render a pie; its shift hours roll up into the parent's pie
 
 ## Data Model
