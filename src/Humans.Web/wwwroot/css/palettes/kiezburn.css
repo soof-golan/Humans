@@ -822,6 +822,12 @@ img[src*="/img/logo.svg"] {
     padding: 0 0 20px;
   }
 
+  /* The knot hangs about 18px below the rule, so a block's first words clear it even where the view
+     tightens the padding with a utility (py-2 and the like). A block inside a block has no rule. */
+  .card:not(.card .card) > :is(.card-header, .card-body):first-child {
+    padding-top: 22px !important;
+  }
+
   /* A block marked with a status border: its rule takes that colour. */
   .card.border-danger > svg.thread  { --thread: var(--h-rust); }
   .card.border-warning > svg.thread { --thread: var(--h-thread-ink); }
