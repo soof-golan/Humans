@@ -822,10 +822,6 @@ img[src*="/img/logo.svg"] {
     padding: 0 0 20px;
   }
 
-  .card:not(.card .card) > :is(.card-header, .card-body):first-child {
-    padding-top: 22px !important;
-  }
-
   /* A block marked with a status border: its rule takes that colour. */
   .card.border-danger > svg.thread  { --thread: var(--h-rust); }
   .card.border-warning > svg.thread { --thread: var(--h-thread-ink); }
