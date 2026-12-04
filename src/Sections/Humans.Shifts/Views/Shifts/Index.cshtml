@@ -338,7 +338,7 @@
             };
 
             <div class="card mb-3 @(!hasOpenSlots ? "opacity-75" : "")">
-                <div class="card-header py-2" role="button" data-bs-toggle="collapse" data-bs-target="#@urgRotaId" aria-expanded="false" aria-controls="@urgRotaId" style="cursor: pointer;">
+                <div class="card-header" role="button" data-bs-toggle="collapse" data-bs-target="#@urgRotaId" aria-expanded="false" aria-controls="@urgRotaId" style="cursor: pointer;">
                     <div class="d-flex justify-content-between align-items-center">
                         <div class="d-flex align-items-center gap-2">
                             <i class="fa-solid fa-chevron-right fa-xs disclosure-chevron"></i>
@@ -446,7 +446,7 @@
             var deptRotaCount = dept.Rotas.Count;
 
             <div class="card mb-3">
-                <div class="card-header py-2" role="button" data-bs-toggle="collapse" data-bs-target="#@deptId" aria-expanded="@(deptExpanded ? "true" : "false")" aria-controls="@deptId" style="cursor: pointer;">
+                <div class="card-header" role="button" data-bs-toggle="collapse" data-bs-target="#@deptId" aria-expanded="@(deptExpanded ? "true" : "false")" aria-controls="@deptId" style="cursor: pointer;">
                     <div class="d-flex justify-content-between align-items-center">
                         <div class="d-flex align-items-center gap-2">
                             <i class="fa-solid fa-chevron-right fa-xs disclosure-chevron @(deptExpanded ? "rotated" : "")"></i>
